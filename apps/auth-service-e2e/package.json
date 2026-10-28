@@ -1,0 +1,25 @@
+{
+  "name": "@aries/auth-service-e2e",
+  "version": "0.0.1",
+  "private": true,
+  "nx": {
+    "implicitDependencies": [
+      "@aries/auth-service"
+    ],
+    "targets": {
+      "e2e": {
+        "command": "jest --passWithNoTests",
+        "outputs": [
+          "{projectRoot}/test-output/jest/coverage"
+        ],
+        "dependsOn": [
+          "@aries/auth-service:build",
+          "@aries/auth-service:serve"
+        ],
+        "options": {
+          "cwd": "apps/auth-service-e2e"
+        }
+      }
+    }
+  }
+}
