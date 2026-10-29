@@ -1,0 +1,25 @@
+{
+  "name": "@aries/gateway-service-e2e",
+  "version": "0.0.1",
+  "private": true,
+  "nx": {
+    "implicitDependencies": [
+      "@aries/gateway-service"
+    ],
+    "targets": {
+      "e2e": {
+        "command": "jest --passWithNoTests",
+        "outputs": [
+          "{projectRoot}/test-output/jest/coverage"
+        ],
+        "dependsOn": [
+          "@aries/gateway-service:build",
+          "@aries/gateway-service:serve"
+        ],
+        "options": {
+          "cwd": "apps/gateway-service-e2e"
+        }
+      }
+    }
+  }
+}
