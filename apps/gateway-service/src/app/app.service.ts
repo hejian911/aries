@@ -1,6 +1,6 @@
 // src/app.service.ts
 import { Injectable, Inject, RequestTimeoutException } from '@nestjs/common';
-import { ClientProxy } from '@nestjs/microservices';
+import type { ClientProxy } from '@nestjs/microservices';
 import { timeout, catchError } from 'rxjs/operators';
 import { throwError, } from 'rxjs';
 

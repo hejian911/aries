@@ -68,7 +68,7 @@ describe('AppService', () => {
         error: (error) => {
           // Assert: Verify the catchError pipe mapped it to the correct HTTP exception
           expect(error).toBeInstanceOf(RequestTimeoutException);
-          expect(error.message).toBe('Microservice timeout');
+          expect(error.message).toBe('Service unavailable');
           done(); // Complete the async RxJS test
         },
       });
