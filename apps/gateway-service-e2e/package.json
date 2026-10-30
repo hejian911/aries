@@ -7,6 +7,12 @@
       "@aries/gateway-service"
     ],
     "targets": {
+      "test": {
+        "dependsOn": [
+          "@aries/gateway-service:build",
+          "@aries/gateway-service:serve"
+        ]
+      },
       "e2e": {
         "command": "jest --passWithNoTests",
         "outputs": [
