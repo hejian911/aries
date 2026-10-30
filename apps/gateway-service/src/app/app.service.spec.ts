@@ -1,20 +1,77 @@
-import { Test } from '@nestjs/testing';
+import { Test, TestingModule } from '@nestjs/testing';
+import { RequestTimeoutException } from '@nestjs/common';
 import { AppService } from './app.service';
+import { of, throwError } from 'rxjs';
 
 describe('AppService', () => {
   let service: AppService;
 
-  beforeAll(async () => {
-    const app = await Test.createTestingModule({
-      providers: [AppService],
+  // 1. Create a mock for the ClientProxy
+  const mockClientProxy = {
+    send: jest.fn(),
+  };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        AppService,
+        // 2. Inject the mock whenever MICROSERVICE_CLIENT is requested
+        {
+          provide: 'MICROSERVICE_CLIENT',
+          useValue: mockClientProxy,
+        },
+      ],
     }).compile();
 
-    service = app.get<AppService>(AppService);
+    service = module.get<AppService>(AppService);
   });
 
-  describe('getData', () => {
-    it('should return "Gateway API Service is running"', () => {
-      expect(service.getData()).toEqual({ message: 'Gateway API Service is running' });
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('should be defined', () => {
+    expect(service).toBeDefined();
+  });
+
+  describe('forwardData', () => {
+    const mockPayload = { body: { user: 1 }, query: { lang: 'en' } };
+
+    it('should return the microservice response successfully', (done) => {
+      // Arrange: Simulate a successful response from the TCP microservice
+      const expectedResponse = { success: true, message: 'Processed' };
+      mockClientProxy.send.mockReturnValue(of(expectedResponse));
+
+      // Act: Call the service method
+      service.forwardData(mockPayload).subscribe({
+        next: (result) => {
+          // Assert: Verify the result and that the correct message pattern was sent
+          expect(result).toEqual(expectedResponse);
+          expect(mockClientProxy.send).toHaveBeenCalledWith(
+            { cmd: 'handle_data' },
+            mockPayload,
+          );
+          expect(mockClientProxy.send).toHaveBeenCalledTimes(1);
+          done(); // Complete the async RxJS test
+        },
+      });
+    });
+
+    it('should throw a RequestTimeoutException if the microservice fails or times out', (done) => {
+      // Arrange: Simulate an error or timeout from the microservice stream
+      mockClientProxy.send.mockReturnValue(
+        throwError(() => new Error('Microservice is down'))
+      );
+
+      // Act: Call the service method
+      service.forwardData(mockPayload).subscribe({
+        error: (error) => {
+          // Assert: Verify the catchError pipe mapped it to the correct HTTP exception
+          expect(error).toBeInstanceOf(RequestTimeoutException);
+          expect(error.message).toBe('Microservice timeout');
+          done(); // Complete the async RxJS test
+        },
+      });
     });
   });
 });
