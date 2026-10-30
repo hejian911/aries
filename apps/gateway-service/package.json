@@ -62,7 +62,8 @@
         },
         "options": {
           "buildTarget": "@aries/gateway-service:build",
-          "runBuildTargetDependencies": false
+          "runBuildTargetDependencies": false,
+          "port": 9230
         },
         "configurations": {
           "development": {
