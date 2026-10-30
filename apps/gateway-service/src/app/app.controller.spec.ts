@@ -1,21 +1,61 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { of } from 'rxjs';
 
 describe('AppController', () => {
-  let app: TestingModule;
+  let appController: AppController;
+  let appService: AppService;
 
-  beforeAll(async () => {
-    app = await Test.createTestingModule({
+  beforeEach(async () => {
+    // 1. Create a mock implementation of the AppService
+    const mockAppService = {
+      forwardData: jest.fn().mockImplementation((payload) => {
+        // Return an Observable simulating the microservice response
+        return of({ success: true, received: payload });
+      }),
+    };
+
+    const app: TestingModule = await Test.createTestingModule({
       controllers: [AppController],
-      providers: [AppService],
+      providers: [
+        // 2. Override the real AppService with the mock
+        {
+          provide: AppService,
+          useValue: mockAppService,
+        },
+      ],
     }).compile();
+
+    appController = app.get<AppController>(AppController);
+    appService = app.get<AppService>(AppService);
   });
 
-  describe('getData', () => {
-    it('should return Gateway API Service is running', () => {
-      const appController = app.get<AppController>(AppController);
-      expect(appController.getData()).toEqual({ message: 'Gateway API Service is running' });
+  it('should be defined', () => {
+    expect(appController).toBeDefined();
+  });
+
+  describe('proxyRequest', () => {
+    it('should construct the payload and call appService.forwardData', (done) => {
+      // Arrange: Setup mock request data
+      const mockBody = { name: 'NestJS' };
+      const mockQuery = { version: '10' };
+      const expectedPayload = { body: mockBody, query: mockQuery };
+
+      // Act: Call the controller method
+      const result = appController.proxyRequest(mockBody, mockQuery);
+
+      // Assert: Verify the service was called with the exact payload structure
+      expect(appService.forwardData).toHaveBeenCalledWith(expectedPayload);
+      expect(appService.forwardData).toHaveBeenCalledTimes(1);
+
+      // Assert: Verify the Observable resolves correctly
+      result.subscribe({
+        next: (value) => {
+          expect(value.success).toBe(true);
+          done(); // Tell Jest the async observable test is complete
+        },
+      });
     });
   });
 });
