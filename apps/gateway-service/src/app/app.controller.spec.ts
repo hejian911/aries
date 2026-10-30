@@ -15,7 +15,7 @@ describe('AppController', () => {
   describe('getData', () => {
     it('should return Gateway API Service is running', () => {
       const appController = app.get<AppController>(AppController);
-      expect(appController.getData()).toEqual({ message: 'Gateway API Service is runningAPI' });
+      expect(appController.getData()).toEqual({ message: 'Gateway API Service is running' });
     });
   });
 });
