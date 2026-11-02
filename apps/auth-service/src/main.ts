@@ -7,6 +7,7 @@ import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { MicroserviceOptions, Transport } from '@nestjs/microservices';
 import { BusinessModule } from './app/app.module';
+import { TcpErrorFilter } from '@aries/error-handler';
 
 async function bootstrap() {
   const host = process.env.HOST || '127.0.0.1';
@@ -22,7 +23,7 @@ async function bootstrap() {
       },
     },
   );
-
+  app.useGlobalFilters(new TcpErrorFilter());
   await app.listen();
 
   Logger.log(
