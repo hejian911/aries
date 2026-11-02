@@ -12,9 +12,14 @@ describe('AppService', () => {
     service = app.get<AppService>(AppService);
   });
 
-  describe('getData', () => {
-    it('should return "Auth service is running!"', () => {
-      expect(service.getData()).toEqual({ message: 'Auth service is running!' });
+  describe('handleData', () => {
+    it('should return the handled data response with the received payload', () => {
+      const mockPayload = { body: { user: 'test' }, query: { page: '1' } };
+
+      expect(service.handleData(mockPayload)).toEqual({
+        message: 'Auth service is running! handle Data',
+        received: mockPayload,
+      });
     });
   });
 });
