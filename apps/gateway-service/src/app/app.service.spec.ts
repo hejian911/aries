@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { RequestTimeoutException } from '@nestjs/common';
+import { HttpException, RequestTimeoutException } from '@nestjs/common';
 import { AppService } from './app.service';
 import { of, throwError } from 'rxjs';
 
@@ -53,6 +53,24 @@ describe('AppService', () => {
           );
           expect(mockClientProxy.send).toHaveBeenCalledTimes(1);
           done(); // Complete the async RxJS test
+        },
+      });
+    });
+
+    it('should forward structured TCP errors from TcpErrorFilter as HttpException', (done) => {
+      const tcpError = {
+        status: 'error',
+        statusCode: 400,
+        message: 'Invalid request data',
+      };
+      mockClientProxy.send.mockReturnValue(throwError(() => tcpError));
+
+      service.forwardData(mockPayload).subscribe({
+        error: (error) => {
+          expect(error).toBeInstanceOf(HttpException);
+          expect(error.getStatus()).toBe(400);
+          expect(error.getResponse()).toEqual(tcpError);
+          done();
         },
       });
     });
