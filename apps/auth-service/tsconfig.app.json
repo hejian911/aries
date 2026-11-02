@@ -21,5 +21,12 @@
     "eslint.config.cjs",
     "eslint.config.mjs"
   ],
-  "references": [{ "path": "../../packages/error-handler" }]
+  "references": [
+    {
+      "path": "../../packages/error-handler"
+    },
+    {
+      "path": "../../packages/database"
+    }
+  ]
 }
