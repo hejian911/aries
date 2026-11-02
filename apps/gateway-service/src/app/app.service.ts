@@ -15,7 +15,11 @@ export class AppService {
     @Inject('MICROSERVICE_CLIENT') private readonly client: ClientProxy,
   ) {}
 
-  forwardData(payload: { body: any; query: any }) {
+  forwardData(payload: {
+    body: any;
+    query: any;
+    cookies?: Record<string, string>;
+  }) {
     // Returning the observable directly.
     // You can now easily chain RxJS operators for resilience.
     return this.client.send({ cmd: 'handle_data' }, payload).pipe(
