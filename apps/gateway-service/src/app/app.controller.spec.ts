@@ -44,20 +44,19 @@ describe('AppController', () => {
   });
 
   describe('proxyRequest', () => {
-    it('should construct the payload and call appService.forwardData', (done) => {
+    it('should construct the payload (including cookies) and call appService.forwardData', (done) => {
       // Arrange: Setup mock request data
       const mockBody = { name: 'NestJS' };
-      const mockQuery = { version: '10' };
-      const mockCookies = { session: 'test-session' };
-      const mockRequest = { cookies: mockCookies };
+      const mockQuery = { version: '12' };
+      const mockReq = { cookies: { session_id: 'abc123' } };
       const expectedPayload = {
         body: mockBody,
         query: mockQuery,
-        cookies: mockCookies,
+        cookies: mockReq.cookies,
       };
 
       // Act: Call the controller method
-      const result = appController.proxyRequest(mockBody, mockQuery, mockRequest);
+      const result = appController.proxyRequest(mockBody, mockQuery, mockReq);
 
       // Assert: Verify the service was called with the exact payload structure
       expect(appService.forwardData).toHaveBeenCalledWith(expectedPayload);
@@ -67,6 +66,7 @@ describe('AppController', () => {
       result.subscribe({
         next: (value) => {
           expect(value.success).toBe(true);
+          expect(value.received.cookies).toEqual({ session_id: 'abc123' });
           done(); // Tell Jest the async observable test is complete
         },
       });

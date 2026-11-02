@@ -6,7 +6,7 @@ import {
   TcpErrorFilter,
   ValidationError,
 } from '@aries/error-handler';
-import { AppController } from './app.controller';
+import { AppController } from './auth.controller';
 import { AppService } from './app.service';
 
 describe('AppController & TcpErrorFilter', () => {
