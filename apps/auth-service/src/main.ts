@@ -5,28 +5,28 @@
 
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { AppModule } from './app/app.module';
+import { MicroserviceOptions, Transport } from '@nestjs/microservices';
+import { BusinessModule } from './app/app.module';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
-  const globalPrefix = 'api';
-  app.setGlobalPrefix(globalPrefix);
-  const port = process.env.PORT || 6001;
-  await app.listen(port);
-  // Set when Nx waits for this server to be ready
-  if (process.env.NX_READY_SIGNAL_SOCKET) {
-    try {
-      // Function keeps TypeScript and bundlers from rewriting or bundling the import
-      const load = new Function('s', 'return import(s)') as (
-        s: string,
-      ) => Promise<{ emitReadySignal(server: unknown): boolean }>;
-      (await load('@nx/js/ready-signal')).emitReadySignal(app.getHttpServer());
-    } catch {
-      // @nx/js isn't installed
-    }
-  }
+  const host = process.env.HOST || '127.0.0.1';
+  const port = Number(process.env.PORT) || 6001;
+
+  const app = await NestFactory.createMicroservice<MicroserviceOptions>(
+    BusinessModule,
+    {
+      transport: Transport.TCP,
+      options: {
+        host,
+        port,
+      },
+    },
+  );
+
+  await app.listen();
+
   Logger.log(
-    `🚀 Application is running on: http://localhost:${port}/${globalPrefix}`,
+    `🚀 Auth Microservice is listening on TCP ${host}:${port}`,
   );
 }
 
