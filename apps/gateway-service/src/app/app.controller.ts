@@ -1,4 +1,4 @@
-import { Controller, All, Body, Query, Get, Req } from '@nestjs/common';
+import { Controller, All, Body, Query, Get, Post, Req } from '@nestjs/common';
 import { SkipThrottle } from '@nestjs/throttler';
 import { AppService } from './app.service';
 
@@ -19,5 +19,11 @@ export class AppController {
 
     // The controller delegates execution to the service
     return this.appService.forwardData(payload);
+  }
+
+  @Post('register')
+  userRegistration(@Body() body: any, @Query() query: any, @Req() req: { cookies?: Record<string, string> }) {
+    const payload = { body, query, cookies: req.cookies };
+    return this.appService.userRegistration(payload);
   }
 }
