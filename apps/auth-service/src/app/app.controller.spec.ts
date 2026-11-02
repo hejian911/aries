@@ -1,8 +1,15 @@
+import { ArgumentsHost } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
+import {
+  AuthenticError,
+  NotFoundError,
+  TcpErrorFilter,
+  ValidationError,
+} from '@aries/error-handler';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 
-describe('AppController', () => {
+describe('AppController & TcpErrorFilter', () => {
   let app: TestingModule;
 
   beforeAll(async () => {
@@ -12,10 +19,81 @@ describe('AppController', () => {
     }).compile();
   });
 
-  describe('getData', () => {
-    it('should return "Auth service is running!"', () => {
+  describe('handleData', () => {
+    it('should return the handled data response with the received payload', () => {
       const appController = app.get<AppController>(AppController);
-      expect(appController.getData()).toEqual({ message: 'Auth service is running!' });
+      const mockPayload = { body: { user: 'test' }, query: { page: '1' } };
+
+      expect(appController.handleData(mockPayload)).toEqual({
+        message: 'Auth service is running! handle Data',
+        received: mockPayload,
+      });
+    });
+  });
+
+  describe('TcpErrorFilter', () => {
+    const filter = new TcpErrorFilter();
+    const mockHost = {
+      switchToRpc: () => ({
+        getContext: () => '{"cmd":"handle_data"}',
+      }),
+    } as unknown as ArgumentsHost;
+
+    it('should format ValidationError (AppError) with statusCode 400 and details', (done) => {
+      const err = new ValidationError('Invalid email', { field: 'email' });
+
+      filter.catch(err, mockHost).subscribe({
+        error: (rpcErr) => {
+          expect(rpcErr).toEqual({
+            status: 'error',
+            statusCode: 400,
+            message: 'Invalid email',
+            details: { field: 'email' },
+          });
+          done();
+        },
+      });
+    });
+
+    it('should format AuthenticError (401) and NotFoundError (404)', (done) => {
+      const authErr = new AuthenticError('Invalid token');
+      const notFoundErr = new NotFoundError('User not found');
+
+      filter.catch(authErr, mockHost).subscribe({
+        error: (rpcAuthErr) => {
+          expect(rpcAuthErr).toEqual({
+            status: 'error',
+            statusCode: 401,
+            message: 'Invalid token',
+          });
+
+          filter.catch(notFoundErr, mockHost).subscribe({
+            error: (rpcNotFoundErr) => {
+              expect(rpcNotFoundErr).toEqual({
+                status: 'error',
+                statusCode: 404,
+                message: 'User not found',
+              });
+              done();
+            },
+          });
+        },
+      });
+    });
+
+    it('should format unhandled errors with statusCode 500', (done) => {
+      const err = new Error('Unexpected crash');
+
+      filter.catch(err, mockHost).subscribe({
+        error: (rpcErr) => {
+          expect(rpcErr).toEqual({
+            status: 'error',
+            statusCode: 500,
+            error: 'Something went wrong, please try again!',
+          });
+          done();
+        },
+      });
     });
   });
 });
