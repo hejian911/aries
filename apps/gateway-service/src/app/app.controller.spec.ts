@@ -48,10 +48,16 @@ describe('AppController', () => {
       // Arrange: Setup mock request data
       const mockBody = { name: 'NestJS' };
       const mockQuery = { version: '10' };
-      const expectedPayload = { body: mockBody, query: mockQuery };
+      const mockCookies = { session: 'abc123' };
+      const mockReq = { cookies: mockCookies };
+      const expectedPayload = {
+        body: mockBody,
+        query: mockQuery,
+        cookies: mockCookies,
+      };
 
       // Act: Call the controller method
-      const result = appController.proxyRequest(mockBody, mockQuery);
+      const result = appController.proxyRequest(mockBody, mockQuery, mockReq);
 
       // Assert: Verify the service was called with the exact payload structure
       expect(appService.forwardData).toHaveBeenCalledWith(expectedPayload);
