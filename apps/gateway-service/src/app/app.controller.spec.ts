@@ -35,6 +35,14 @@ describe('AppController', () => {
     expect(appController).toBeDefined();
   });
 
+  describe('healthCheck', () => {
+    it('should return health status message', () => {
+      expect(appController.healthCheck()).toEqual({
+        message: 'Gateway API Service is up and running!',
+      });
+    });
+  });
+
   describe('proxyRequest', () => {
     it('should construct the payload and call appService.forwardData', (done) => {
       // Arrange: Setup mock request data
