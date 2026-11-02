@@ -9,3 +9,6 @@ allowBuilds:
   unrs-resolver: false
   '@swc/core': false
   '@nestjs/core': false
+  '@prisma/client': true
+  '@prisma/engines': true
+  prisma: true
