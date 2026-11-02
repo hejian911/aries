@@ -13,7 +13,7 @@ import { throwError } from 'rxjs';
 export class AppService {
   constructor(
     @Inject('MICROSERVICE_CLIENT') private readonly client: ClientProxy,
-  ) {}
+  ) { }
 
   forwardData(payload: {
     body: any;
@@ -24,6 +24,23 @@ export class AppService {
     // You can now easily chain RxJS operators for resilience.
     return this.client.send({ cmd: 'handle_data' }, payload).pipe(
       timeout(5000), // Drop request if microservice takes longer than 5 seconds
+      catchError((err) => {
+        if (err?.statusCode) {
+          return throwError(() => new HttpException(err, err.statusCode));
+        }
+        return throwError(
+          () => new RequestTimeoutException('Service unavailable'),
+        );
+      }),
+    );
+  }
+  userRegistration(payload: {
+    body: any;
+    query?: any;
+    cookies?: Record<string, string>;
+  }) {
+    return this.client.send({ cmd: 'user_registration' }, payload).pipe(
+      timeout(5000),
       catchError((err) => {
         if (err?.statusCode) {
           return throwError(() => new HttpException(err, err.statusCode));

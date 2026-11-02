@@ -14,6 +14,12 @@ describe('AppController', () => {
         // Return an Observable simulating the microservice response
         return of({ success: true, received: payload });
       }),
+      userRegistration: jest.fn().mockImplementation((payload) => {
+        return of({
+          message: 'User registration handled successfully',
+          received: payload,
+        });
+      }),
     };
 
     const app: TestingModule = await Test.createTestingModule({
@@ -68,6 +74,42 @@ describe('AppController', () => {
           expect(value.success).toBe(true);
           expect(value.received.cookies).toEqual({ session_id: 'abc123' });
           done(); // Tell Jest the async observable test is complete
+        },
+      });
+    });
+  });
+
+  describe('userRegistration', () => {
+    it('should construct the payload and call appService.userRegistration', (done) => {
+      const mockBody = {
+        name: 'Test User',
+        email: 'test@example.com',
+        password: 'password123',
+      };
+      const mockQuery = {};
+      const mockReq = { cookies: {} };
+      const expectedPayload = {
+        body: mockBody,
+        query: mockQuery,
+        cookies: mockReq.cookies,
+      };
+
+      const result = appController.userRegistration(
+        mockBody,
+        mockQuery,
+        mockReq,
+      );
+
+      expect(appService.userRegistration).toHaveBeenCalledWith(expectedPayload);
+      expect(appService.userRegistration).toHaveBeenCalledTimes(1);
+
+      result.subscribe({
+        next: (value) => {
+          expect(value).toEqual({
+            message: 'User registration handled successfully',
+            received: expectedPayload,
+          });
+          done();
         },
       });
     });
