@@ -2,13 +2,16 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "outDir": "dist",
+    "types": [
+      "node"
+    ],
     "rootDir": ".",
-    "tsBuildInfoFile": "dist/tsconfig.tsbuildinfo",
-    "types": ["node"],
-    "experimentalDecorators": true,
-    "emitDecoratorMetadata": true,
-    "target": "es2021"
+    "tsBuildInfoFile": "dist/tsconfig.tsbuildinfo"
   },
-  "include": ["*.ts"],
-  "exclude": ["dist", "out-tsc"]
+  "include": [
+    "*.ts"
+  ],
+  "exclude": [
+    "dist"
+  ]
 }
