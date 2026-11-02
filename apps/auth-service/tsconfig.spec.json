@@ -16,6 +16,9 @@
   "references": [
     {
       "path": "./tsconfig.app.json"
+    },
+    {
+      "path": "../../packages/error-handler"
     }
   ]
 }
