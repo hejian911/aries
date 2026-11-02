@@ -49,9 +49,7 @@ describe('AppController', () => {
       const mockBody = { name: 'NestJS' };
       const mockQuery = { version: '10' };
       const mockCookies = { session: 'test-session' };
-      const mockRequest = { cookies: mockCookies } as unknown as Parameters<
-        AppController['proxyRequest']
-      >[2];
+      const mockRequest = { cookies: mockCookies };
       const expectedPayload = {
         body: mockBody,
         query: mockQuery,
