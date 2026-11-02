@@ -1,6 +1,7 @@
-import { Controller, All, Body, Query, Get } from '@nestjs/common';
+import { Controller, All, Body, Query, Get, Req } from '@nestjs/common';
 import { SkipThrottle } from '@nestjs/throttler';
 import { AppService } from './app.service';
+import { NodeRequest } from '@nestjs/platform-node';
 
 @Controller()
 export class AppController {
@@ -13,9 +14,9 @@ export class AppController {
   }
 
   @All('data')
-  proxyRequest(@Body() body: any, @Query() query: any) {
+  proxyRequest(@Body() body: any, @Query() query: any, @Req() req: NodeRequest & { cookies?: Record<string, string> }) {
     // The payload is cleanly constructed without tying to the Express Request object
-    const payload = { body, query };
+    const payload = { body, query, cookies: req.cookies };
 
     // The controller delegates execution to the service
     return this.appService.forwardData(payload);
