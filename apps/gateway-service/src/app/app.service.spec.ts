@@ -92,4 +92,102 @@ describe('AppService', () => {
       });
     });
   });
+
+  describe('userRegistration', () => {
+    const mockPayload = {
+      body: {
+        name: 'Test User',
+        email: 'test@example.com',
+        password: 'password123',
+      },
+      query: {},
+    };
+
+    it('should send user_registration command and return the response', (done) => {
+      const expectedResponse = {
+        message: 'User registration handled successfully',
+        received: mockPayload,
+      };
+      mockClientProxy.send.mockReturnValue(of(expectedResponse));
+
+      service.userRegistration(mockPayload).subscribe({
+        next: (result) => {
+          expect(result).toEqual(expectedResponse);
+          expect(mockClientProxy.send).toHaveBeenCalledWith(
+            { cmd: 'user_registration' },
+            mockPayload,
+          );
+          expect(mockClientProxy.send).toHaveBeenCalledTimes(1);
+          done();
+        },
+      });
+    });
+
+    it('should forward structured TCP ValidationError as HttpException', (done) => {
+      const tcpError = {
+        status: 'error',
+        statusCode: 400,
+        message: 'Missing required fields for user type: user',
+      };
+      mockClientProxy.send.mockReturnValue(throwError(() => tcpError));
+
+      service.userRegistration(mockPayload).subscribe({
+        error: (error) => {
+          expect(error).toBeInstanceOf(HttpException);
+          expect(error.getStatus()).toBe(400);
+          expect(error.getResponse()).toEqual(tcpError);
+          done();
+        },
+      });
+    });
+  });
+
+  describe('userRegistration', () => {
+    const mockPayload = {
+      body: {
+        name: 'Test User',
+        email: 'test@example.com',
+        password: 'password123',
+      },
+      query: {},
+    };
+
+    it('should send user_registration command and return the response', (done) => {
+      const expectedResponse = {
+        message: 'User registration handled successfully',
+        received: mockPayload,
+      };
+      mockClientProxy.send.mockReturnValue(of(expectedResponse));
+
+      service.userRegistration(mockPayload).subscribe({
+        next: (result) => {
+          expect(result).toEqual(expectedResponse);
+          expect(mockClientProxy.send).toHaveBeenCalledWith(
+            { cmd: 'user_registration' },
+            mockPayload,
+          );
+          expect(mockClientProxy.send).toHaveBeenCalledTimes(1);
+          done();
+        },
+      });
+    });
+
+    it('should forward structured TCP ValidationError as HttpException', (done) => {
+      const tcpError = {
+        status: 'error',
+        statusCode: 400,
+        message: 'Missing required fields for user type: user',
+      };
+      mockClientProxy.send.mockReturnValue(throwError(() => tcpError));
+
+      service.userRegistration(mockPayload).subscribe({
+        error: (error) => {
+          expect(error).toBeInstanceOf(HttpException);
+          expect(error.getStatus()).toBe(400);
+          expect(error.getResponse()).toEqual(tcpError);
+          done();
+        },
+      });
+    });
+  });
 });

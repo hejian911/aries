@@ -31,6 +31,37 @@ describe('AppController & TcpErrorFilter', () => {
     });
   });
 
+  describe('userRegistration', () => {
+    it('should validate registration data and delegate to AppService.userRegistration', () => {
+      const appController = app.get<AppController>(AppController);
+      const validPayload = {
+        body: {
+          name: 'Test User',
+          email: 'test@example.com',
+          password: 'password123',
+        },
+      };
+
+      expect(appController.userRegistration(validPayload)).toEqual({
+        message: 'User registration handled successfully',
+        received: validPayload,
+      });
+    });
+
+    it('should throw ValidationError when required fields are missing', () => {
+      const appController = app.get<AppController>(AppController);
+      const invalidPayload = {
+        body: {
+          email: 'test@example.com',
+        },
+      };
+
+      expect(() => appController.userRegistration(invalidPayload)).toThrow(
+        ValidationError,
+      );
+    });
+  });
+
   describe('TcpErrorFilter', () => {
     const filter = new TcpErrorFilter();
     const mockHost = {
