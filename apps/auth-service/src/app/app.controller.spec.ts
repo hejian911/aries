@@ -6,8 +6,18 @@ import {
   TcpErrorFilter,
   ValidationError,
 } from '@aries/error-handler';
+import prisma from '@aries/database';
 import { AppController } from './auth.controller';
 import { AppService } from './app.service';
+
+jest.mock('@aries/database', () => ({
+  __esModule: true,
+  default: {
+    users: {
+      findUnique: jest.fn(),
+    },
+  },
+}));
 
 describe('AppController & TcpErrorFilter', () => {
   let app: TestingModule;
@@ -17,6 +27,10 @@ describe('AppController & TcpErrorFilter', () => {
       controllers: [AppController],
       providers: [AppService],
     }).compile();
+  });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
   });
 
   describe('handleData', () => {
@@ -32,7 +46,8 @@ describe('AppController & TcpErrorFilter', () => {
   });
 
   describe('userRegistration', () => {
-    it('should validate registration data and delegate to AppService.userRegistration', () => {
+    it('should validate registration data and delegate to AppService.userRegistration', async () => {
+      (prisma.users.findUnique as jest.Mock).mockResolvedValue(null);
       const appController = app.get<AppController>(AppController);
       const validPayload = {
         body: {
@@ -42,10 +57,32 @@ describe('AppController & TcpErrorFilter', () => {
         },
       };
 
-      expect(appController.userRegistration(validPayload)).toEqual({
+      await expect(appController.userRegistration(validPayload)).resolves.toEqual({
         message: 'User registration handled successfully',
         received: validPayload,
       });
+      expect(prisma.users.findUnique).toHaveBeenCalledWith({
+        where: { email: 'test@example.com' },
+      });
+    });
+
+    it('should throw ValidationError when user already exists', async () => {
+      (prisma.users.findUnique as jest.Mock).mockResolvedValue({
+        id: '1',
+        email: 'test@example.com',
+      });
+      const appController = app.get<AppController>(AppController);
+      const validPayload = {
+        body: {
+          name: 'Test User',
+          email: 'test@example.com',
+          password: 'password123',
+        },
+      };
+
+      await expect(appController.userRegistration(validPayload)).rejects.toThrow(
+        ValidationError,
+      );
     });
 
     it('should throw ValidationError when required fields are missing', () => {

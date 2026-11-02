@@ -1,6 +1,6 @@
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
-import { AppService } from './app.service';
+import { AppService, type IUserRegistration } from './app.service';
 import { validationRegistrationData } from '../utils/auth.helper';
 
 @Controller()
@@ -13,7 +13,7 @@ export class AppController {
   }
 
   @MessagePattern({ cmd: 'user_registration' })
-  userRegistration(@Payload() payload: { body?: unknown; query?: unknown; cookies?: Record<string, string>; [key: string]: unknown }) {
+  userRegistration(@Payload() payload: IUserRegistration) {
     validationRegistrationData(payload?.body ?? payload, 'user');
     return this.appService.userRegistration(payload);
   }
