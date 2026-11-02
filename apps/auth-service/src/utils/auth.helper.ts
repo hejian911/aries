@@ -14,3 +14,7 @@ export const validationRegistrationData = (data: any, userType: "user" | "seller
 export const generateAuthCode = () => {
     return crypto.randomInt(10000, 99999).toString();
 };
+
+export const checkOtpRestrictions = (email: string) => {
+
+}
