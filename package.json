@@ -3,7 +3,10 @@
   "version": "0.0.0",
   "license": "MIT",
   "scripts": {
-    "dev": "nx run-many --target=serve --all"
+    "dev": "nx run-many --target=serve --all",
+    "db:generate": "prisma generate --schema=packages/database/prisma/schema.prisma",
+    "db:push": "prisma db push --schema=packages/database/prisma/schema.prisma",
+    "db:studio": "prisma studio --schema=packages/database/prisma/schema.prisma"
   },
   "private": true,
   "dependencies": {
@@ -13,6 +16,7 @@
     "@nestjs/platform-express": "^12.3.2",
     "@nestjs/platform-node": "^12.3.2",
     "@nestjs/throttler": "^6.7.1",
+    "@prisma/client": "6.19.3",
     "axios": "^1.6.0",
     "body-parser": "^2.4.0",
     "reflect-metadata": "^0.2.0",
@@ -21,7 +25,7 @@
   "devDependencies": {
     "@eslint/js": "^9.8.0",
     "@nestjs/cli": "^12.0.11",
-    "@nestjs/schematics": "^12.0.11",
+    "@nestjs/schematics": "^12.0.12",
     "@nestjs/testing": "^12.3.2",
     "@nx/docker": "24.0.2",
     "@nx/eslint": "24.0.2",
@@ -50,6 +54,7 @@
     "jest-util": "~30.3.0",
     "nx": "24.0.2",
     "prettier": "~3.6.2",
+    "prisma": "^6.19.3",
     "ts-jest": "29.4.15",
     "ts-node": "10.9.1",
     "tslib": "^2.3.0",
