@@ -86,6 +86,7 @@
   "dependencies": {
     "@aries/database": "workspace:*",
     "@aries/error-handler": "workspace:*",
+    "@aries/redis": "workspace:*",
     "@nestjs/common": "^12.3.2",
     "@nestjs/core": "^12.3.2",
     "@nestjs/microservices": "^12.3.2",

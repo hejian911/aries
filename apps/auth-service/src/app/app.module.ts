@@ -1,10 +1,11 @@
 import { Module } from '@nestjs/common';
 import { AppController } from './auth.controller';
 import { AppService } from './app.service';
+import { OtpRestrictionGuard } from '../guards/otp-restriction.guard';
 
 @Module({
   imports: [],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [AppService, OtpRestrictionGuard],
 })
-export class BusinessModule { }
+export class BusinessModule {}

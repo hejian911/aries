@@ -19,7 +19,9 @@
     "target": "es2022",
     "customConditions": ["@aries/source"],
     "paths": {
-      "@aries/error-handler": ["./packages/error-handler/index.ts"]
+      "@aries/error-handler": ["./packages/error-handler/index.ts"],
+      "@aries/database": ["./packages/database/prisma/index.ts"],
+      "@aries/redis": ["./packages/database/redis/index.ts"]
     }
   }
 }
