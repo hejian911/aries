@@ -1,4 +1,4 @@
-import { ArgumentsHost } from '@nestjs/common';
+import { ArgumentsHost, ExecutionContext } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   AuthenticError,
@@ -7,8 +7,10 @@ import {
   ValidationError,
 } from '@aries/error-handler';
 import prisma from '@aries/database';
+import redis from '@aries/redis';
 import { AppController } from './auth.controller';
 import { AppService } from './app.service';
+import { OtpRestrictionGuard } from '../guards/otp-restriction.guard';
 
 jest.mock('@aries/database', () => ({
   __esModule: true,
@@ -19,18 +21,28 @@ jest.mock('@aries/database', () => ({
   },
 }));
 
+jest.mock('@aries/redis', () => ({
+  __esModule: true,
+  default: {
+    get: jest.fn(),
+    set: jest.fn(),
+    del: jest.fn(),
+  },
+}));
+
 describe('AppController & TcpErrorFilter', () => {
   let app: TestingModule;
 
   beforeAll(async () => {
     app = await Test.createTestingModule({
       controllers: [AppController],
-      providers: [AppService],
+      providers: [AppService, OtpRestrictionGuard],
     }).compile();
   });
 
   beforeEach(() => {
     jest.clearAllMocks();
+    (redis.get as jest.Mock).mockResolvedValue(null);
   });
 
   describe('handleData', () => {
@@ -57,7 +69,9 @@ describe('AppController & TcpErrorFilter', () => {
         },
       };
 
-      await expect(appController.userRegistration(validPayload)).resolves.toEqual({
+      await expect(
+        appController.userRegistration(validPayload),
+      ).resolves.toEqual({
         message: 'User registration handled successfully',
         received: validPayload,
       });
@@ -80,9 +94,9 @@ describe('AppController & TcpErrorFilter', () => {
         },
       };
 
-      await expect(appController.userRegistration(validPayload)).rejects.toThrow(
-        ValidationError,
-      );
+      await expect(
+        appController.userRegistration(validPayload),
+      ).rejects.toThrow(ValidationError);
     });
 
     it('should throw ValidationError when required fields are missing', () => {
@@ -95,6 +109,79 @@ describe('AppController & TcpErrorFilter', () => {
 
       expect(() => appController.userRegistration(invalidPayload)).toThrow(
         ValidationError,
+      );
+    });
+  });
+
+  describe('OtpRestrictionGuard', () => {
+    const createMockRpcContext = (payload: unknown): ExecutionContext =>
+      ({
+        switchToRpc: () => ({
+          getData: () => payload,
+        }),
+      }) as unknown as ExecutionContext;
+
+    it('should allow access when no OTP restrictions exist in Redis', async () => {
+      const guard = app.get<OtpRestrictionGuard>(OtpRestrictionGuard);
+      const context = createMockRpcContext({
+        body: { email: 'test@example.com' },
+      });
+
+      await expect(guard.canActivate(context)).resolves.toBe(true);
+      expect(redis.get).toHaveBeenCalledWith('otp_lock:test@example.com');
+      expect(redis.get).toHaveBeenCalledWith('otp_spam_lock:test@example.com');
+      expect(redis.get).toHaveBeenCalledWith('otp_cooldown:test@example.com');
+    });
+
+    it('should throw ValidationError when otp_lock is active', async () => {
+      (redis.get as jest.Mock).mockImplementation((key: string) =>
+        Promise.resolve(key === 'otp_lock:test@example.com' ? 'true' : null),
+      );
+      const guard = app.get<OtpRestrictionGuard>(OtpRestrictionGuard);
+      const context = createMockRpcContext({
+        body: { email: 'test@example.com' },
+      });
+
+      await expect(guard.canActivate(context)).rejects.toThrow(
+        new ValidationError(
+          'Account locked due to multiple failed attempts! Try again after 30 minutes',
+        ),
+      );
+    });
+
+    it('should throw ValidationError when otp_spam_lock is active', async () => {
+      (redis.get as jest.Mock).mockImplementation((key: string) =>
+        Promise.resolve(
+          key === 'otp_spam_lock:test@example.com' ? 'locked' : null,
+        ),
+      );
+      const guard = app.get<OtpRestrictionGuard>(OtpRestrictionGuard);
+      const context = createMockRpcContext({
+        body: { email: 'test@example.com' },
+      });
+
+      await expect(guard.canActivate(context)).rejects.toThrow(
+        new ValidationError(
+          'Too many OTP requests! Please wait 1 hour before requesting again.',
+        ),
+      );
+    });
+
+    it('should throw ValidationError when otp_cooldown is active', async () => {
+      (redis.get as jest.Mock).mockImplementation((key: string) =>
+        Promise.resolve(
+          key === 'otp_cooldown:test@example.com' ? 'true' : null,
+        ),
+      );
+      const guard = app.get<OtpRestrictionGuard>(OtpRestrictionGuard);
+      const context = createMockRpcContext({
+        body: { email: 'test@example.com' },
+      });
+
+      await expect(guard.canActivate(context)).rejects.toThrow(
+        new ValidationError(
+          'Please wait 1 minute before requesting a new OTP!',
+        ),
       );
     });
   });

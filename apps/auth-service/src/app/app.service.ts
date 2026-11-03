@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import prisma from '@aries/database';
 import { ValidationError } from '@aries/error-handler';
+import { checkOtpRestrictions } from '../utils/auth.helper';
 
 export interface IUserRegistration {
   body?: {
@@ -37,7 +38,7 @@ export class AppService {
     });
 
     if (existingUser) {
-      return new ValidationError('User already exists with this email!');
+      throw new ValidationError('User already exists with this email!');
     }
     await checkOtpRestrictions(email);
 
