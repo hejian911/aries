@@ -1,7 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import prisma from '@aries/database';
 import { ValidationError } from '@aries/error-handler';
-import { checkOtpRestrictions } from '../utils/auth.helper';
+import {
+  checkOtpRestrictions,
+  sendOtp,
+  trackOtpRequests,
+} from '../utils/auth.helper';
 
 export interface IUserRegistration {
   body?: {
@@ -29,7 +33,10 @@ export class AppService {
   }
 
   async userRegistration(payload: IUserRegistration) {
-    const { email } = (payload.body ?? payload) as { email: string };
+    const { name, email } = (payload.body ?? payload) as {
+      name: string;
+      email: string;
+    };
 
     const existingUser = await prisma.users.findUnique({
       where: {
@@ -41,7 +48,8 @@ export class AppService {
       throw new ValidationError('User already exists with this email!');
     }
     await checkOtpRestrictions(email);
-
+    await trackOtpRequests(email);
+    await sendOtp(name, email, 'user-activation-mail');
     return {
       message: 'User registration handled successfully',
       received: payload,

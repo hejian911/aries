@@ -1,37 +1,16 @@
-/* import type {
-    NodeRequest as Request,
-    NodeResponse as Response,
-} from '@nestjs/platform-node';
-import { AppError } from './index';
-
-export const errorMiddleware = (
-    err: Error,
-    req: Request,
-    res: Response,
-    _next: (err?: unknown) => void,
-) => {
-    if (err instanceof AppError) {
-        console.log(`Error ${req.method} ${req.url} = ${err.message}`);
-        return res.status(err.statusCode).json({
-            status: 'error',
-            message: err.message,
-            ...(err.details && { details: err.details }),
-        });
-    }
-    console.log('Unhandled error', err);
-    return res.status(500).json({
-        error: 'Something went wrong, please try again!',
-    });
-}; */
-// packages/error-handler/error-middleware.ts
 import { ArgumentsHost, Catch, RpcExceptionFilter } from '@nestjs/common';
+import { RpcException } from '@nestjs/microservices';
 import { Observable, throwError } from 'rxjs';
 import { AppError } from './index.js';
+
 @Catch()
 export class TcpErrorFilter implements RpcExceptionFilter {
     catch(err: Error, host: ArgumentsHost): Observable<any> {
         const rpcContext = host.switchToRpc();
-        const pattern = rpcContext.getContext(); // e.g. '{"cmd":"handle_data"}'
+        const ctx = rpcContext.getContext();
+        const pattern =
+            typeof ctx?.getPattern === 'function' ? ctx.getPattern() : ctx;
+
         if (err instanceof AppError) {
             console.log(`TCP Error [${pattern}] = ${err.message}`);
             return throwError(() => ({
@@ -41,6 +20,36 @@ export class TcpErrorFilter implements RpcExceptionFilter {
                 ...(err.details && { details: err.details }),
             }));
         }
+
+        if (err instanceof RpcException) {
+            const rpcErr = err.getError();
+            if (rpcErr instanceof AppError) {
+                console.log(`TCP Error [${pattern}] = ${rpcErr.message}`);
+                return throwError(() => ({
+                    status: 'error',
+                    statusCode: rpcErr.statusCode,
+                    message: rpcErr.message,
+                    ...(rpcErr.details && { details: rpcErr.details }),
+                }));
+            }
+            const message =
+                typeof rpcErr === 'string'
+                    ? rpcErr
+                    : (rpcErr as Record<string, any>)?.message || err.message;
+            const statusCode =
+                typeof rpcErr === 'object' && rpcErr !== null && 'statusCode' in rpcErr
+                    ? Number((rpcErr as Record<string, any>).statusCode)
+                    : message === 'Forbidden resource'
+                      ? 403
+                      : 400;
+            console.log(`TCP RpcException [${pattern}] = ${message}`);
+            return throwError(() => ({
+                status: 'error',
+                statusCode,
+                message,
+            }));
+        }
+
         console.log('Unhandled TCP error', err);
         return throwError(() => ({
             status: 'error',

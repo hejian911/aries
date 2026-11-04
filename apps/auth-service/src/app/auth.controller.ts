@@ -1,12 +1,12 @@
 import { Controller, UseGuards } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
-import { AppService, type IUserRegistration } from './app.service';
+import { AppService, type IUserRegistration } from './auth.service';
 import { validationRegistrationData } from '../utils/auth.helper';
 import { OtpRestrictionGuard } from '../guards/otp-restriction.guard';
 
 @Controller()
 export class AppController {
-  constructor(private readonly appService: AppService) {}
+  constructor(private readonly appService: AppService) { }
 
   @MessagePattern({ cmd: 'handle_data' })
   handleData(
