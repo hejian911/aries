@@ -1,5 +1,15 @@
-import { ArgumentsHost, ExecutionContext } from '@nestjs/common';
+import {
+  ArgumentsHost,
+  ExecutionContext,
+  INestMicroservice,
+} from '@nestjs/common';
+import {
+  RpcException,
+  TcpContext,
+  Transport,
+} from '@nestjs/microservices';
 import { Test, TestingModule } from '@nestjs/testing';
+import { firstValueFrom, isObservable } from 'rxjs';
 import {
   AuthenticError,
   NotFoundError,
@@ -9,7 +19,7 @@ import {
 import prisma from '@aries/database';
 import redis from '@aries/redis';
 import { AppController } from './auth.controller';
-import { AppService } from './app.service';
+import { AppService } from './auth.service';
 import { OtpRestrictionGuard } from '../guards/otp-restriction.guard';
 
 jest.mock('@aries/database', () => ({
@@ -28,6 +38,11 @@ jest.mock('@aries/redis', () => ({
     set: jest.fn(),
     del: jest.fn(),
   },
+}));
+
+jest.mock('../utils/sendMail', () => ({
+  __esModule: true,
+  sendEmail: jest.fn().mockResolvedValue(true),
 }));
 
 describe('AppController & TcpErrorFilter', () => {
@@ -190,7 +205,9 @@ describe('AppController & TcpErrorFilter', () => {
     const filter = new TcpErrorFilter();
     const mockHost = {
       switchToRpc: () => ({
-        getContext: () => '{"cmd":"handle_data"}',
+        getContext: () => ({
+          getPattern: () => '{"cmd":"user_registration"}',
+        }),
       }),
     } as unknown as ArgumentsHost;
 
@@ -210,45 +227,175 @@ describe('AppController & TcpErrorFilter', () => {
       });
     });
 
-    it('should format AuthenticError (401) and NotFoundError (404)', (done) => {
-      const authErr = new AuthenticError('Invalid token');
-      const notFoundErr = new NotFoundError('User not found');
+      it('should format AuthenticError (401), NotFoundError (404), and RpcException (403)', (done) => {
+        const authErr = new AuthenticError('Invalid token');
+        const notFoundErr = new NotFoundError('User not found');
+        const forbiddenRpcErr = new RpcException('Forbidden resource');
 
-      filter.catch(authErr, mockHost).subscribe({
-        error: (rpcAuthErr) => {
-          expect(rpcAuthErr).toEqual({
-            status: 'error',
-            statusCode: 401,
-            message: 'Invalid token',
-          });
+        filter.catch(authErr, mockHost).subscribe({
+          error: (rpcAuthErr) => {
+            expect(rpcAuthErr).toEqual({
+              status: 'error',
+              statusCode: 401,
+              message: 'Invalid token',
+            });
 
-          filter.catch(notFoundErr, mockHost).subscribe({
-            error: (rpcNotFoundErr) => {
-              expect(rpcNotFoundErr).toEqual({
-                status: 'error',
-                statusCode: 404,
-                message: 'User not found',
-              });
-              done();
-            },
-          });
-        },
+            filter.catch(notFoundErr, mockHost).subscribe({
+              error: (rpcNotFoundErr) => {
+                expect(rpcNotFoundErr).toEqual({
+                  status: 'error',
+                  statusCode: 404,
+                  message: 'User not found',
+                });
+
+                filter.catch(forbiddenRpcErr, mockHost).subscribe({
+                  error: (rpcForbidden) => {
+                    expect(rpcForbidden).toEqual({
+                      status: 'error',
+                      statusCode: 403,
+                      message: 'Forbidden resource',
+                    });
+                    done();
+                  },
+                });
+              },
+            });
+          },
+        });
+      });
+
+      it('should format unhandled errors with statusCode 500', (done) => {
+        const err = new Error('Unexpected crash');
+
+        filter.catch(err, mockHost).subscribe({
+          error: (rpcErr) => {
+            expect(rpcErr).toEqual({
+              status: 'error',
+              statusCode: 500,
+              error: 'Something went wrong, please try again!',
+            });
+            done();
+          },
+        });
       });
     });
 
-    it('should format unhandled errors with statusCode 500', (done) => {
-      const err = new Error('Unexpected crash');
+    describe('NestJS TCP Microservice Pipeline (Guards -> Controller -> Service -> TcpErrorFilter)', () => {
+      let microservice: INestMicroservice;
+      let invokeTcpPattern: (pattern: Record<string, string>, payload: unknown) => Promise<unknown>;
 
-      filter.catch(err, mockHost).subscribe({
-        error: (rpcErr) => {
-          expect(rpcErr).toEqual({
-            status: 'error',
-            statusCode: 500,
-            error: 'Something went wrong, please try again!',
-          });
-          done();
-        },
+      beforeAll(async () => {
+        microservice = app.createNestMicroservice({
+          transport: Transport.TCP,
+        });
+        microservice.useGlobalFilters(new TcpErrorFilter());
+        await microservice.init();
+
+        const server = (microservice as any).serverInstance;
+        invokeTcpPattern = async (patternObj, payload) => {
+          const normalizedPattern = JSON.stringify(patternObj);
+          const handler = server.getHandlerByPattern(normalizedPattern);
+          const tcpContext = new TcpContext([{} as any, normalizedPattern]);
+          const resultOrStream = await handler(payload, tcpContext);
+          return isObservable(resultOrStream)
+            ? firstValueFrom(resultOrStream)
+            : resultOrStream;
+        };
+      });
+
+      afterAll(async () => {
+        await microservice?.close();
+      });
+
+      it('should return structured 400 TCP error when OtpRestrictionGuard blocks request (otp_cooldown)', async () => {
+        (redis.get as jest.Mock).mockImplementation((key: string) =>
+          Promise.resolve(
+            key === 'otp_cooldown:locked@example.com' ? 'true' : null,
+          ),
+        );
+
+        await expect(
+          invokeTcpPattern(
+            { cmd: 'user_registration' },
+            {
+              body: {
+                name: 'Locked User',
+                email: 'locked@example.com',
+                password: 'password123',
+              },
+            },
+          ),
+        ).rejects.toEqual({
+          status: 'error',
+          statusCode: 400,
+          message: 'Please wait 1 minute before requesting a new OTP!',
+        });
+      });
+
+      it('should return structured 400 TCP error when controller validation fails (invalid email)', async () => {
+        await expect(
+          invokeTcpPattern(
+            { cmd: 'user_registration' },
+            {
+              body: {
+                name: 'Test User',
+                email: 'invalid-email',
+                password: 'password123',
+              },
+            },
+          ),
+        ).rejects.toEqual({
+          status: 'error',
+          statusCode: 400,
+          message: 'Invalid email!',
+        });
+      });
+
+      it('should return structured 400 TCP error when service throws ValidationError (existing user)', async () => {
+        (prisma.users.findUnique as jest.Mock).mockResolvedValue({
+          id: '1',
+          email: 'existing@example.com',
+        });
+
+        await expect(
+          invokeTcpPattern(
+            { cmd: 'user_registration' },
+            {
+              body: {
+                name: 'Existing User',
+                email: 'existing@example.com',
+                password: 'password123',
+              },
+            },
+          ),
+        ).rejects.toEqual({
+          status: 'error',
+          statusCode: 400,
+          message: 'User already exists with this email!',
+        });
+      });
+
+      it('should return structured 500 TCP error when an unhandled database error occurs', async () => {
+        (prisma.users.findUnique as jest.Mock).mockRejectedValue(
+          new Error('Mongo network timeout'),
+        );
+
+        await expect(
+          invokeTcpPattern(
+            { cmd: 'user_registration' },
+            {
+              body: {
+                name: 'Test User',
+                email: 'crash@example.com',
+                password: 'password123',
+              },
+            },
+          ),
+        ).rejects.toEqual({
+          status: 'error',
+          statusCode: 500,
+          error: 'Something went wrong, please try again!',
+        });
       });
     });
   });
-});
