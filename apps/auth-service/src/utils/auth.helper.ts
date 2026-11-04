@@ -1,6 +1,7 @@
 import { ValidationError } from '@aries/error-handler';
 import redis from '@aries/redis';
 import crypto from 'crypto';
+import { sendEmail } from './sendMail';
 
 const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 
@@ -24,7 +25,7 @@ export const validationRegistrationData = (
 };
 
 export const generateAuthCode = () => {
-  return crypto.randomInt(10000, 99999).toString();
+  return crypto.randomInt(100000, 999999).toString();
 };
 
 export const checkOtpRestrictions = async (email: string) => {
@@ -44,3 +45,23 @@ export const checkOtpRestrictions = async (email: string) => {
     );
   }
 };
+
+
+export const sendOtp = async (name: string, email: string, template: string) => {
+  const otp = generateAuthCode();
+  await sendEmail(email, "Verify your email", template, { name, otp });
+  await redis.set(`otp:${email}`, otp, 'EX', 60 * 5);
+  await redis.set(`otp_cooldown:${email}`, "true", "EX", 60);
+}
+
+export const verifyOtp = async (email: string, otp: string) => {
+  const storedOtp = await redis.get(`otp:${email}`);
+  if (!storedOtp) {
+    throw new ValidationError('OTP has expired!');
+  }
+  if (storedOtp !== otp) {
+    throw new ValidationError('Invalid OTP!');
+  }
+  await redis.del(`otp:${email}`);
+  return true;
+}
