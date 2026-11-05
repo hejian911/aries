@@ -6,7 +6,7 @@
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { MicroserviceOptions, Transport } from '@nestjs/microservices';
-import { BusinessModule } from './app/app.module';
+import { BusinessModule } from './app/auth.module';
 import { TcpErrorFilter } from '@aries/error-handler';
 
 async function bootstrap() {

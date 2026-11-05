@@ -19,6 +19,12 @@
     },
     {
       "path": "../../packages/error-handler"
+    },
+    {
+      "path": "../../packages/database/prisma"
+    },
+    {
+      "path": "../../packages/database/redis"
     }
   ]
 }

@@ -9,7 +9,7 @@
       "@aries/source": "./index.ts",
       "types": "./index.ts",
       "default": "./index.ts"
-    }
+    },
+    "./index.ts": "./index.ts"
   }
 }
-

@@ -1,0 +1,18 @@
+{
+  "name": "@aries/redis",
+  "version": "0.0.1",
+  "private": true,
+  "main": "./index.ts",
+  "types": "./index.ts",
+  "exports": {
+    ".": {
+      "@aries/source": "./index.ts",
+      "types": "./index.ts",
+      "default": "./index.ts"
+    },
+    "./index.ts": "./index.ts"
+  },
+  "dependencies": {
+    "ioredis": "^6.0.0"
+  }
+}
