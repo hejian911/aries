@@ -9,7 +9,7 @@ export class RegisterUserDto {
 
   @ApiProperty({
     description: 'Email address of the user',
-    example: 'john.doe@example.com',
+    example: '',
   })
   email!: string;
 

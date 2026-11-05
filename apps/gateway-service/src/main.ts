@@ -8,6 +8,8 @@ import { NestFactory } from '@nestjs/core';
 import { NestNodeApplication, NodeAdapter } from '@nestjs/platform-node';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app/app.module';
+import { writeFileSync } from 'fs';
+import { join } from 'path';
 import bodyParser from 'body-parser';
 import cookieParser from 'cookie-parser';
 import morgan from 'morgan';
@@ -44,6 +46,10 @@ async function bootstrap() {
     .build();
 
   const document = SwaggerModule.createDocument(app, swaggerConfig);
+  writeFileSync(
+    join(process.cwd(), 'apps/gateway-service/swagger-output.json'),
+    JSON.stringify(document, null, 2),
+  );
   SwaggerModule.setup('api-docs', app, document);
 
   await app.listen(port);
