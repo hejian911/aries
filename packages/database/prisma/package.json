@@ -9,7 +9,8 @@
       "@aries/source": "./index.ts",
       "types": "./index.ts",
       "default": "./index.ts"
-    }
+    },
+    "./index.ts": "./index.ts"
   },
   "dependencies": {
     "@nestjs/common": "^12.3.2",
