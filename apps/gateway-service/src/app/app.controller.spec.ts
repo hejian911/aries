@@ -1,6 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ExecutionContext, UnauthorizedException } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import * as jwt from 'jsonwebtoken';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { JwtAuthGuard } from '../common/jwt-auth.guard';
 import { of } from 'rxjs';
 
 describe('AppController', () => {
@@ -26,6 +30,18 @@ describe('AppController', () => {
           user: {
             id: '1',
             name: payload.body.name,
+            email: payload.body.email,
+          },
+        });
+      }),
+      loginUser: jest.fn().mockImplementation((payload) => {
+        return of({
+          message: 'User logged in successfully',
+          accessToken: 'mock_access_token',
+          refreshToken: 'mock_refresh_token',
+          user: {
+            id: '1',
+            name: 'Test User',
             email: payload.body.email,
           },
         });
@@ -159,6 +175,118 @@ describe('AppController', () => {
           done();
         },
       });
+    });
+  });
+
+  describe('loginUser', () => {
+    it('should call appService.loginUser and set refresh_token and access_token cookies', (done) => {
+      const mockBody = {
+        email: 'test@example.com',
+        password: 'password123',
+      };
+      const mockQuery = {};
+      const mockReq = { cookies: {} };
+      const mockRes = { cookie: jest.fn() };
+      const expectedPayload = {
+        body: mockBody,
+        query: mockQuery,
+        cookies: mockReq.cookies,
+      };
+
+      const result = appController.loginUser(
+        mockBody,
+        mockQuery,
+        mockReq,
+        mockRes,
+      );
+
+      expect(appService.loginUser).toHaveBeenCalledWith(expectedPayload);
+      expect(appService.loginUser).toHaveBeenCalledTimes(1);
+
+      result.subscribe({
+        next: (value) => {
+          expect(mockRes.cookie).toHaveBeenCalledWith(
+            'refresh_token',
+            'mock_refresh_token',
+            expect.objectContaining({
+              httpOnly: true,
+              secure: true,
+              sameSite: 'none',
+            }),
+          );
+          expect(mockRes.cookie).toHaveBeenCalledWith(
+            'access_token',
+            'mock_access_token',
+            expect.objectContaining({
+              httpOnly: true,
+              secure: true,
+              sameSite: 'none',
+            }),
+          );
+          expect(value).toEqual({
+            message: 'User logged in successfully',
+            user: {
+              id: '1',
+              name: 'Test User',
+              email: 'test@example.com',
+            },
+          });
+          done();
+        },
+      });
+    });
+  });
+
+  describe('JwtAuthGuard', () => {
+    const createMockHttpContext = (
+      req: Record<string, any>,
+    ): ExecutionContext =>
+      ({
+        getHandler: () => ({}),
+        getClass: () => ({}),
+        switchToHttp: () => ({
+          getRequest: () => req,
+        }),
+      }) as unknown as ExecutionContext;
+
+    it('should populate req.user when a valid JWT is present in cookies or Authorization header', () => {
+      const reflector = {
+        getAllAndOverride: jest.fn().mockReturnValue(false),
+      } as unknown as Reflector;
+      const guard = new JwtAuthGuard(reflector);
+      const token = jwt.sign(
+        { id: 'user-123', role: 'user' },
+        'access_token_secret',
+      );
+      const req: Record<string, any> = {
+        cookies: { access_token: token },
+      };
+
+      expect(guard.canActivate(createMockHttpContext(req))).toBe(true);
+      expect(req.user).toMatchObject({ id: 'user-123', role: 'user' });
+    });
+
+    it('should allow unauthenticated requests on @Public() routes while leaving req.user undefined', () => {
+      const reflector = {
+        getAllAndOverride: jest.fn().mockReturnValue(true),
+      } as unknown as Reflector;
+      const guard = new JwtAuthGuard(reflector);
+      const req: Record<string, any> = { cookies: {}, headers: {} };
+
+      expect(guard.canActivate(createMockHttpContext(req))).toBe(true);
+      expect(req.user).toBeUndefined();
+    });
+
+    it('should throw UnauthorizedException on non-public routes when no token is provided', () => {
+      const reflector = {
+        getAllAndOverride: jest.fn().mockReturnValue(false),
+      } as unknown as Reflector;
+      const guard = new JwtAuthGuard(reflector);
+      const req: Record<string, any> = { cookies: {}, headers: {} };
+
+      expect(() => guard.canActivate(createMockHttpContext(req))).toThrow(
+        UnauthorizedException,
+      );
     });
   });
 });

@@ -31,4 +31,9 @@ export class AppController {
   createUser(@Payload() payload: IUserRegistration) {
     return this.appService.createUser(payload);
   }
+
+  @MessagePattern({ cmd: 'login_user' })
+  loginUser(@Payload() payload: IUserRegistration) {
+    return this.appService.loginUser(payload);
+  }
 }

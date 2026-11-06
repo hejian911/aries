@@ -67,4 +67,22 @@ export class AppService {
       }),
     );
   }
+
+  loginUser(payload: {
+    body: any;
+    query?: any;
+    cookies?: Record<string, string>;
+  }) {
+    return this.client.send({ cmd: 'login_user' }, payload).pipe(
+      timeout(5000),
+      catchError((err) => {
+        if (err?.statusCode) {
+          return throwError(() => new HttpException(err, err.statusCode));
+        }
+        return throwError(
+          () => new RequestTimeoutException('Service unavailable'),
+        );
+      }),
+    );
+  }
 }

@@ -2,12 +2,14 @@ import { Injectable } from '@nestjs/common';
 import prisma from '@aries/database';
 import redis from '@aries/redis';
 import bcrypt from 'bcrypt';
-import { ValidationError } from '@aries/error-handler';
+import jwt from "jsonwebtoken";
+import { AuthError, ValidationError } from '@aries/error-handler';
 import {
   sendOtp,
   trackOtpRequests,
   verifyOtp,
 } from '../utils/auth.helper';
+import { setCookies, type CookieResponse } from '../utils/cookies/setCookies';
 
 export interface IUserRegistration {
   body?: {
@@ -19,6 +21,7 @@ export interface IUserRegistration {
   };
   query?: unknown;
   cookies?: Record<string, string>;
+  res?: CookieResponse;
   [key: string]: unknown;
 }
 
@@ -98,5 +101,63 @@ export class AppService {
     };
   }
 
+  async loginUser(payload: IUserRegistration, res?: CookieResponse) {
+    const { email, password } = (payload.body ?? payload) as {
+      email: string;
+      password: string;
+    };
+    if (!email || !password) {
+      throw new ValidationError('Please provide all the required fields');
+    }
 
+    const existingUser = await prisma.users.findUnique({
+      where: {
+        email,
+      },
+    });
+    if (!existingUser || !existingUser.password) {
+      throw new AuthError('User does not exist with this email!');
+    }
+
+    const isPasswordValid = await bcrypt.compare(
+      password,
+      existingUser.password,
+    );
+    if (!isPasswordValid) {
+      throw new ValidationError('Invalid password');
+    }
+
+    const accessToken = jwt.sign(
+      { id: existingUser.id, role: 'user' },
+      (process.env.ACCESS_TOKEN_SECRET as string) || 'access_token_secret',
+      {
+        expiresIn: '15m',
+      },
+    );
+
+    const refreshToken = jwt.sign(
+      { id: existingUser.id, role: 'user' },
+      (process.env.REFRESH_TOKEN_SECRET as string) || 'refresh_token_secret',
+      {
+        expiresIn: '7d',
+      },
+    );
+
+    const responseObj = res ?? payload.res;
+    if (responseObj && typeof responseObj.cookie === 'function') {
+      setCookies(responseObj, 'refresh_token', refreshToken);
+      setCookies(responseObj, 'access_token', accessToken);
+    }
+
+    return {
+      message: 'User logged in successfully',
+      accessToken,
+      refreshToken,
+      user: {
+        id: existingUser.id,
+        name: existingUser.name,
+        email: existingUser.email,
+      },
+    };
+  }
 }
