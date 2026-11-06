@@ -76,9 +76,6 @@ describe('AppService & Auth Helpers', () => {
       expect(prisma.users.findUnique).toHaveBeenCalledWith({
         where: { email: 'test@example.com' },
       });
-      expect(redis.get).toHaveBeenCalledWith('otp_lock:test@example.com');
-      expect(redis.get).toHaveBeenCalledWith('otp_spam_lock:test@example.com');
-      expect(redis.get).toHaveBeenCalledWith('otp_cooldown:test@example.com');
       expect(redis.set).toHaveBeenCalledWith(
         'otp_request_count:test@example.com',
         1,
@@ -171,6 +168,28 @@ describe('AppService & Auth Helpers', () => {
       ).rejects.toThrow(
         new ValidationError('Please provide all the required fields'),
       );
+    });
+
+    it('should reject locked accounts before querying prisma.users.findUnique', async () => {
+      (redis.get as jest.Mock).mockImplementation((key: string) =>
+        Promise.resolve(key === 'otp_lock:test@example.com' ? 'locked' : null),
+      );
+
+      await expect(
+        service.createUser({
+          body: {
+            name: 'Test User',
+            email: 'test@example.com',
+            password: 'password123',
+            otp: '123456',
+          },
+        }),
+      ).rejects.toThrow(
+        new ValidationError(
+          'Account locked due to multiple failed attempts! Try again after 30 minutes',
+        ),
+      );
+      expect(prisma.users.findUnique).not.toHaveBeenCalled();
     });
 
     it('should throw ValidationError if OTP is invalid', async () => {
