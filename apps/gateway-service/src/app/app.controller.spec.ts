@@ -34,6 +34,18 @@ describe('AppController', () => {
           },
         });
       }),
+      loginUser: jest.fn().mockImplementation((payload) => {
+        return of({
+          message: 'User logged in successfully',
+          accessToken: 'mock_access_token',
+          refreshToken: 'mock_refresh_token',
+          user: {
+            id: '1',
+            name: 'Test User',
+            email: payload.body.email,
+          },
+        });
+      }),
     };
 
     const app: TestingModule = await Test.createTestingModule({
@@ -154,6 +166,65 @@ describe('AppController', () => {
         next: (value) => {
           expect(value).toEqual({
             message: 'New User have been created successfully',
+            user: {
+              id: '1',
+              name: 'Test User',
+              email: 'test@example.com',
+            },
+          });
+          done();
+        },
+      });
+    });
+  });
+
+  describe('loginUser', () => {
+    it('should call appService.loginUser and set refresh_token and access_token cookies', (done) => {
+      const mockBody = {
+        email: 'test@example.com',
+        password: 'password123',
+      };
+      const mockQuery = {};
+      const mockReq = { cookies: {} };
+      const mockRes = { cookie: jest.fn() };
+      const expectedPayload = {
+        body: mockBody,
+        query: mockQuery,
+        cookies: mockReq.cookies,
+      };
+
+      const result = appController.loginUser(
+        mockBody,
+        mockQuery,
+        mockReq,
+        mockRes,
+      );
+
+      expect(appService.loginUser).toHaveBeenCalledWith(expectedPayload);
+      expect(appService.loginUser).toHaveBeenCalledTimes(1);
+
+      result.subscribe({
+        next: (value) => {
+          expect(mockRes.cookie).toHaveBeenCalledWith(
+            'refresh_token',
+            'mock_refresh_token',
+            expect.objectContaining({
+              httpOnly: true,
+              secure: true,
+              sameSite: 'none',
+            }),
+          );
+          expect(mockRes.cookie).toHaveBeenCalledWith(
+            'access_token',
+            'mock_access_token',
+            expect.objectContaining({
+              httpOnly: true,
+              secure: true,
+              sameSite: 'none',
+            }),
+          );
+          expect(value).toEqual({
+            message: 'User logged in successfully',
             user: {
               id: '1',
               name: 'Test User',

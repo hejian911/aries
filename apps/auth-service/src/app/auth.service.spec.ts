@@ -1,7 +1,8 @@
 import { Test } from '@nestjs/testing';
 import prisma from '@aries/database';
 import redis from '@aries/redis';
-import { ValidationError } from '@aries/error-handler';
+import bcrypt from 'bcrypt';
+import { AuthError, ValidationError } from '@aries/error-handler';
 import { AppService } from './auth.service';
 import { trackOtpRequests, verifyOtp } from '../utils/auth.helper';
 import * as sendMailModule from '../utils/sendMail';
@@ -265,6 +266,84 @@ describe('AppService & Auth Helpers', () => {
         'otp:test@example.com',
         'otp_attempts:test@example.com',
       );
+    });
+  });
+
+  describe('loginUser', () => {
+    it('should issue access_token and refresh_token and set cookies on successful login', async () => {
+      const hashedPassword = await bcrypt.hash('password123', 10);
+      (prisma.users.findUnique as jest.Mock).mockResolvedValue({
+        id: 'user-1',
+        name: 'Test User',
+        email: 'test@example.com',
+        password: hashedPassword,
+      });
+
+      const mockRes = { cookie: jest.fn() };
+      const result = await service.loginUser(
+        {
+          body: {
+            email: 'test@example.com',
+            password: 'password123',
+          },
+        },
+        mockRes,
+      );
+
+      expect(result).toEqual({
+        message: 'User logged in successfully',
+        accessToken: expect.any(String),
+        refreshToken: expect.any(String),
+        user: {
+          id: 'user-1',
+          name: 'Test User',
+          email: 'test@example.com',
+        },
+      });
+      expect(mockRes.cookie).toHaveBeenCalledWith(
+        'refresh_token',
+        result.refreshToken,
+        expect.objectContaining({
+          httpOnly: true,
+          secure: true,
+          sameSite: 'none',
+        }),
+      );
+      expect(mockRes.cookie).toHaveBeenCalledWith(
+        'access_token',
+        result.accessToken,
+        expect.objectContaining({
+          httpOnly: true,
+          secure: true,
+          sameSite: 'none',
+        }),
+      );
+    });
+
+    it('should throw AuthError when user does not exist', async () => {
+      (prisma.users.findUnique as jest.Mock).mockResolvedValue(null);
+
+      await expect(
+        service.loginUser({
+          body: { email: 'missing@example.com', password: 'password123' },
+        }),
+      ).rejects.toThrow(new AuthError('User does not exist with this email!'));
+    });
+
+    it('should throw ValidationError when password is invalid', async () => {
+      const hashedPassword = await bcrypt.hash('password123', 10);
+      (prisma.users.findUnique as jest.Mock).mockResolvedValue({
+        id: 'user-1',
+        name: 'Test User',
+        email: 'test@example.com',
+        password: hashedPassword,
+      });
+
+      await expect(
+        service.loginUser({
+          body: { email: 'test@example.com', password: 'wrongpassword' },
+        }),
+      ).rejects.toThrow(new ValidationError('Invalid password'));
     });
   });
 });
