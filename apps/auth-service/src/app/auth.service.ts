@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import prisma from '@aries/database';
+import redis from '@aries/redis';
 import bcrypt from 'bcrypt';
 import { ValidationError } from '@aries/error-handler';
 import {
-  checkOtpRestrictions,
   sendOtp,
   trackOtpRequests,
   verifyOtp,
@@ -50,7 +50,6 @@ export class AppService {
     if (existingUser) {
       throw new ValidationError('User already exists with this email!');
     }
-    await checkOtpRestrictions(email);
     await trackOtpRequests(email);
     await sendOtp(name, email, 'user-activation-mail');
     return {
@@ -69,6 +68,11 @@ export class AppService {
 
     if (!email || !otp || !password || !name) {
       throw new ValidationError('Please provide all the required fields');
+    }
+    if (await redis.get(`otp_lock:${email}`)) {
+      throw new ValidationError(
+        'Account locked due to multiple failed attempts! Try again after 30 minutes',
+      );
     }
     const existingUser = await prisma.users.findUnique({
       where: {
@@ -93,4 +97,6 @@ export class AppService {
       },
     };
   }
+
+
 }
