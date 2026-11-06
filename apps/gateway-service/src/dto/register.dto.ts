@@ -57,3 +57,17 @@ export class CreateUserDto {
   })
   otp!: string;
 }
+
+export class LoginUserDto {
+  @ApiProperty({
+    description: 'Email address of the user',
+    example: 'hejian911@gmail.com',
+  })
+  email!: string;
+
+  @ApiProperty({
+    description: 'Password for the user account',
+    example: 'StrongPassword123!',
+  })
+  password!: string;
+}

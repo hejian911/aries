@@ -18,6 +18,7 @@ import {
 } from '@aries/error-handler';
 import prisma from '@aries/database';
 import redis from '@aries/redis';
+import bcrypt from 'bcrypt';
 import { AppController } from './auth.controller';
 import { AppService } from './auth.service';
 import { OtpRestrictionGuard } from '../guards/otp-restriction.guard';
@@ -153,6 +154,36 @@ describe('AppController & TcpErrorFilter', () => {
 
       await expect(appController.createUser(validPayload)).resolves.toEqual({
         message: 'New User have been created successfully',
+        user: {
+          id: '1',
+          name: 'Test User',
+          email: 'test@example.com',
+        },
+      });
+    });
+  });
+
+  describe('loginUser', () => {
+    it('should authenticate user and return tokens via AppService.loginUser', async () => {
+      const hashedPassword = await bcrypt.hash('password123', 10);
+      (prisma.users.findUnique as jest.Mock).mockResolvedValue({
+        id: '1',
+        name: 'Test User',
+        email: 'test@example.com',
+        password: hashedPassword,
+      });
+      const appController = app.get<AppController>(AppController);
+      const validPayload = {
+        body: {
+          email: 'test@example.com',
+          password: 'password123',
+        },
+      };
+
+      await expect(appController.loginUser(validPayload)).resolves.toEqual({
+        message: 'User logged in successfully',
+        accessToken: expect.any(String),
+        refreshToken: expect.any(String),
         user: {
           id: '1',
           name: 'Test User',

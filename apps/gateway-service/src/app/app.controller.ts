@@ -1,4 +1,13 @@
-import { Controller, All, Body, Query, Get, Post, Req } from '@nestjs/common';
+import {
+  Controller,
+  All,
+  Body,
+  Query,
+  Get,
+  Post,
+  Req,
+  Res,
+} from '@nestjs/common';
 import { SkipThrottle } from '@nestjs/throttler';
 import {
   ApiTags,
@@ -6,9 +15,15 @@ import {
   ApiResponse,
   ApiBody,
 } from '@nestjs/swagger';
+import { map } from 'rxjs/operators';
 import { AppService } from './app.service';
-import { RegisterUserDto, CreateUserDto } from '../dto/register.dto';
+import {
+  RegisterUserDto,
+  CreateUserDto,
+  LoginUserDto,
+} from '../dto/register.dto';
 import { Public } from '../common/public.decorator';
+import { setCookies, type CookieResponse } from '../utils/cookies/setCookies';
 
 @ApiTags('Gateway')
 @Controller()
@@ -132,5 +147,56 @@ export class AppController {
   ) {
     const payload = { body, query, cookies: req.cookies };
     return this.appService.createUser(payload);
+  }
+
+  @Public()
+  @Post('login')
+  @ApiOperation({
+    summary: 'User Login',
+    description:
+      'Authenticates user credentials and sets HTTP-only access_token and refresh_token cookies.',
+  })
+  @ApiBody({ type: LoginUserDto })
+  @ApiResponse({
+    status: 201,
+    description: 'User logged in successfully.',
+    schema: {
+      example: {
+        message: 'User logged in successfully',
+        user: {
+          id: '663e1a2b3c4d5e6f7a8b9c0d',
+          name: 'John Doe',
+          email: 'hejian911@gmail.com',
+        },
+      },
+    },
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Missing fields or invalid password.',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'User does not exist with this email.',
+  })
+  loginUser(
+    @Body() body: LoginUserDto,
+    @Query() query: any,
+    @Req() req: { cookies?: Record<string, string> },
+    @Res({ passthrough: true }) res: CookieResponse,
+  ) {
+    const payload = { body, query, cookies: req.cookies };
+    return this.appService.loginUser(payload).pipe(
+      map((response: any) => {
+        if (response?.refreshToken) {
+          setCookies(res, 'refresh_token', response.refreshToken);
+        }
+        if (response?.accessToken) {
+          setCookies(res, 'access_token', response.accessToken);
+        }
+        const { accessToken, refreshToken, ...rest } = response || {};
+        return rest;
+      }),
+    );
   }
 }
