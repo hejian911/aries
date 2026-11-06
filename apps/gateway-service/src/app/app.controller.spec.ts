@@ -46,6 +46,11 @@ describe('AppController', () => {
           },
         });
       }),
+      forgotPassword: jest.fn().mockImplementation(() => {
+        return of({
+          message: 'OTP sent to your email. Please verify your account.',
+        });
+      }),
     };
 
     const app: TestingModule = await Test.createTestingModule({
@@ -230,6 +235,35 @@ describe('AppController', () => {
               name: 'Test User',
               email: 'test@example.com',
             },
+          });
+          done();
+        },
+      });
+    });
+  });
+
+  describe('forgotPassword', () => {
+    it('should construct the payload and call appService.forgotPassword', (done) => {
+      const mockBody = {
+        email: 'test@example.com',
+      };
+      const mockQuery = {};
+      const mockReq = { cookies: {} };
+      const expectedPayload = {
+        body: mockBody,
+        query: mockQuery,
+        cookies: mockReq.cookies,
+      };
+
+      const result = appController.forgotPassword(mockBody, mockQuery, mockReq);
+
+      expect(appService.forgotPassword).toHaveBeenCalledWith(expectedPayload);
+      expect(appService.forgotPassword).toHaveBeenCalledTimes(1);
+
+      result.subscribe({
+        next: (value) => {
+          expect(value).toEqual({
+            message: 'OTP sent to your email. Please verify your account.',
           });
           done();
         },

@@ -71,3 +71,11 @@ export class LoginUserDto {
   })
   password!: string;
 }
+
+export class ForgotPasswordDto {
+  @ApiProperty({
+    description: 'Email address of the user',
+    example: 'hejian911@gmail.com',
+  })
+  email!: string;
+}

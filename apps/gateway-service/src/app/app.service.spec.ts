@@ -231,4 +231,30 @@ describe('AppService', () => {
       });
     });
   });
+
+  describe('forgotPassword', () => {
+    const mockPayload = {
+      body: { email: 'test@example.com' },
+      query: {},
+    };
+
+    it('should send forgot_password command and return the response', (done) => {
+      const expectedResponse = {
+        message: 'OTP sent to your email. Please verify your account.',
+      };
+      mockClientProxy.send.mockReturnValue(of(expectedResponse));
+
+      service.forgotPassword(mockPayload).subscribe({
+        next: (result) => {
+          expect(result).toEqual(expectedResponse);
+          expect(mockClientProxy.send).toHaveBeenCalledWith(
+            { cmd: 'forgot_password' },
+            mockPayload,
+          );
+          expect(mockClientProxy.send).toHaveBeenCalledTimes(1);
+          done();
+        },
+      });
+    });
+  });
 });

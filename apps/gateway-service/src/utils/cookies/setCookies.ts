@@ -1,19 +1,8 @@
-export interface CookieResponse {
-  cookie: (
-    name: string,
-    value: string,
-    options?: {
-      httpOnly?: boolean;
-      secure?: boolean;
-      sameSite?: boolean | 'lax' | 'strict' | 'none';
-      maxAge?: number;
-      path?: string;
-    },
-  ) => unknown;
-}
+import type { ICookieResponse } from "../interface/ICookieReponse";
+
 
 export const setCookies = (
-  res: CookieResponse,
+  res: ICookieResponse,
   name: string,
   value: string,
 ) => {

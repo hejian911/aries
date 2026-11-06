@@ -21,9 +21,11 @@ import {
   RegisterUserDto,
   CreateUserDto,
   LoginUserDto,
+  ForgotPasswordDto,
 } from '../dto/register.dto';
 import { Public } from '../common/public.decorator';
-import { setCookies, type CookieResponse } from '../utils/cookies/setCookies';
+import { setCookies } from '../utils/cookies/setCookies';
+import type { ICookieResponse } from '../utils/interface/ICookieReponse';
 
 @ApiTags('Gateway')
 @Controller()
@@ -183,7 +185,7 @@ export class AppController {
     @Body() body: LoginUserDto,
     @Query() query: any,
     @Req() req: { cookies?: Record<string, string> },
-    @Res({ passthrough: true }) res: CookieResponse,
+    @Res({ passthrough: true }) res: ICookieResponse,
   ) {
     const payload = { body, query, cookies: req.cookies };
     return this.appService.loginUser(payload).pipe(
@@ -198,5 +200,43 @@ export class AppController {
         return rest;
       }),
     );
+  }
+
+  @Public()
+  @Post('forgot-password')
+  @ApiOperation({
+    summary: 'Forgot Password (Send OTP)',
+    description:
+      'Validates user email and sends a 6-digit OTP to reset the user password.',
+  })
+  @ApiBody({ type: ForgotPasswordDto })
+  @ApiResponse({
+    status: 201,
+    description: 'Password reset OTP sent successfully.',
+    schema: {
+      example: {
+        message: 'OTP sent to your email. Please verify your account.',
+      },
+    },
+  })
+  @ApiResponse({
+    status: 400,
+    description:
+      'Validation error, user not found, or OTP restriction active.',
+    schema: {
+      example: {
+        status: 'error',
+        statusCode: 400,
+        message: 'user not found!',
+      },
+    },
+  })
+  forgotPassword(
+    @Body() body: ForgotPasswordDto,
+    @Query() query: any,
+    @Req() req: { cookies?: Record<string, string> },
+  ) {
+    const payload = { body, query, cookies: req.cookies };
+    return this.appService.forgotPassword(payload);
   }
 }
