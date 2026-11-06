@@ -23,6 +23,12 @@
     },
     {
       "path": "./packages/database/redis"
+    },
+    {
+      "path": "./apps/frontend-e2e"
+    },
+    {
+      "path": "./apps/frontend"
     }
   ]
 }

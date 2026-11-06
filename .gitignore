@@ -49,3 +49,7 @@ test-output
 /generated/prisma
 apps/gateway-service/swagger-output.json
 .env
+
+# Next.js
+.next
+out

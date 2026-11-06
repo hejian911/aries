@@ -2,7 +2,6 @@ packages:
   - 'apps/*'
   - 'packages/*'
   - 'packages/database/*'
-
 autoInstallPeers: true
 allowBuilds:
   nx: true
@@ -15,3 +14,4 @@ allowBuilds:
   prisma: true
   '@scarf/scarf': false
   bcrypt: true
+  sharp: false
