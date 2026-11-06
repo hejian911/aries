@@ -257,4 +257,34 @@ describe('AppService', () => {
       });
     });
   });
+
+  describe('resetPassword', () => {
+    const mockPayload = {
+      body: {
+        email: 'test@example.com',
+        otp: '123456',
+        newPassword: 'newPassword123',
+      },
+      query: {},
+    };
+
+    it('should send reset_password command and return the response', (done) => {
+      const expectedResponse = {
+        message: 'Password reset successfully!',
+      };
+      mockClientProxy.send.mockReturnValue(of(expectedResponse));
+
+      service.resetPassword(mockPayload).subscribe({
+        next: (result) => {
+          expect(result).toEqual(expectedResponse);
+          expect(mockClientProxy.send).toHaveBeenCalledWith(
+            { cmd: 'reset_password' },
+            mockPayload,
+          );
+          expect(mockClientProxy.send).toHaveBeenCalledTimes(1);
+          done();
+        },
+      });
+    });
+  });
 });

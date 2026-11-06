@@ -51,6 +51,11 @@ describe('AppController', () => {
           message: 'OTP sent to your email. Please verify your account.',
         });
       }),
+      resetPassword: jest.fn().mockImplementation(() => {
+        return of({
+          message: 'Password reset successfully!',
+        });
+      }),
     };
 
     const app: TestingModule = await Test.createTestingModule({
@@ -264,6 +269,37 @@ describe('AppController', () => {
         next: (value) => {
           expect(value).toEqual({
             message: 'OTP sent to your email. Please verify your account.',
+          });
+          done();
+        },
+      });
+    });
+  });
+
+  describe('resetPassword', () => {
+    it('should construct the payload and call appService.resetPassword', (done) => {
+      const mockBody = {
+        email: 'test@example.com',
+        otp: '123456',
+        newPassword: 'newPassword123',
+      };
+      const mockQuery = {};
+      const mockReq = { cookies: {} };
+      const expectedPayload = {
+        body: mockBody,
+        query: mockQuery,
+        cookies: mockReq.cookies,
+      };
+
+      const result = appController.resetPassword(mockBody, mockQuery, mockReq);
+
+      expect(appService.resetPassword).toHaveBeenCalledWith(expectedPayload);
+      expect(appService.resetPassword).toHaveBeenCalledTimes(1);
+
+      result.subscribe({
+        next: (value) => {
+          expect(value).toEqual({
+            message: 'Password reset successfully!',
           });
           done();
         },

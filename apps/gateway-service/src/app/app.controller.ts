@@ -22,6 +22,7 @@ import {
   CreateUserDto,
   LoginUserDto,
   ForgotPasswordDto,
+  ResetPasswordDto,
 } from '../dto/register.dto';
 import { Public } from '../common/public.decorator';
 import { setCookies } from '../utils/cookies/setCookies';
@@ -238,5 +239,43 @@ export class AppController {
   ) {
     const payload = { body, query, cookies: req.cookies };
     return this.appService.forgotPassword(payload);
+  }
+
+  @Public()
+  @Post('reset-password')
+  @ApiOperation({
+    summary: 'Reset Password (Verify OTP & Update Password)',
+    description:
+      'Verifies the 6-digit OTP and updates the user account with a new password.',
+  })
+  @ApiBody({ type: ResetPasswordDto })
+  @ApiResponse({
+    status: 201,
+    description: 'Password reset successfully.',
+    schema: {
+      example: {
+        message: 'Password reset successfully!',
+      },
+    },
+  })
+  @ApiResponse({
+    status: 400,
+    description:
+      'Invalid/expired OTP, missing fields, user not found, or new password matches current password.',
+    schema: {
+      example: {
+        status: 'error',
+        statusCode: 400,
+        message: 'New password cannot be the same as the old password!',
+      },
+    },
+  })
+  resetPassword(
+    @Body() body: ResetPasswordDto,
+    @Query() query: any,
+    @Req() req: { cookies?: Record<string, string> },
+  ) {
+    const payload = { body, query, cookies: req.cookies };
+    return this.appService.resetPassword(payload);
   }
 }
