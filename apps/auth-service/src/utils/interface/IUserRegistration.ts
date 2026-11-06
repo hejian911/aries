@@ -5,6 +5,7 @@ export interface IUserRegistration {
         name?: string;
         email?: string;
         password?: string;
+        newPassword?: string;
         otp?: string;
         [key: string]: unknown;
     };
