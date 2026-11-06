@@ -94,3 +94,4 @@ export const verifyOtp = async (email: string, otp: string) => {
   await redis.del(`otp:${email}`, failedAttemptsKey);
   return true;
 };
+

@@ -7,7 +7,7 @@ import {
   ApiBody,
 } from '@nestjs/swagger';
 import { AppService } from './app.service';
-import { RegisterUserDto } from '../dto/register.dto';
+import { RegisterUserDto, CreateUserDto } from '../dto/register.dto';
 
 @ApiTags('Gateway')
 @Controller()
@@ -39,32 +39,29 @@ export class AppController {
   proxyRequest(
     @Body() body: any,
     @Query() query: any,
-    @Req() req: { cookies?: Record<string, string> }
+    @Req() req: { cookies?: Record<string, string> },
   ) {
-    // The payload is cleanly constructed without tying to the Express Request object
     const payload = { body, query, cookies: req.cookies };
-
-    // The controller delegates execution to the service
     return this.appService.forwardData(payload);
   }
 
   @Post('register')
   @ApiOperation({
-    summary: 'User Registration',
+    summary: 'User Registration (Send OTP)',
     description:
-      'Registers a new user and sends an activation OTP. Validated and processed by auth-service over TCP.',
+      'Validates user registration data and sends an activation OTP email.',
   })
   @ApiBody({ type: RegisterUserDto })
   @ApiResponse({
     status: 201,
-    description: 'User registration initiated successfully.',
+    description: 'User registration OTP sent successfully.',
     schema: {
       example: {
         message: 'User registration handled successfully',
         received: {
           body: {
             name: 'John Doe',
-            email: 'john.doe@example.com',
+            email: 'hejian911@gmail.com',
           },
         },
       },
@@ -72,7 +69,8 @@ export class AppController {
   })
   @ApiResponse({
     status: 400,
-    description: 'Validation error, user already exists, or OTP restriction active.',
+    description:
+      'Validation error, user already exists, or OTP restriction active.',
     schema: {
       example: {
         status: 'error',
@@ -84,9 +82,50 @@ export class AppController {
   userRegistration(
     @Body() body: RegisterUserDto,
     @Query() query: any,
-    @Req() req: { cookies?: Record<string, string> }
+    @Req() req: { cookies?: Record<string, string> },
   ) {
     const payload = { body, query, cookies: req.cookies };
     return this.appService.userRegistration(payload);
+  }
+
+  @Post('create-user')
+  @ApiOperation({
+    summary: 'Verify User OTP & Create New Account',
+    description:
+      'Verifies the 6-digit OTP and creates the user account.',
+  })
+  @ApiBody({ type: CreateUserDto })
+  @ApiResponse({
+    status: 201,
+    description: 'User verified and created successfully.',
+    schema: {
+      example: {
+        message: 'New User have been created successfully',
+        user: {
+          id: '663e1a2b3c4d5e6f7a8b9c0d',
+          name: 'John Doe',
+          email: 'hejian911@gmail.com',
+        },
+      },
+    },
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Invalid/expired OTP, missing fields, or user already exists.',
+    schema: {
+      example: {
+        status: 'error',
+        statusCode: 400,
+        message: 'Invalid OTP! 2 attempts left.',
+      },
+    },
+  })
+  createUser(
+    @Body() body: CreateUserDto,
+    @Query() query: any,
+    @Req() req: { cookies?: Record<string, string> },
+  ) {
+    const payload = { body, query, cookies: req.cookies };
+    return this.appService.createUser(payload);
   }
 }

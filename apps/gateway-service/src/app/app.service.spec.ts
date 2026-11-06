@@ -141,4 +141,40 @@ describe('AppService', () => {
       });
     });
   });
+
+  describe('createUser', () => {
+    const mockPayload = {
+      body: {
+        name: 'Test User',
+        email: 'test@example.com',
+        password: 'password123',
+        otp: '123456',
+      },
+      query: {},
+    };
+
+    it('should send create_user command and return the response', (done) => {
+      const expectedResponse = {
+        message: 'New User have been created successfully',
+        user: {
+          id: '1',
+          name: 'Test User',
+          email: 'test@example.com',
+        },
+      };
+      mockClientProxy.send.mockReturnValue(of(expectedResponse));
+
+      service.createUser(mockPayload).subscribe({
+        next: (result) => {
+          expect(result).toEqual(expectedResponse);
+          expect(mockClientProxy.send).toHaveBeenCalledWith(
+            { cmd: 'create_user' },
+            mockPayload,
+          );
+          expect(mockClientProxy.send).toHaveBeenCalledTimes(1);
+          done();
+        },
+      });
+    });
+  });
 });
