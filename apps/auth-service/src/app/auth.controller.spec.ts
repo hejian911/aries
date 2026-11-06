@@ -29,6 +29,7 @@ jest.mock('@aries/database', () => ({
     users: {
       findUnique: jest.fn(),
       create: jest.fn(),
+      update: jest.fn(),
     },
   },
 }));
@@ -212,6 +213,38 @@ describe('AppController & TcpErrorFilter', () => {
           message: 'OTP sent to your email. Please verify your account.',
         },
       );
+    });
+  });
+
+  describe('resetPassword', () => {
+    it('should delegate to AppService.resetUserPassword and update password', async () => {
+      const oldHashedPassword = await bcrypt.hash('oldPassword123', 10);
+      (prisma.users.findUnique as jest.Mock).mockResolvedValue({
+        id: '1',
+        name: 'Test User',
+        email: 'test@example.com',
+        password: oldHashedPassword,
+      });
+      (redis.get as jest.Mock).mockImplementation((key: string) =>
+        Promise.resolve(key === 'otp:test@example.com' ? '123456' : null),
+      );
+      (prisma.users.update as jest.Mock).mockResolvedValue({
+        id: '1',
+        name: 'Test User',
+        email: 'test@example.com',
+      });
+      const appController = app.get<AppController>(AppController);
+      const validPayload = {
+        body: {
+          email: 'test@example.com',
+          otp: '123456',
+          newPassword: 'newPassword123',
+        },
+      };
+
+      await expect(appController.resetPassword(validPayload)).resolves.toEqual({
+        message: 'Password reset successfully!',
+      });
     });
   });
 

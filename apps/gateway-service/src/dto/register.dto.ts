@@ -79,3 +79,23 @@ export class ForgotPasswordDto {
   })
   email!: string;
 }
+
+export class ResetPasswordDto {
+  @ApiProperty({
+    description: 'Email address of the user',
+    example: 'hejian911@gmail.com',
+  })
+  email!: string;
+
+  @ApiProperty({
+    description: '6-digit OTP code sent to the user email',
+    example: '123456',
+  })
+  otp!: string;
+
+  @ApiProperty({
+    description: 'New password for the user account',
+    example: 'NewStrongPassword123!',
+  })
+  newPassword!: string;
+}
