@@ -5,25 +5,17 @@ import bcrypt from 'bcrypt';
 import jwt from "jsonwebtoken";
 import { AuthError, ValidationError } from '@aries/error-handler';
 import {
+  handleForgotPassword,
   sendOtp,
   trackOtpRequests,
   verifyOtp,
 } from '../utils/auth.helper';
-import { setCookies, type CookieResponse } from '../utils/cookies/setCookies';
+import { setCookies } from '../utils/cookies/setCookies';
+import { ICookieResponse } from '../utils/interface/ICookieReponse';
+import { IUserRegistration } from '../utils/interface/IUserRegistration';
 
-export interface IUserRegistration {
-  body?: {
-    name?: string;
-    email?: string;
-    password?: string;
-    otp?: string;
-    [key: string]: unknown;
-  };
-  query?: unknown;
-  cookies?: Record<string, string>;
-  res?: CookieResponse;
-  [key: string]: unknown;
-}
+
+
 
 @Injectable()
 export class AppService {
@@ -101,7 +93,7 @@ export class AppService {
     };
   }
 
-  async loginUser(payload: IUserRegistration, res?: CookieResponse) {
+  async loginUser(payload: IUserRegistration, res?: ICookieResponse) {
     const { email, password } = (payload.body ?? payload) as {
       email: string;
       password: string;
@@ -159,5 +151,9 @@ export class AppService {
         email: existingUser.email,
       },
     };
+  }
+
+  async userForgotPassword(payload: IUserRegistration) {
+    return await handleForgotPassword(payload, 'user');
   }
 }

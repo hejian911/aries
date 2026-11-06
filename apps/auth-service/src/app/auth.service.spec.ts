@@ -346,4 +346,45 @@ describe('AppService & Auth Helpers', () => {
       ).rejects.toThrow(new ValidationError('Invalid password'));
     });
   });
+
+  describe('userForgotPassword', () => {
+    it('should verify user exists, track OTP requests, and send forgot-password OTP email', async () => {
+      (prisma.users.findUnique as jest.Mock).mockResolvedValue({
+        id: 'user-1',
+        name: 'Test User',
+        email: 'test@example.com',
+      });
+
+      const result = await service.userForgotPassword({
+        body: { email: 'test@example.com' },
+      });
+
+      expect(result).toEqual({
+        message: 'OTP sent to your email. Please verify your account.',
+      });
+      expect(prisma.users.findUnique).toHaveBeenCalledWith({
+        where: { email: 'test@example.com' },
+      });
+      expect(sendMailModule.sendEmail).toHaveBeenCalledWith(
+        'test@example.com',
+        'Verify your email',
+        'forgot-password-user-mail',
+        expect.objectContaining({
+          name: 'Test User',
+          otp: expect.stringMatching(/^\d{6}$/),
+        }),
+      );
+    });
+
+    it('should throw ValidationError if email is missing or user is not found', async () => {
+      await expect(service.userForgotPassword({ body: {} })).rejects.toThrow(
+        new ValidationError('Email is required!'),
+      );
+
+      (prisma.users.findUnique as jest.Mock).mockResolvedValue(null);
+      await expect(
+        service.userForgotPassword({ body: { email: 'missing@example.com' } }),
+      ).rejects.toThrow(new ValidationError('user not found!'));
+    });
+  });
 });
