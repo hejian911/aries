@@ -43,4 +43,9 @@ export class AppController {
   forgotPassword(@Payload() payload: IUserRegistration) {
     return this.appService.userForgotPassword(payload);
   }
+
+  @MessagePattern({ cmd: 'reset_password' })
+  resetPassword(@Payload() payload: IUserRegistration) {
+    return this.appService.resetUserPassword(payload);
+  }
 }

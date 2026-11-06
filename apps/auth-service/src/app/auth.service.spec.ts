@@ -13,6 +13,7 @@ jest.mock('@aries/database', () => ({
     users: {
       findUnique: jest.fn(),
       create: jest.fn(),
+      update: jest.fn(),
     },
   },
 }));
@@ -385,6 +386,114 @@ describe('AppService & Auth Helpers', () => {
       await expect(
         service.userForgotPassword({ body: { email: 'missing@example.com' } }),
       ).rejects.toThrow(new ValidationError('user not found!'));
+    });
+  });
+
+  describe('resetUserPassword', () => {
+    it('should verify OTP, hash new password, and update user password', async () => {
+      const oldHashedPassword = await bcrypt.hash('oldPassword123', 10);
+      (prisma.users.findUnique as jest.Mock).mockResolvedValue({
+        id: 'user-1',
+        name: 'Test User',
+        email: 'test@example.com',
+        password: oldHashedPassword,
+      });
+      (redis.get as jest.Mock).mockImplementation((key: string) =>
+        Promise.resolve(key === 'otp:test@example.com' ? '123456' : null),
+      );
+      (prisma.users.update as jest.Mock).mockResolvedValue({
+        id: 'user-1',
+        name: 'Test User',
+        email: 'test@example.com',
+      });
+
+      const result = await service.resetUserPassword({
+        body: {
+          email: 'test@example.com',
+          otp: '123456',
+          newPassword: 'newPassword123',
+        },
+      });
+
+      expect(result).toEqual({
+        message: 'Password reset successfully!',
+      });
+      expect(prisma.users.update).toHaveBeenCalledWith({
+        where: { email: 'test@example.com' },
+        data: { password: expect.any(String) },
+      });
+    });
+
+    it('should throw ValidationError if required fields are missing', async () => {
+      await expect(
+        service.resetUserPassword({
+          body: { email: 'test@example.com' },
+        }),
+      ).rejects.toThrow(
+        new ValidationError('Please provide all the required fields'),
+      );
+    });
+
+    it('should throw ValidationError if account is locked with otp_lock', async () => {
+      (redis.get as jest.Mock).mockImplementation((key: string) =>
+        Promise.resolve(key === 'otp_lock:test@example.com' ? 'locked' : null),
+      );
+
+      await expect(
+        service.resetUserPassword({
+          body: {
+            email: 'test@example.com',
+            otp: '123456',
+            newPassword: 'newPassword123',
+          },
+        }),
+      ).rejects.toThrow(
+        new ValidationError(
+          'Account locked due to multiple failed attempts! Try again after 30 minutes',
+        ),
+      );
+    });
+
+    it('should throw ValidationError if user does not exist', async () => {
+      (prisma.users.findUnique as jest.Mock).mockResolvedValue(null);
+
+      await expect(
+        service.resetUserPassword({
+          body: {
+            email: 'missing@example.com',
+            otp: '123456',
+            newPassword: 'newPassword123',
+          },
+        }),
+      ).rejects.toThrow(new ValidationError('User not found!'));
+    });
+
+    it('should throw ValidationError if new password matches the old password', async () => {
+      const oldHashedPassword = await bcrypt.hash('samePassword123', 10);
+      (prisma.users.findUnique as jest.Mock).mockResolvedValue({
+        id: 'user-1',
+        name: 'Test User',
+        email: 'test@example.com',
+        password: oldHashedPassword,
+      });
+      (redis.get as jest.Mock).mockImplementation((key: string) =>
+        Promise.resolve(key === 'otp:test@example.com' ? '123456' : null),
+      );
+
+      await expect(
+        service.resetUserPassword({
+          body: {
+            email: 'test@example.com',
+            otp: '123456',
+            newPassword: 'samePassword123',
+          },
+        }),
+      ).rejects.toThrow(
+        new ValidationError(
+          'New password cannot be the same as the old password!',
+        ),
+      );
+      expect(prisma.users.update).not.toHaveBeenCalled();
     });
   });
 });

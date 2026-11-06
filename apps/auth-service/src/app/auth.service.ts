@@ -156,4 +156,55 @@ export class AppService {
   async userForgotPassword(payload: IUserRegistration) {
     return await handleForgotPassword(payload, 'user');
   }
+
+  async resetUserPassword(payload: IUserRegistration) {
+    const { email, otp, newPassword } = (payload?.body ?? payload ?? {}) as {
+      email?: string;
+      otp?: string;
+      newPassword?: string;
+    };
+
+    if (!email || !otp || !newPassword) {
+      throw new ValidationError('Please provide all the required fields');
+    }
+
+    if (await redis.get(`otp_lock:${email}`)) {
+      throw new ValidationError(
+        'Account locked due to multiple failed attempts! Try again after 30 minutes',
+      );
+    }
+
+    const existingUser = await prisma.users.findUnique({
+      where: { email },
+    });
+
+    if (!existingUser) {
+      throw new ValidationError('User not found!');
+    }
+
+    await verifyOtp(email, otp);
+
+    if (existingUser.password) {
+      const isSamePassword = await bcrypt.compare(
+        newPassword,
+        existingUser.password,
+      );
+      if (isSamePassword) {
+        throw new ValidationError(
+          'New password cannot be the same as the old password!',
+        );
+      }
+    }
+
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+    await prisma.users.update({
+      where: { email },
+      data: { password: hashedPassword },
+    });
+
+    return {
+      message: 'Password reset successfully!',
+    };
+  }
 }
