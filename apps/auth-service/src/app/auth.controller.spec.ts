@@ -193,6 +193,28 @@ describe('AppController & TcpErrorFilter', () => {
     });
   });
 
+  describe('forgotPassword', () => {
+    it('should delegate to AppService.userForgotPassword and send OTP', async () => {
+      (prisma.users.findUnique as jest.Mock).mockResolvedValue({
+        id: '1',
+        name: 'Test User',
+        email: 'test@example.com',
+      });
+      const appController = app.get<AppController>(AppController);
+      const validPayload = {
+        body: {
+          email: 'test@example.com',
+        },
+      };
+
+      await expect(appController.forgotPassword(validPayload)).resolves.toEqual(
+        {
+          message: 'OTP sent to your email. Please verify your account.',
+        },
+      );
+    });
+  });
+
   describe('OtpRestrictionGuard', () => {
     const createMockRpcContext = (payload: unknown): ExecutionContext =>
       ({

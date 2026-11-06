@@ -1,8 +1,9 @@
 import { Controller, UseGuards } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
-import { AppService, type IUserRegistration } from './auth.service';
+import { AppService } from './auth.service';
 import { validationRegistrationData } from '../utils/auth.helper';
 import { OtpRestrictionGuard } from '../guards/otp-restriction.guard';
+import type { IUserRegistration } from '../utils/interface/IUserRegistration';
 
 @Controller()
 export class AppController {
@@ -35,5 +36,11 @@ export class AppController {
   @MessagePattern({ cmd: 'login_user' })
   loginUser(@Payload() payload: IUserRegistration) {
     return this.appService.loginUser(payload);
+  }
+
+  @UseGuards(OtpRestrictionGuard)
+  @MessagePattern({ cmd: 'forgot_password' })
+  forgotPassword(@Payload() payload: IUserRegistration) {
+    return this.appService.userForgotPassword(payload);
   }
 }
