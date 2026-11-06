@@ -1,7 +1,9 @@
 import { ValidationError } from '@aries/error-handler';
+import prisma from '@aries/database';
 import redis from '@aries/redis';
 import crypto from 'crypto';
 import { sendEmail } from './sendMail';
+import { IUserRegistration } from './interface/IUserRegistration';
 
 const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 
@@ -94,5 +96,38 @@ export const verifyOtp = async (email: string, otp: string) => {
   await redis.del(`otp:${email}`, failedAttemptsKey);
   return true;
 };
+
+export const handleForgotPassword = async (
+  payload: IUserRegistration,
+  userType: 'user' | 'seller' = 'user',
+) => {
+  const { email } = (payload?.body ?? payload ?? {}) as { email?: string };
+
+  if (!email) {
+    throw new ValidationError('Email is required!');
+  }
+
+  if (!emailRegex.test(email)) {
+    throw new ValidationError('Invalid email!');
+  }
+
+  const user =
+    userType === 'user'
+      ? await prisma.users.findUnique({ where: { email } })
+      : null;
+
+  if (!user) {
+    throw new ValidationError(`${userType} not found!`);
+  }
+
+  await checkOtpRestrictions(email);
+  await trackOtpRequests(email);
+  await sendOtp(user.name || 'User', email, 'forgot-password-user-mail');
+
+  return {
+    message: 'OTP sent to your email. Please verify your account.',
+  };
+};
+
 
 
