@@ -1,10 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import prisma from '@aries/database';
+import redis from '@aries/redis';
+import bcrypt from 'bcrypt';
 import { ValidationError } from '@aries/error-handler';
 import {
-  checkOtpRestrictions,
   sendOtp,
   trackOtpRequests,
+  verifyOtp,
 } from '../utils/auth.helper';
 
 export interface IUserRegistration {
@@ -12,6 +14,7 @@ export interface IUserRegistration {
     name?: string;
     email?: string;
     password?: string;
+    otp?: string;
     [key: string]: unknown;
   };
   query?: unknown;
@@ -32,7 +35,7 @@ export class AppService {
     };
   }
 
-  async userRegistration(payload: IUserRegistration) {
+  async sendOtpForUserRegistration(payload: IUserRegistration) {
     const { name, email } = (payload.body ?? payload) as {
       name: string;
       email: string;
@@ -47,7 +50,6 @@ export class AppService {
     if (existingUser) {
       throw new ValidationError('User already exists with this email!');
     }
-    await checkOtpRestrictions(email);
     await trackOtpRequests(email);
     await sendOtp(name, email, 'user-activation-mail');
     return {
@@ -55,4 +57,46 @@ export class AppService {
       received: payload,
     };
   }
+
+  async createUser(payload: IUserRegistration) {
+    const { email, otp, password, name } = (payload.body ?? payload) as {
+      email: string;
+      otp: string;
+      password: string;
+      name: string;
+    };
+
+    if (!email || !otp || !password || !name) {
+      throw new ValidationError('Please provide all the required fields');
+    }
+    if (await redis.get(`otp_lock:${email}`)) {
+      throw new ValidationError(
+        'Account locked due to multiple failed attempts! Try again after 30 minutes',
+      );
+    }
+    const existingUser = await prisma.users.findUnique({
+      where: {
+        email,
+      },
+    });
+    if (existingUser) {
+      throw new ValidationError('User already exists with this email!');
+    }
+    await verifyOtp(email, otp);
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    const user = await prisma.users.create({
+      data: { name, email, password: hashedPassword },
+    });
+    return {
+      message: 'New User have been created successfully',
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+      },
+    };
+  }
+
+
 }
