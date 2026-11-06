@@ -9,7 +9,7 @@ export class RegisterUserDto {
 
   @ApiProperty({
     description: 'Email address of the user',
-    example: '',
+    example: 'hejian911@gmail.com',
   })
   email!: string;
 
@@ -32,3 +32,28 @@ export class RegisterUserDto {
   country?: string;
 }
 
+export class CreateUserDto {
+  @ApiProperty({
+    description: 'Full name of the user',
+    example: 'John Doe',
+  })
+  name!: string;
+
+  @ApiProperty({
+    description: 'Email address of the user',
+    example: 'hejian911@gmail.com',
+  })
+  email!: string;
+
+  @ApiProperty({
+    description: 'Password for the user account',
+    example: 'StrongPassword123!',
+  })
+  password!: string;
+
+  @ApiProperty({
+    description: '6-digit OTP code sent to the user email',
+    example: '123456',
+  })
+  otp!: string;
+}

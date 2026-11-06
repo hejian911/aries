@@ -20,6 +20,16 @@ describe('AppController', () => {
           received: payload,
         });
       }),
+      createUser: jest.fn().mockImplementation((payload) => {
+        return of({
+          message: 'New User have been created successfully',
+          user: {
+            id: '1',
+            name: payload.body.name,
+            email: payload.body.email,
+          },
+        });
+      }),
     };
 
     const app: TestingModule = await Test.createTestingModule({
@@ -108,6 +118,43 @@ describe('AppController', () => {
           expect(value).toEqual({
             message: 'User registration handled successfully',
             received: expectedPayload,
+          });
+          done();
+        },
+      });
+    });
+  });
+
+  describe('createUser', () => {
+    it('should construct the payload and call appService.createUser', (done) => {
+      const mockBody = {
+        name: 'Test User',
+        email: 'test@example.com',
+        password: 'password123',
+        otp: '123456',
+      };
+      const mockQuery = {};
+      const mockReq = { cookies: {} };
+      const expectedPayload = {
+        body: mockBody,
+        query: mockQuery,
+        cookies: mockReq.cookies,
+      };
+
+      const result = appController.createUser(mockBody, mockQuery, mockReq);
+
+      expect(appService.createUser).toHaveBeenCalledWith(expectedPayload);
+      expect(appService.createUser).toHaveBeenCalledTimes(1);
+
+      result.subscribe({
+        next: (value) => {
+          expect(value).toEqual({
+            message: 'New User have been created successfully',
+            user: {
+              id: '1',
+              name: 'Test User',
+              email: 'test@example.com',
+            },
           });
           done();
         },

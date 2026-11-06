@@ -11,6 +11,7 @@ jest.mock('@aries/database', () => ({
   default: {
     users: {
       findUnique: jest.fn(),
+      create: jest.fn(),
     },
   },
 }));
@@ -57,8 +58,8 @@ describe('AppService & Auth Helpers', () => {
     });
   });
 
-  describe('userRegistration', () => {
-    it('should register user, track OTP requests, and send OTP email', async () => {
+  describe('sendOtpForUserRegistration', () => {
+    it('should check user, track OTP requests, and send OTP email', async () => {
       (prisma.users.findUnique as jest.Mock).mockResolvedValue(null);
       const payload = {
         body: {
@@ -68,16 +69,13 @@ describe('AppService & Auth Helpers', () => {
         },
       };
 
-      await expect(service.userRegistration(payload)).resolves.toEqual({
+      await expect(service.sendOtpForUserRegistration(payload)).resolves.toEqual({
         message: 'User registration handled successfully',
         received: payload,
       });
       expect(prisma.users.findUnique).toHaveBeenCalledWith({
         where: { email: 'test@example.com' },
       });
-      expect(redis.get).toHaveBeenCalledWith('otp_lock:test@example.com');
-      expect(redis.get).toHaveBeenCalledWith('otp_spam_lock:test@example.com');
-      expect(redis.get).toHaveBeenCalledWith('otp_cooldown:test@example.com');
       expect(redis.set).toHaveBeenCalledWith(
         'otp_request_count:test@example.com',
         1,
@@ -114,9 +112,102 @@ describe('AppService & Auth Helpers', () => {
         },
       };
 
-      await expect(service.userRegistration(payload)).rejects.toThrow(
+      await expect(
+        service.sendOtpForUserRegistration(payload),
+      ).rejects.toThrow(
         new ValidationError('User already exists with this email!'),
       );
+    });
+  });
+
+  describe('createUser', () => {
+    it('should verify OTP, hash password, and create user in database', async () => {
+      (prisma.users.findUnique as jest.Mock).mockResolvedValue(null);
+      (redis.get as jest.Mock).mockImplementation((key: string) =>
+        Promise.resolve(key === 'otp:test@example.com' ? '123456' : null),
+      );
+      (prisma.users.create as jest.Mock).mockResolvedValue({
+        id: 'user-1',
+        name: 'Test User',
+        email: 'test@example.com',
+        password: 'hashed_password',
+      });
+
+      const payload = {
+        body: {
+          name: 'Test User',
+          email: 'test@example.com',
+          password: 'password123',
+          otp: '123456',
+        },
+      };
+
+      const result = await service.createUser(payload);
+      expect(result).toEqual({
+        message: 'New User have been created successfully',
+        user: {
+          id: 'user-1',
+          name: 'Test User',
+          email: 'test@example.com',
+        },
+      });
+      expect(prisma.users.create).toHaveBeenCalledWith({
+        data: {
+          name: 'Test User',
+          email: 'test@example.com',
+          password: expect.any(String),
+        },
+      });
+    });
+
+    it('should throw ValidationError if required fields or OTP are missing', async () => {
+      await expect(
+        service.createUser({
+          body: { name: 'Test User', email: 'test@example.com' },
+        }),
+      ).rejects.toThrow(
+        new ValidationError('Please provide all the required fields'),
+      );
+    });
+
+    it('should reject locked accounts before querying prisma.users.findUnique', async () => {
+      (redis.get as jest.Mock).mockImplementation((key: string) =>
+        Promise.resolve(key === 'otp_lock:test@example.com' ? 'locked' : null),
+      );
+
+      await expect(
+        service.createUser({
+          body: {
+            name: 'Test User',
+            email: 'test@example.com',
+            password: 'password123',
+            otp: '123456',
+          },
+        }),
+      ).rejects.toThrow(
+        new ValidationError(
+          'Account locked due to multiple failed attempts! Try again after 30 minutes',
+        ),
+      );
+      expect(prisma.users.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('should throw ValidationError if OTP is invalid', async () => {
+      (prisma.users.findUnique as jest.Mock).mockResolvedValue(null);
+      (redis.get as jest.Mock).mockImplementation((key: string) =>
+        Promise.resolve(key === 'otp:test@example.com' ? '123456' : null),
+      );
+
+      await expect(
+        service.createUser({
+          body: {
+            name: 'Test User',
+            email: 'test@example.com',
+            password: 'password123',
+            otp: '999999',
+          },
+        }),
+      ).rejects.toThrow(new ValidationError('Invalid OTP! 2 attempts left.'));
     });
   });
 

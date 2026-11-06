@@ -24,6 +24,11 @@ export class AppController {
   @MessagePattern({ cmd: 'user_registration' })
   userRegistration(@Payload() payload: IUserRegistration) {
     validationRegistrationData(payload?.body ?? payload, 'user');
-    return this.appService.userRegistration(payload);
+    return this.appService.sendOtpForUserRegistration(payload);
+  }
+
+  @MessagePattern({ cmd: 'create_user' })
+  createUser(@Payload() payload: IUserRegistration) {
+    return this.appService.createUser(payload);
   }
 }
