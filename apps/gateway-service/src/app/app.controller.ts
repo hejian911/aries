@@ -8,12 +8,14 @@ import {
 } from '@nestjs/swagger';
 import { AppService } from './app.service';
 import { RegisterUserDto, CreateUserDto } from '../dto/register.dto';
+import { Public } from '../common/public.decorator';
 
 @ApiTags('Gateway')
 @Controller()
 export class AppController {
   constructor(private readonly appService: AppService) { }
 
+  @Public()
   @SkipThrottle()
   @Get('health')
   @ApiOperation({
@@ -31,6 +33,7 @@ export class AppController {
     return { message: 'Gateway API Service is up and running!' };
   }
 
+  @Public()
   @All('data')
   @ApiOperation({
     summary: 'Proxy generic data request',
@@ -45,6 +48,7 @@ export class AppController {
     return this.appService.forwardData(payload);
   }
 
+  @Public()
   @Post('register')
   @ApiOperation({
     summary: 'User Registration (Send OTP)',
@@ -88,6 +92,7 @@ export class AppController {
     return this.appService.userRegistration(payload);
   }
 
+  @Public()
   @Post('create-user')
   @ApiOperation({
     summary: 'Verify User OTP & Create New Account',

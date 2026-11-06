@@ -11,7 +11,7 @@ import {
 import { Test, TestingModule } from '@nestjs/testing';
 import { firstValueFrom, isObservable } from 'rxjs';
 import {
-  AuthenticError,
+  AuthError,
   NotFoundError,
   TcpErrorFilter,
   ValidationError,
@@ -261,8 +261,8 @@ describe('AppController & TcpErrorFilter', () => {
       });
     });
 
-    it('should format AuthenticError (401), NotFoundError (404), and RpcException (403)', (done) => {
-      const authErr = new AuthenticError('Invalid token');
+    it('should format AuthError (401), NotFoundError (404), and RpcException (403)', (done) => {
+      const authErr = new AuthError('Invalid token');
       const notFoundErr = new NotFoundError('User not found');
       const forbiddenRpcErr = new RpcException('Forbidden resource');
 

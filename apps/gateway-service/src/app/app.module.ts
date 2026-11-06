@@ -4,6 +4,7 @@ import { ClientsModule, Transport } from '@nestjs/microservices';
 import { AppService } from './app.service';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { DynamicThrottlerGuard } from '../common/dynamic-throttler.guard';
+import { JwtAuthGuard } from '../common/jwt-auth.guard';
 import { APP_GUARD } from '@nestjs/core';
 
 @Module({
@@ -30,12 +31,13 @@ import { APP_GUARD } from '@nestjs/core';
 
 
 
-  providers: [AppService,
-    /*     // Register AuthGuard FIRST
-        {
-          provide: APP_GUARD,
-          useClass: JwtAuthGuard, 
-        }, */
+  providers: [
+    AppService,
+    // Register AuthGuard FIRST
+    {
+      provide: APP_GUARD,
+      useClass: JwtAuthGuard,
+    },
     // Register ThrottlerGuard SECOND so it has access to req.user
     {
       provide: APP_GUARD,
