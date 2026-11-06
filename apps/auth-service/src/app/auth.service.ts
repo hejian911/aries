@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import prisma from '@aries/database';
 import redis from '@aries/redis';
 import bcrypt from 'bcrypt';
-import { ValidationError } from '@aries/error-handler';
+import { AuthError, ValidationError } from '@aries/error-handler';
 import {
   sendOtp,
   trackOtpRequests,
@@ -98,5 +98,42 @@ export class AppService {
     };
   }
 
+  async loginUser(payload: IUserRegistration) {
+    const { email, otp, password } = (payload.body ?? payload) as {
+      email: string;
+      otp: string;
+      password: string;
+    }
+    if (!email || !password) throw new ValidationError('Please provide all the required fields');
+
+    const existingUser = await prisma.users.findUnique({
+      where: {
+        email,
+      },
+    });
+    if (!existingUser || !existingUser.password) {
+      throw new AuthError('User does not exist with this email!');
+    }
+    await verifyOtp(email, otp);
+    const isPasswordValid = await bcrypt.compare(
+      password,
+      existingUser.password,
+    );
+    if (!isPasswordValid) {
+      throw new ValidationError('Invalid password');
+    }
+
+    return {
+      message: 'User logged in successfully',
+      user: {
+        id: existingUser.id,
+        name: existingUser.name,
+        email: existingUser.email,
+      },
+    };
+
+
+
+  }
 
 }

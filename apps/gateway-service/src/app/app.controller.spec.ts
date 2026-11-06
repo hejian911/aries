@@ -1,6 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ExecutionContext, UnauthorizedException } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import * as jwt from 'jsonwebtoken';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { JwtAuthGuard } from '../common/jwt-auth.guard';
 import { of } from 'rxjs';
 
 describe('AppController', () => {
@@ -159,6 +163,59 @@ describe('AppController', () => {
           done();
         },
       });
+    });
+  });
+
+  describe('JwtAuthGuard', () => {
+    const createMockHttpContext = (
+      req: Record<string, any>,
+    ): ExecutionContext =>
+      ({
+        getHandler: () => ({}),
+        getClass: () => ({}),
+        switchToHttp: () => ({
+          getRequest: () => req,
+        }),
+      }) as unknown as ExecutionContext;
+
+    it('should populate req.user when a valid JWT is present in cookies or Authorization header', () => {
+      const reflector = {
+        getAllAndOverride: jest.fn().mockReturnValue(false),
+      } as unknown as Reflector;
+      const guard = new JwtAuthGuard(reflector);
+      const token = jwt.sign(
+        { id: 'user-123', role: 'user' },
+        'access_token_secret',
+      );
+      const req: Record<string, any> = {
+        cookies: { access_token: token },
+      };
+
+      expect(guard.canActivate(createMockHttpContext(req))).toBe(true);
+      expect(req.user).toMatchObject({ id: 'user-123', role: 'user' });
+    });
+
+    it('should allow unauthenticated requests on @Public() routes while leaving req.user undefined', () => {
+      const reflector = {
+        getAllAndOverride: jest.fn().mockReturnValue(true),
+      } as unknown as Reflector;
+      const guard = new JwtAuthGuard(reflector);
+      const req: Record<string, any> = { cookies: {}, headers: {} };
+
+      expect(guard.canActivate(createMockHttpContext(req))).toBe(true);
+      expect(req.user).toBeUndefined();
+    });
+
+    it('should throw UnauthorizedException on non-public routes when no token is provided', () => {
+      const reflector = {
+        getAllAndOverride: jest.fn().mockReturnValue(false),
+      } as unknown as Reflector;
+      const guard = new JwtAuthGuard(reflector);
+      const req: Record<string, any> = { cookies: {}, headers: {} };
+
+      expect(() => guard.canActivate(createMockHttpContext(req))).toThrow(
+        UnauthorizedException,
+      );
     });
   });
 });
