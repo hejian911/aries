@@ -1,4 +1,5 @@
 'use client';
+import { AlignLeft, ChevronDown } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 
 const HeaderBottom = () => {
@@ -26,7 +27,19 @@ const HeaderBottom = () => {
       >
         <div
           className={`w-65 ${isSticky && '-mb-2'} cursor-pointer flex items-center justify-between px-5 h-12.5 bg-[#3489ff]`}
-        ></div>
+          onClick={() => setShow(!show)}
+        >
+          <div className="flex items-center gap-2">
+            <AlignLeft color="white" size={20} />
+            <span className="text-white font-semibold">All Categories</span>
+          </div>
+          <ChevronDown color="white"></ChevronDown>
+        </div>
+        {show && (
+          <div
+            className={`absolute left-0 ${isSticky ? 'top-17.5' : 'top-12.5'} w-65 h-100 bg-[#f5f5f5]`}
+          ></div>
+        )}
       </div>
     </div>
   );
