@@ -6,11 +6,15 @@
     "sourceRoot": "apps/frontend/src"
   },
   "dependencies": {
+    "lucide-react": "^1.70.0",
     "next": "~16.4.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "@types/react": "19.3.0"
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/react": "19.3.0",
+    "postcss": "^8.5.32",
+    "tailwindcss": "^4.3.5"
   }
 }
