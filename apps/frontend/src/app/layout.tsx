@@ -1,5 +1,5 @@
 import './global.css';
-import Header from './shared/widges/header';
+import Header from '../shared/widgets/header';
 import { Poppins, Roboto } from 'next/font/google';
 export const metadata = {
   title: 'Welcome to Dreircle',
