@@ -9,7 +9,8 @@ export default function Index() {
    * Note: The corresponding styles are in the ./index.css file.
    */
   return (
-    <div className={styles.page}>
+    <div className="h-[200vh]"></div>
+    /*     <div className={styles.page}>
       <div className="wrapper">
         <div className="container">
           <div id="welcome">
@@ -466,6 +467,6 @@ export default function Index() {
           </p>
         </div>
       </div>
-    </div>
+    </div> */
   );
 }
