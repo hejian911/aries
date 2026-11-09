@@ -1,6 +1,5 @@
 'use client';
 import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import Link from 'next/link';
 import GoogleButton from '@/shared/components/google-button';
@@ -13,9 +12,8 @@ type FormData = {
 
 const Login = () => {
   const [passwordVisiable, setPasswordVisible] = useState(false);
-  const [serverError, setServerError] = useState<string | null>(null);
+  const [serverError] = useState<string | null>(null);
   const [rememberMe, setRememberMe] = useState(false);
-  const router = useRouter();
 
   const {
     register,
