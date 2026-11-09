@@ -1,6 +1,5 @@
 /* oxlint-disable jsx-a11y/prefer-tag-over-role -- the icons below
    are inline SVGs, which have no tag to swap the role for. */
-import styles from './page.module.css';
 
 export default function Index() {
   /*
