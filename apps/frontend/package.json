@@ -6,10 +6,12 @@
     "sourceRoot": "apps/frontend/src"
   },
   "dependencies": {
+    "@tanstack/react-query": "^5.107.1",
     "lucide-react": "^1.70.0",
     "next": "~16.4.1",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "react-hook-form": "^7.91.0"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
