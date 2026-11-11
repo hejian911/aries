@@ -1,31 +1,14 @@
 'use client';
 import React, { useState } from 'react';
-import { useForm } from 'react-hook-form';
 import Link from 'next/link';
 import GoogleButton from '@/shared/components/google-button';
-import { Eye, EyeOff } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-
-type FormData = {
-  name: string;
-  email: string;
-  password: string;
-};
+import SignupForm, { SignupFormData } from '../../../components/signup-form';
+import OtpVerificationForm from '../../../components/otp-verification';
 
 const Signup = () => {
-  const [passwordVisiable, setPasswordVisible] = useState(false);
-  const [serverError] = useState<string | null>(null);
+  const [showOtp, setShowOtp] = useState(false);
+  const [userData, setUserData] = useState<SignupFormData | null>(null);
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<FormData>();
-
-  const onSubmit = (data: FormData) => {
-    //TODO: Add login logic
-    console.log(data);
-  };
   return (
     <div className="w-full py-10 min-h-[85vh] bg-[#f1f1f1] items-center justify-center">
       <h1 className="text-4xl font-poppins font-semibold text-black text-center">
@@ -43,11 +26,9 @@ const Signup = () => {
           <p className="text-center text-lg font-medium py-3 text-gray-500 mb-4">
             Welcome, please enter your credentials to access your account.
             Already have an account?{' '}
-            <div>
-              <Link href="/login" className="text-blue-500">
-                Login here
-              </Link>
-            </div>
+            <Link href="/login" className="text-blue-500">
+              Login here
+            </Link>
           </p>
 
           <GoogleButton />
@@ -56,70 +37,17 @@ const Signup = () => {
             <span className="mx-2">Or Sign in with Email</span>
             <div className="flex-1 border-t border-gray-300" />
           </div>
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-            <label className="block text-gray-700 mb-1">Name</label>
-            <input
-              type="name"
-              placeholder="User Name"
-              className="w-full px-3 py-3 border border-gray-300 outline-0 rounded-lg mb-1"
-              {...register('name', {
-                required: 'Name is requied',
-              })}
+
+          {!showOtp ? (
+            <SignupForm
+              onSuccess={(data) => {
+                setUserData(data);
+                setShowOtp(true);
+              }}
             />
-            {errors.name && (
-              <p className="text-red-500 text-sm">{errors.name.message}</p>
-            )}
-            <label className="block text-gray-700 mb-1">Email</label>
-            <input
-              type="email"
-              placeholder="Email"
-              className="w-full px-3 py-3 border border-gray-300 outline-0 rounded-lg mb-1"
-              {...register('email', {
-                required: 'Email is required',
-                pattern: {
-                  value: /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/,
-                  message: 'Email is invalid',
-                },
-              })}
-            />
-            {errors.email && (
-              <p className="text-red-500 text-sm">{errors.email.message}</p>
-            )}
-            {/* password */}
-            <label className="block text-gray-700 mb-1">Password</label>
-            <div className="relative">
-              <input
-                type={passwordVisiable ? 'text' : 'password'}
-                placeholder="Password"
-                className="w-full px-3 py-3 border border-gray-300 outline-0 rounded-lg mb-1"
-                {...register('password', {
-                  required: 'Password is required',
-                  minLength: {
-                    value: 8,
-                    message: 'Password must be at least 8 characters long',
-                  },
-                })}
-              />
-              <button
-                type="button"
-                onClick={() => setPasswordVisible(!passwordVisiable)}
-                className="absolute right-4 top-4"
-              >
-                {passwordVisiable ? <Eye size={20} /> : <EyeOff size={20} />}
-              </button>
-              {errors.password && (
-                <p className="text-red-500 text-sm">
-                  {String(errors.password.message)}
-                </p>
-              )}
-            </div>
-            <Button className={'w-full text-md cursor-pointer py-2 rounded-lg'}>
-              Sign Up
-            </Button>
-            {serverError && (
-              <p className="text-red-500 text-sm">{serverError}</p>
-            )}
-          </form>
+          ) : (
+            <OtpVerificationForm />
+          )}
         </div>
       </div>
     </div>

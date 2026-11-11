@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import Link from 'next/link';
 import GoogleButton from '@/shared/components/google-button';
 import { Eye, EyeOff } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 type FormData = {
   email: string;
@@ -85,13 +86,13 @@ const Login = () => {
                   },
                 })}
               />
-              <button
+              <Button
                 type="button"
                 onClick={() => setPasswordVisible(!passwordVisiable)}
-                className="absolute right-4 top-4"
+                className="absolute right-2 top-2 bg-fill-inherit hover:fill-inherit"
               >
                 {passwordVisiable ? <Eye size={20} /> : <EyeOff size={20} />}
-              </button>
+              </Button>
               {errors.password && (
                 <p className="text-red-500 text-sm">
                   {String(errors.password.message)}
@@ -117,12 +118,9 @@ const Login = () => {
                 Forgot password?
               </Link>
             </div>
-            <button
-              type="button"
-              className="w-full text-lg cursor-pointer bg-black text-white py-2 rounded-lg"
-            >
+            <Button className={'w-full text-md cursor-pointer py-2 rounded-lg'}>
               Login
-            </button>
+            </Button>
             {serverError && (
               <p className="text-red-500 text-sm">{serverError}</p>
             )}
