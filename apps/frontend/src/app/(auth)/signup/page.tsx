@@ -4,8 +4,10 @@ import { useForm } from 'react-hook-form';
 import Link from 'next/link';
 import GoogleButton from '@/shared/components/google-button';
 import { Eye, EyeOff } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 type FormData = {
+  name: string;
   email: string;
   password: string;
 };
@@ -13,7 +15,6 @@ type FormData = {
 const Signup = () => {
   const [passwordVisiable, setPasswordVisible] = useState(false);
   const [serverError] = useState<string | null>(null);
-  const [rememberMe, setRememberMe] = useState(false);
 
   const {
     register,
@@ -28,10 +29,10 @@ const Signup = () => {
   return (
     <div className="w-full py-10 min-h-[85vh] bg-[#f1f1f1] items-center justify-center">
       <h1 className="text-4xl font-poppins font-semibold text-black text-center">
-        Login
+        Signup
       </h1>
       <p className="text-center text-lg font-medium py-3 text-[#00000099]">
-        Home . Login
+        Home . Signup
       </p>
 
       <div className="w-full flex justify-center">
@@ -42,9 +43,11 @@ const Signup = () => {
           <p className="text-center text-lg font-medium py-3 text-gray-500 mb-4">
             Welcome, please enter your credentials to access your account.
             Already have an account?{' '}
-            <Link href="/login" className="text-blue-500">
-              Login here
-            </Link>
+            <div>
+              <Link href="/login" className="text-blue-500">
+                Login here
+              </Link>
+            </div>
           </p>
 
           <GoogleButton />
@@ -54,6 +57,18 @@ const Signup = () => {
             <div className="flex-1 border-t border-gray-300" />
           </div>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+            <label className="block text-gray-700 mb-1">Name</label>
+            <input
+              type="name"
+              placeholder="User Name"
+              className="w-full px-3 py-3 border border-gray-300 outline-0 rounded-lg mb-1"
+              {...register('name', {
+                required: 'Name is requied',
+              })}
+            />
+            {errors.name && (
+              <p className="text-red-500 text-sm">{errors.name.message}</p>
+            )}
             <label className="block text-gray-700 mb-1">Email</label>
             <input
               type="email"
@@ -98,31 +113,9 @@ const Signup = () => {
                 </p>
               )}
             </div>
-            <div className="flex items-center justify-between my-4">
-              <label className="flex items-center text-gray-600">
-                <input
-                  type="checkbox"
-                  id="rememberMe"
-                  name="rememberMe"
-                  className="w-4 h-4 mr-2"
-                  checked={rememberMe}
-                  onChange={(e) => setRememberMe(e.target.checked)}
-                />
-                Remember me
-              </label>
-              <Link
-                href="/forgot-password"
-                className="ml-2 text-blue-500 text-sm"
-              >
-                Forgot password?
-              </Link>
-            </div>
-            <button
-              type="button"
-              className="w-full text-lg cursor-pointer bg-black text-white py-2 rounded-lg"
-            >
-              Login
-            </button>
+            <Button className={'w-full text-md cursor-pointer py-2 rounded-lg'}>
+              Sign Up
+            </Button>
             {serverError && (
               <p className="text-red-500 text-sm">{serverError}</p>
             )}
