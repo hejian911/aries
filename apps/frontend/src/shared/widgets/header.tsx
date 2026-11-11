@@ -33,7 +33,7 @@ const Header = () => {
 
             <Link href={'/login'}>
               <span className="block font-mdium">Hello</span>
-              <span className="font-semibold">Sign In</span>'
+              <span className="font-semibold">Sign In</span>
             </Link>
           </div>
           <div className="flex items-center gap-5">
