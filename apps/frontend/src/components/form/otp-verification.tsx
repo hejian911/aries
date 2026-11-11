@@ -1,16 +1,28 @@
 'use client';
 import React, { useEffect, useRef, useState } from 'react';
+import axios from 'axios';
+import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
+import type { SignupFormData } from '@/components/form/signup-form';
+import {
+  useSignupMutation,
+  useVerifyOtpMutation,
+} from '@/app/services/tanstackService';
 
 type OtpVerificationFormProps = {
-  email?: string;
+  userData: SignupFormData | null;
 };
 
-const OtpVerificationForm = ({ email }: OtpVerificationFormProps) => {
+const OtpVerificationForm = ({ userData }: OtpVerificationFormProps) => {
+  const router = useRouter();
   const [canResend, setCanResend] = useState(false);
   const [otp, setOtp] = useState<string[]>(Array(6).fill(''));
   const [timer, setTimer] = useState(60);
+  const [serverError, setServerError] = useState<string | null>(null);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
+
+  const verifyOtpMutation = useVerifyOtpMutation();
+  const resendOtpMutation = useSignupMutation();
 
   useEffect(() => {
     if (timer <= 0) {
@@ -48,9 +60,46 @@ const OtpVerificationForm = ({ email }: OtpVerificationFormProps) => {
     }
   };
 
-  const resendOtp = () => {
-    setCanResend(false);
-    setTimer(60);
+  const handleVerifyOtp = async () => {
+    if (!userData) return;
+    setServerError(null);
+    try {
+      await verifyOtpMutation.mutateAsync({
+        ...userData,
+        otp: otp.join(''),
+      });
+      router.push('/login');
+    } catch (error) {
+      if (axios.isAxiosError(error)) {
+        setServerError(
+          error.response?.data?.message ||
+            error.message ||
+            'Invalid or expired verification code.',
+        );
+      } else {
+        setServerError('An unexpected error occurred.');
+      }
+    }
+  };
+
+  const resendOtp = async () => {
+    if (!userData) return;
+    setServerError(null);
+    try {
+      await resendOtpMutation.mutateAsync(userData);
+      setCanResend(false);
+      setTimer(60);
+    } catch (error) {
+      if (axios.isAxiosError(error)) {
+        setServerError(
+          error.response?.data?.message ||
+            error.message ||
+            'Failed to resend verification code.',
+        );
+      } else {
+        setServerError('An unexpected error occurred.');
+      }
+    }
   };
 
   return (
@@ -58,9 +107,9 @@ const OtpVerificationForm = ({ email }: OtpVerificationFormProps) => {
       <h3 className="text-xl font-semibold text-center mb-4">
         Enter verification code:
       </h3>
-      {email && (
+      {userData?.email && (
         <p className="text-center mb-4 text-sm text-gray-500">
-          We sent a code to {email}
+          We sent a code to {userData.email}
         </p>
       )}
       <div className="flex justify-center gap-6">
@@ -80,25 +129,33 @@ const OtpVerificationForm = ({ email }: OtpVerificationFormProps) => {
         ))}
       </div>
       <Button
-        className={
-          'w-full mt-4 text-md cursor-pointer bg-blue-500 texte hover:bg-blue-600 rounded-lg hover:text-white'
-        }
+        type="button"
+        disabled={verifyOtpMutation.isPending || otp.some((d) => !d)}
+        onClick={handleVerifyOtp}
+        className="w-full mt-4 text-md cursor-pointer bg-blue-500 text-white hover:bg-blue-600 rounded-lg hover:text-white"
       >
-        Verify code
+        {verifyOtpMutation.isPending ? 'Verifying...' : 'Verify code'}
       </Button>
       <p className="text-center mt-4 text-sm text-gray-500">
         Didnt receive a code?{' '}
         {canResend ? (
           <Button
+            type="button"
+            disabled={resendOtpMutation.isPending}
             className="text-blue-500 bg-transparent cursor-pointer hover:underline hover:bg-transparent"
             onClick={resendOtp}
           >
-            Resend verification code
+            {resendOtpMutation.isPending
+              ? 'Sending...'
+              : 'Resend verification code'}
           </Button>
         ) : (
           `Resend verification code in ${timer}s`
         )}
       </p>
+      {serverError && (
+        <p className="text-red-500 text-sm text-center mt-2">{serverError}</p>
+      )}
     </div>
   );
 };
