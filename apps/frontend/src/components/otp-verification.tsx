@@ -1,12 +1,25 @@
 'use client';
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 
-const OtpVerificationForm = () => {
+type OtpVerificationFormProps = {
+  email?: string;
+};
+
+const OtpVerificationForm = ({ email }: OtpVerificationFormProps) => {
   const [canResend, setCanResend] = useState(false);
   const [otp, setOtp] = useState<string[]>(Array(6).fill(''));
   const [timer, setTimer] = useState(60);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
+
+  useEffect(() => {
+    if (timer <= 0) {
+      setCanResend(true);
+      return;
+    }
+    const interval = setTimeout(() => setTimer((prev) => prev - 1), 1000);
+    return () => clearTimeout(interval);
+  }, [timer]);
 
   const handleOtpChange = (index: number, value: string) => {
     if (!/^[0-9]?$/.test(value)) return;
@@ -35,13 +48,21 @@ const OtpVerificationForm = () => {
     }
   };
 
-  const resendOtp = () => {};
+  const resendOtp = () => {
+    setCanResend(false);
+    setTimer(60);
+  };
 
   return (
     <div>
       <h3 className="text-xl font-semibold text-center mb-4">
         Enter verification code:
       </h3>
+      {email && (
+        <p className="text-center mb-4 text-sm text-gray-500">
+          We sent a code to {email}
+        </p>
+      )}
       <div className="flex justify-center gap-6">
         {otp?.map((digit, index) => (
           <input

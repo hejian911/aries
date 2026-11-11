@@ -46,7 +46,7 @@ const Signup = () => {
               }}
             />
           ) : (
-            <OtpVerificationForm />
+            <OtpVerificationForm email={userData?.email} />
           )}
         </div>
       </div>
