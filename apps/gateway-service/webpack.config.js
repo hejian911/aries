@@ -16,7 +16,6 @@ module.exports = {
       main: './src/main.ts',
       tsConfig: './tsconfig.app.json',
       useTsconfigPaths: true,
-      assets: ['./src/assets'],
       optimization: false,
       outputHashing: 'none',
       generatePackageJson: false,

@@ -1,33 +1,46 @@
 'use client';
 import React, { useState } from 'react';
+import axios from 'axios';
 import { useForm } from '@tanstack/react-form';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Eye, EyeOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useLoginMutation } from '@/app/services/tanstackService';
 
-export type SignupFormData = {
-  name: string;
+export type LoginFormData = {
   email: string;
   password: string;
 };
 
-interface SignupFormProps {
-  onSuccess?: (data: SignupFormData) => void;
-}
-
-const SignupForm = ({ onSuccess }: SignupFormProps) => {
+const LoginForm = () => {
+  const router = useRouter();
   const [passwordVisible, setPasswordVisible] = useState(false);
-  const [serverError] = useState<string | null>(null);
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [rememberMe, setRememberMe] = useState(false);
+  const loginMutation = useLoginMutation();
 
   const form = useForm({
     defaultValues: {
-      name: '',
       email: '',
       password: '',
-    } as SignupFormData,
+    } as LoginFormData,
     onSubmit: async ({ value }) => {
-      // TODO [AR-39]: Add signup logic
-      console.log(value);
-      onSuccess?.(value);
+      setServerError(null);
+      try {
+        await loginMutation.mutateAsync(value);
+        router.push('/');
+      } catch (error) {
+        if (axios.isAxiosError(error)) {
+          setServerError(
+            error.response?.data?.message ||
+              error.message ||
+              'Invalid email or password.',
+          );
+        } else {
+          setServerError('An unexpected error occurred.');
+        }
+      }
     },
   });
 
@@ -40,32 +53,6 @@ const SignupForm = ({ onSuccess }: SignupFormProps) => {
       }}
       className="space-y-5"
     >
-      <form.Field
-        name="name"
-        validators={{
-          onChange: ({ value }) => (!value ? 'Name is required' : undefined),
-        }}
-      >
-        {(field) => (
-          <div>
-            <label className="block text-gray-700 mb-1">Name</label>
-            <input
-              type="text"
-              placeholder="User Name"
-              className="w-full px-3 py-3 border border-gray-300 outline-0 rounded-lg mb-1"
-              value={field.state.value}
-              onBlur={field.handleBlur}
-              onChange={(e) => field.handleChange(e.target.value)}
-            />
-            {field.state.meta.errors.length > 0 && (
-              <p className="text-red-500 text-sm">
-                {field.state.meta.errors.join(', ')}
-              </p>
-            )}
-          </div>
-        )}
-      </form.Field>
-
       <form.Field
         name="email"
         validators={{
@@ -128,7 +115,7 @@ const SignupForm = ({ onSuccess }: SignupFormProps) => {
               <Button
                 type="button"
                 onClick={() => setPasswordVisible(!passwordVisible)}
-                className="absolute right-2 top-2"
+                className="absolute right-2 top-2 bg-fill-inherit hover:fill-inherit"
               >
                 {passwordVisible ? <Eye size={20} /> : <EyeOff size={20} />}
               </Button>
@@ -142,16 +129,33 @@ const SignupForm = ({ onSuccess }: SignupFormProps) => {
         )}
       </form.Field>
 
+      <div className="flex items-center justify-between my-4">
+        <label className="flex items-center text-gray-600">
+          <input
+            type="checkbox"
+            id="rememberMe"
+            name="rememberMe"
+            className="w-4 h-4 mr-2"
+            checked={rememberMe}
+            onChange={(e) => setRememberMe(e.target.checked)}
+          />
+          Remember me
+        </label>
+        <Link href="/forgot-password" className="ml-2 text-blue-500 text-sm">
+          Forgot password?
+        </Link>
+      </div>
+
       <Button
         type="submit"
+        disabled={loginMutation.isPending}
         className="w-full text-md cursor-pointer py-2 rounded-lg"
       >
-        Sign Up
+        {loginMutation.isPending ? 'Logging in...' : 'Login'}
       </Button>
       {serverError && <p className="text-red-500 text-sm">{serverError}</p>}
     </form>
   );
 };
 
-export default SignupForm;
-
+export default LoginForm;

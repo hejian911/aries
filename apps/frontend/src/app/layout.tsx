@@ -1,9 +1,10 @@
 import './global.css';
 import Header from '../shared/widgets/header';
 import { Poppins, Roboto, Inter } from 'next/font/google';
-import { cn } from "@/lib/utils";
+import { cn } from '@/lib/utils';
+import Providers from '@/app/services/providers';
 
-const inter = Inter({subsets:['latin'],variable:'--font-sans'});
+const inter = Inter({ subsets: ['latin'], variable: '--font-sans' });
 
 export const metadata = {
   title: 'Welcome to Dreircle',
@@ -29,10 +30,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={cn("font-sans", inter.variable)}>
+    <html lang="en" className={cn('font-sans', inter.variable)}>
       <body className={`${roboto.variable} ${poppins.variable} font-sans`}>
-        <Header />
-        {children}
+        <Providers>
+          <Header />
+          {children}
+        </Providers>
       </body>
     </html>
   );
