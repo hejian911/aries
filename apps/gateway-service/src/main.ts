@@ -26,8 +26,8 @@ async function bootstrap() {
   const port = process.env.PORT || 8080;
 
   app.enableCors({
-    origin: ['http://localhost:3000'],
-    allowedHeaders: ['Authorization', 'Content-Type'],
+    origin: true,
+    allowedHeaders: ['Authorization', 'Content-Type', 'Accept'],
     credentials: true,
   });
   app.use(morgan('dev'));
@@ -42,6 +42,7 @@ async function bootstrap() {
       'HTTP Gateway routing public API requests to background TCP microservices (auth-service, etc.)',
     )
     .setVersion('1.0')
+    .addServer(`http://localhost:${port}`)
     .addBearerAuth()
     .build();
 
@@ -50,7 +51,9 @@ async function bootstrap() {
     join(process.cwd(), 'apps/gateway-service/swagger-output.json'),
     JSON.stringify(document, null, 2),
   );
-  SwaggerModule.setup('api-docs', app, document);
+  SwaggerModule.setup('api-docs', app, document, {
+    useGlobalPrefix: true,
+  });
 
   await app.listen(port);
   // Set when Nx waits for this server to be ready
@@ -69,7 +72,7 @@ async function bootstrap() {
     `🚀 Application is running on: http://localhost:${port}/${globalPrefix}`,
   );
   Logger.log(
-    `📖 Swagger documentation available at: http://localhost:${port}/api-docs`,
+    `📖 Swagger documentation available at: http://localhost:${port}/${globalPrefix}/api-docs`,
   );
 }
 

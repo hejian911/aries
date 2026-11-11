@@ -11,7 +11,7 @@ type FormData = {
   password: string;
 };
 
-const Login = () => {
+const ForgotPassword = () => {
   const [passwordVisiable, setPasswordVisible] = useState(false);
   const [serverError] = useState<string | null>(null);
   const [rememberMe, setRememberMe] = useState(false);
@@ -23,7 +23,7 @@ const Login = () => {
   } = useForm<FormData>();
 
   const onSubmit = (data: FormData) => {
-    //TODO: Add login logic
+    //TODO [AR-41]: Add login logic
     console.log(data);
   };
   return (
@@ -131,4 +131,4 @@ const Login = () => {
   );
 };
 
-export default Login;
+export default ForgotPassword;
