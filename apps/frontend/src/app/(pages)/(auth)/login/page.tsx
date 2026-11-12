@@ -2,7 +2,7 @@
 import React from 'react';
 import Link from 'next/link';
 import GoogleButton from '@/shared/components/google-button';
-import LoginForm from '@/components/form/login-form';
+import LoginForm from '@/components/form/loginForm';
 
 const Login = () => {
   return (

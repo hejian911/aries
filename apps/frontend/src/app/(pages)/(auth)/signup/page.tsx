@@ -2,8 +2,8 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import GoogleButton from '@/shared/components/google-button';
-import SignupForm, { SignupFormData } from '@/components/form/signup-form';
-import OtpVerificationForm from '@/components/form/otp-verification';
+import SignupForm, { SignupFormData } from '@/components/form/signupForm';
+import OtpVerificationForm from '@/components/form/otpVerification';
 
 const Signup = () => {
   const [showOtp, setShowOtp] = useState(false);
