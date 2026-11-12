@@ -56,6 +56,17 @@ describe('AppController', () => {
           message: 'Password reset successfully!',
         });
       }),
+      refreshToken: jest.fn().mockImplementation(() => {
+        return of({
+          message: 'Access token refreshed successfully',
+          accessToken: 'new_mock_access_token',
+          user: {
+            id: '1',
+            name: 'Test User',
+            email: 'test@example.com',
+          },
+        });
+      }),
     };
 
     const app: TestingModule = await Test.createTestingModule({
@@ -300,6 +311,53 @@ describe('AppController', () => {
         next: (value) => {
           expect(value).toEqual({
             message: 'Password reset successfully!',
+          });
+          done();
+        },
+      });
+    });
+  });
+
+  describe('refreshToken', () => {
+    it('should call appService.refreshToken and set access_token cookie', (done) => {
+      const mockBody = {};
+      const mockQuery = {};
+      const mockReq = { cookies: { refresh_token: 'mock_refresh_token' } };
+      const mockRes = { cookie: jest.fn() };
+      const expectedPayload = {
+        body: mockBody,
+        query: mockQuery,
+        cookies: mockReq.cookies,
+      };
+
+      const result = appController.refreshToken(
+        mockBody,
+        mockQuery,
+        mockReq,
+        mockRes,
+      );
+
+      expect(appService.refreshToken).toHaveBeenCalledWith(expectedPayload);
+      expect(appService.refreshToken).toHaveBeenCalledTimes(1);
+
+      result.subscribe({
+        next: (value) => {
+          expect(mockRes.cookie).toHaveBeenCalledWith(
+            'access_token',
+            'new_mock_access_token',
+            expect.objectContaining({
+              httpOnly: true,
+              secure: true,
+              sameSite: 'none',
+            }),
+          );
+          expect(value).toEqual({
+            message: 'Access token refreshed successfully',
+            user: {
+              id: '1',
+              name: 'Test User',
+              email: 'test@example.com',
+            },
           });
           done();
         },

@@ -1,7 +1,7 @@
 import './global.css';
 import Header from '../shared/widgets/header';
 import { Poppins, Roboto, Inter } from 'next/font/google';
-import { cn } from '@/lib/utils';
+import { cn } from '@/configs/lib/utils';
 import Providers from '@/app/services/providers';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-sans' });

@@ -287,4 +287,55 @@ describe('AppService', () => {
       });
     });
   });
+
+  describe('refreshToken', () => {
+    const mockPayload = {
+      body: {},
+      query: {},
+      cookies: { refresh_token: 'mock-refresh-token' },
+    };
+
+    it('should send refresh_token command and return the response', (done) => {
+      const expectedResponse = {
+        message: 'Access token refreshed successfully',
+        accessToken: 'new-access-token',
+        user: {
+          id: '1',
+          name: 'Test User',
+          email: 'test@example.com',
+        },
+      };
+      mockClientProxy.send.mockReturnValue(of(expectedResponse));
+
+      service.refreshToken(mockPayload).subscribe({
+        next: (result) => {
+          expect(result).toEqual(expectedResponse);
+          expect(mockClientProxy.send).toHaveBeenCalledWith(
+            { cmd: 'refresh_token' },
+            mockPayload,
+          );
+          expect(mockClientProxy.send).toHaveBeenCalledTimes(1);
+          done();
+        },
+      });
+    });
+
+    it('should forward structured TCP AuthError as HttpException', (done) => {
+      const tcpError = {
+        status: 'error',
+        statusCode: 401,
+        message: 'Unauthorized! Refresh token is required.',
+      };
+      mockClientProxy.send.mockReturnValue(throwError(() => tcpError));
+
+      service.refreshToken(mockPayload).subscribe({
+        error: (error) => {
+          expect(error).toBeInstanceOf(HttpException);
+          expect(error.getStatus()).toBe(401);
+          expect(error.getResponse()).toEqual(tcpError);
+          done();
+        },
+      });
+    });
+  });
 });
