@@ -166,7 +166,7 @@ describe('AppController & TcpErrorFilter', () => {
   });
 
   describe('loginUser', () => {
-    it('should authenticate user and return tokens via AppService.loginUser', async () => {
+    it('should authenticate user and send login OTP via AppService.loginUser', async () => {
       const hashedPassword = await bcrypt.hash('password123', 10);
       (prisma.users.findUnique as jest.Mock).mockResolvedValue({
         id: '1',
@@ -183,6 +183,38 @@ describe('AppController & TcpErrorFilter', () => {
       };
 
       await expect(appController.loginUser(validPayload)).resolves.toEqual({
+        message: 'OTP sent to your email. Please verify your login.',
+        requiresOtp: true,
+        email: 'test@example.com',
+      });
+    });
+  });
+
+  describe('verifyLoginOtp', () => {
+    it('should verify login OTP and return tokens via AppService.verifyLoginOtp', async () => {
+      (redis.get as jest.Mock).mockImplementation((key: string) => {
+        if (key === 'login_otp_pending:test@example.com') {
+          return Promise.resolve('true');
+        }
+        if (key === 'otp:test@example.com') {
+          return Promise.resolve('123456');
+        }
+        return Promise.resolve(null);
+      });
+      (prisma.users.findUnique as jest.Mock).mockResolvedValue({
+        id: '1',
+        name: 'Test User',
+        email: 'test@example.com',
+      });
+      const appController = app.get<AppController>(AppController);
+      const validPayload = {
+        body: {
+          email: 'test@example.com',
+          otp: '123456',
+        },
+      };
+
+      await expect(appController.verifyLoginOtp(validPayload)).resolves.toEqual({
         message: 'User logged in successfully',
         accessToken: expect.any(String),
         refreshToken: expect.any(String),
