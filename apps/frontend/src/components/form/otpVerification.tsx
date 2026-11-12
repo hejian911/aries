@@ -3,26 +3,37 @@ import React, { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import type { SignupFormData } from '@/components/form/signup-form';
+import type { SignupFormData } from '@/components/form/signupForm';
 import {
   useSignupMutation,
   useVerifyOtpMutation,
 } from '@/app/services/tanstackService';
 
 type OtpVerificationFormProps = {
-  userData: SignupFormData | null;
+  userData?: SignupFormData | null;
+  email?: string;
+  onVerifyOtp?: (otp: string) => Promise<void> | void;
+  onResendOtp?: () => Promise<void> | void;
 };
 
-const OtpVerificationForm = ({ userData }: OtpVerificationFormProps) => {
+const OtpVerificationForm = ({
+  userData,
+  email,
+  onVerifyOtp,
+  onResendOtp,
+}: OtpVerificationFormProps) => {
   const router = useRouter();
   const [canResend, setCanResend] = useState(false);
   const [otp, setOtp] = useState<string[]>(Array(6).fill(''));
   const [timer, setTimer] = useState(60);
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [isResending, setIsResending] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   const verifyOtpMutation = useVerifyOtpMutation();
   const resendOtpMutation = useSignupMutation();
+  const targetEmail = email ?? userData?.email;
 
   useEffect(() => {
     if (timer <= 0) {
@@ -61,12 +72,35 @@ const OtpVerificationForm = ({ userData }: OtpVerificationFormProps) => {
   };
 
   const handleVerifyOtp = async () => {
-    if (!userData) return;
+    const otpCode = otp.join('');
     setServerError(null);
+    if (onVerifyOtp) {
+      setIsVerifying(true);
+      try {
+        await onVerifyOtp(otpCode);
+      } catch (error) {
+        if (axios.isAxiosError(error)) {
+          setServerError(
+            error.response?.data?.message ||
+              error.message ||
+              'Invalid or expired verification code.',
+          );
+        } else if (error instanceof Error) {
+          setServerError(error.message);
+        } else {
+          setServerError('An unexpected error occurred.');
+        }
+      } finally {
+        setIsVerifying(false);
+      }
+      return;
+    }
+
+    if (!userData) return;
     try {
       await verifyOtpMutation.mutateAsync({
         ...userData,
-        otp: otp.join(''),
+        otp: otpCode,
       });
       router.push('/login');
     } catch (error) {
@@ -83,8 +117,32 @@ const OtpVerificationForm = ({ userData }: OtpVerificationFormProps) => {
   };
 
   const resendOtp = async () => {
-    if (!userData) return;
     setServerError(null);
+    if (onResendOtp) {
+      setIsResending(true);
+      try {
+        await onResendOtp();
+        setCanResend(false);
+        setTimer(60);
+      } catch (error) {
+        if (axios.isAxiosError(error)) {
+          setServerError(
+            error.response?.data?.message ||
+              error.message ||
+              'Failed to resend verification code.',
+          );
+        } else if (error instanceof Error) {
+          setServerError(error.message);
+        } else {
+          setServerError('An unexpected error occurred.');
+        }
+      } finally {
+        setIsResending(false);
+      }
+      return;
+    }
+
+    if (!userData) return;
     try {
       await resendOtpMutation.mutateAsync(userData);
       setCanResend(false);
@@ -102,14 +160,17 @@ const OtpVerificationForm = ({ userData }: OtpVerificationFormProps) => {
     }
   };
 
+  const verifyPending = verifyOtpMutation.isPending || isVerifying;
+  const resendPending = resendOtpMutation.isPending || isResending;
+
   return (
     <div>
       <h3 className="text-xl font-semibold text-center mb-4">
         Enter verification code:
       </h3>
-      {userData?.email && (
+      {targetEmail && (
         <p className="text-center mb-4 text-sm text-gray-500">
-          We sent a code to {userData.email}
+          We sent a code to {targetEmail}
         </p>
       )}
       <div className="flex justify-center gap-6">
@@ -130,24 +191,22 @@ const OtpVerificationForm = ({ userData }: OtpVerificationFormProps) => {
       </div>
       <Button
         type="button"
-        disabled={verifyOtpMutation.isPending || otp.some((d) => !d)}
+        disabled={verifyPending || otp.some((d) => !d)}
         onClick={handleVerifyOtp}
         className="w-full mt-4 text-md cursor-pointer bg-blue-500 text-white hover:bg-blue-600 rounded-lg hover:text-white"
       >
-        {verifyOtpMutation.isPending ? 'Verifying...' : 'Verify code'}
+        {verifyPending ? 'Verifying...' : 'Verify code'}
       </Button>
       <p className="text-center mt-4 text-sm text-gray-500">
         Didnt receive a code?{' '}
         {canResend ? (
           <Button
             type="button"
-            disabled={resendOtpMutation.isPending}
+            disabled={resendPending}
             className="text-blue-500 bg-transparent cursor-pointer hover:underline hover:bg-transparent"
             onClick={resendOtp}
           >
-            {resendOtpMutation.isPending
-              ? 'Sending...'
-              : 'Resend verification code'}
+            {resendPending ? 'Sending...' : 'Resend verification code'}
           </Button>
         ) : (
           `Resend verification code in ${timer}s`

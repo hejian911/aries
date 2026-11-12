@@ -141,7 +141,7 @@ const LoginForm = () => {
           />
           Remember me
         </label>
-        <Link href="/forgot-password" className="ml-2 text-blue-500 text-sm">
+        <Link href="/forgotPassword" className="ml-2 text-blue-500 text-sm">
           Forgot password?
         </Link>
       </div>
