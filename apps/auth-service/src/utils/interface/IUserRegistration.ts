@@ -7,6 +7,7 @@ export interface IUserRegistration {
         password?: string;
         newPassword?: string;
         otp?: string;
+        refreshToken?: string;
         [key: string]: unknown;
     };
     query?: unknown;
