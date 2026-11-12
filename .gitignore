@@ -53,3 +53,5 @@ apps/gateway-service/swagger-output.json
 # Next.js
 .next
 out
+.workbuddy/memory/2026-11-12.md
+apps/frontend/AGENTS.md

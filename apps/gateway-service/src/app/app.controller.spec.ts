@@ -326,7 +326,7 @@ describe('AppController', () => {
       const guard = new JwtAuthGuard(reflector);
       const token = jwt.sign(
         { id: 'user-123', role: 'user' },
-        'access_token_secret',
+        process.env.ACCESS_TOKEN_SECRET || 'access_token_secret',
       );
       const req: Record<string, any> = {
         cookies: { access_token: token },
