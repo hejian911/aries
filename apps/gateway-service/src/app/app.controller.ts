@@ -21,6 +21,7 @@ import {
   RegisterUserDto,
   CreateUserDto,
   LoginUserDto,
+  VerifyLoginOtpDto,
   ForgotPasswordDto,
   ResetPasswordDto,
   RefreshTokenDto,
@@ -156,11 +157,59 @@ export class AppController {
   @Public()
   @Post('login')
   @ApiOperation({
-    summary: 'User Login',
+    summary: 'User Login (Send OTP)',
     description:
-      'Authenticates user credentials and sets HTTP-only access_token and refresh_token cookies.',
+      'Authenticates user email and password and sends a 6-digit login verification OTP to the user email.',
   })
   @ApiBody({ type: LoginUserDto })
+  @ApiResponse({
+    status: 201,
+    description: 'Credentials verified and login OTP sent successfully.',
+    schema: {
+      example: {
+        message: 'OTP sent to your email. Please verify your login.',
+        requiresOtp: true,
+        email: 'hejian911@gmail.com',
+      },
+    },
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Missing fields, invalid password, or OTP restriction active.',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'User does not exist with this email.',
+  })
+  loginUser(
+    @Body() body: LoginUserDto,
+    @Query() query: any,
+    @Req() req: { cookies?: Record<string, string> },
+    @Res({ passthrough: true }) res: ICookieResponse,
+  ) {
+    const payload = { body, query, cookies: req.cookies };
+    return this.appService.loginUser(payload).pipe(
+      map((response: any) => {
+        if (response?.refreshToken) {
+          setCookies(res, 'refresh_token', response.refreshToken);
+        }
+        if (response?.accessToken) {
+          setCookies(res, 'access_token', response.accessToken);
+        }
+        const { accessToken, refreshToken, ...rest } = response || {};
+        return rest;
+      }),
+    );
+  }
+
+  @Public()
+  @Post('verify-login-otp')
+  @ApiOperation({
+    summary: 'Verify Login OTP',
+    description:
+      'Verifies the 6-digit login OTP and sets HTTP-only access_token and refresh_token cookies.',
+  })
+  @ApiBody({ type: VerifyLoginOtpDto })
   @ApiResponse({
     status: 201,
     description: 'User logged in successfully.',
@@ -177,20 +226,20 @@ export class AppController {
   })
   @ApiResponse({
     status: 400,
-    description: 'Missing fields or invalid password.',
+    description: 'Invalid/expired OTP or missing fields.',
   })
   @ApiResponse({
     status: 401,
-    description: 'User does not exist with this email.',
+    description: 'Login session expired or user not found.',
   })
-  loginUser(
-    @Body() body: LoginUserDto,
+  verifyLoginOtp(
+    @Body() body: VerifyLoginOtpDto,
     @Query() query: any,
     @Req() req: { cookies?: Record<string, string> },
     @Res({ passthrough: true }) res: ICookieResponse,
   ) {
     const payload = { body, query, cookies: req.cookies };
-    return this.appService.loginUser(payload).pipe(
+    return this.appService.verifyLoginOtp(payload).pipe(
       map((response: any) => {
         if (response?.refreshToken) {
           setCookies(res, 'refresh_token', response.refreshToken);

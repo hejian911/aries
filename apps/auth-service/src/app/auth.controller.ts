@@ -38,6 +38,11 @@ export class AppController {
     return this.appService.loginUser(payload);
   }
 
+  @MessagePattern({ cmd: 'verify_login_otp' })
+  verifyLoginOtp(@Payload() payload: IUserRegistration) {
+    return this.appService.verifyLoginOtp(payload);
+  }
+
   @UseGuards(OtpRestrictionGuard)
   @MessagePattern({ cmd: 'forgot_password' })
   forgotPassword(@Payload() payload: IUserRegistration) {

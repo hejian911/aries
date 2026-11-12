@@ -13,7 +13,11 @@ export type LoginFormData = {
   password: string;
 };
 
-const LoginForm = () => {
+type LoginFormProps = {
+  onSuccess?: (data: LoginFormData) => void;
+};
+
+const LoginForm = ({ onSuccess }: LoginFormProps) => {
   const router = useRouter();
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -29,7 +33,11 @@ const LoginForm = () => {
       setServerError(null);
       try {
         await loginMutation.mutateAsync(value);
-        router.push('/');
+        if (onSuccess) {
+          onSuccess(value);
+        } else {
+          router.push('/');
+        }
       } catch (error) {
         if (axios.isAxiosError(error)) {
           setServerError(

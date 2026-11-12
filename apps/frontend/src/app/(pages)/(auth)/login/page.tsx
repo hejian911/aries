@@ -1,10 +1,36 @@
 'use client';
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import GoogleButton from '@/shared/components/google-button';
-import LoginForm from '@/components/form/loginForm';
+import LoginForm, { LoginFormData } from '@/components/form/loginForm';
+import OtpVerificationForm from '@/components/form/otpVerification';
+import {
+  useLoginMutation,
+  useVerifyLoginOtpMutation,
+} from '@/app/services/tanstackService';
 
 const Login = () => {
+  const router = useRouter();
+  const [showOtp, setShowOtp] = useState(false);
+  const [loginData, setLoginData] = useState<LoginFormData | null>(null);
+  const loginMutation = useLoginMutation();
+  const verifyLoginOtpMutation = useVerifyLoginOtpMutation();
+
+  const handleVerifyOtp = async (otp: string) => {
+    if (!loginData) return;
+    await verifyLoginOtpMutation.mutateAsync({
+      email: loginData.email,
+      otp,
+    });
+    router.push('/');
+  };
+
+  const handleResendOtp = async () => {
+    if (!loginData) return;
+    await loginMutation.mutateAsync(loginData);
+  };
+
   return (
     <div className="w-full py-10 min-h-[85vh] bg-[#f1f1f1] items-center justify-center">
       <h1 className="text-4xl font-poppins font-semibold text-black text-center">
@@ -21,7 +47,7 @@ const Login = () => {
           </h3>
           <p className="text-center text-lg font-medium py-3 text-gray-500 mb-4">
             Welcome back, please enter your credentials to access your account.
-            Don't have an account?{' '}
+            Don&apos;t have an account?{' '}
             <Link href="/signup" className="text-blue-500">
               Signup here
             </Link>
@@ -33,7 +59,21 @@ const Login = () => {
             <span className="mx-2">Or Sign in with Email</span>
             <div className="flex-1 border-t border-gray-300" />
           </div>
-          <LoginForm />
+
+          {!showOtp ? (
+            <LoginForm
+              onSuccess={(data) => {
+                setLoginData(data);
+                setShowOtp(true);
+              }}
+            />
+          ) : (
+            <OtpVerificationForm
+              email={loginData?.email}
+              onVerifyOtp={handleVerifyOtp}
+              onResendOtp={handleResendOtp}
+            />
+          )}
         </div>
       </div>
     </div>

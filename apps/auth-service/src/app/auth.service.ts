@@ -5,6 +5,7 @@ import bcrypt from 'bcrypt';
 import jwt from "jsonwebtoken";
 import { AuthError, ValidationError } from '@aries/error-handler';
 import {
+  checkOtpRestrictions,
   handleForgotPassword,
   sendOtp,
   trackOtpRequests,
@@ -93,7 +94,7 @@ export class AppService {
     };
   }
 
-  async loginUser(payload: IUserRegistration, res?: ICookieResponse) {
+  async loginUser(payload: IUserRegistration) {
     const { email, password } = (payload.body ?? payload) as {
       email: string;
       password: string;
@@ -118,6 +119,49 @@ export class AppService {
     if (!isPasswordValid) {
       throw new ValidationError('Invalid password');
     }
+
+    await checkOtpRestrictions(email);
+    await trackOtpRequests(email);
+    await sendOtp(existingUser.name || 'User', email, 'login-verification-mail');
+    await redis.set(`login_otp_pending:${email}`, 'true', 'EX', 60 * 5);
+
+    return {
+      message: 'OTP sent to your email. Please verify your login.',
+      requiresOtp: true,
+      email: existingUser.email,
+    };
+  }
+
+  async verifyLoginOtp(payload: IUserRegistration, res?: ICookieResponse) {
+    const { email, otp } = (payload?.body ?? payload ?? {}) as {
+      email?: string;
+      otp?: string;
+    };
+
+    if (!email || !otp) {
+      throw new ValidationError('Please provide all the required fields');
+    }
+
+    if (await redis.get(`otp_lock:${email}`)) {
+      throw new ValidationError(
+        'Account locked due to multiple failed attempts! Try again after 30 minutes',
+      );
+    }
+
+    const isLoginPending = await redis.get(`login_otp_pending:${email}`);
+    if (!isLoginPending) {
+      throw new AuthError('Login session expired. Please login again.');
+    }
+
+    const existingUser = await prisma.users.findUnique({
+      where: { email },
+    });
+    if (!existingUser) {
+      throw new AuthError('User does not exist with this email!');
+    }
+
+    await verifyOtp(email, otp);
+    await redis.del(`login_otp_pending:${email}`);
 
     const accessToken = jwt.sign(
       { id: existingUser.id, role: 'user' },
