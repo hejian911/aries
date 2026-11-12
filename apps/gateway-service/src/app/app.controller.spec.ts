@@ -36,6 +36,13 @@ describe('AppController', () => {
       }),
       loginUser: jest.fn().mockImplementation((payload) => {
         return of({
+          message: 'OTP sent to your email. Please verify your login.',
+          requiresOtp: true,
+          email: payload.body.email,
+        });
+      }),
+      verifyLoginOtp: jest.fn().mockImplementation((payload) => {
+        return of({
           message: 'User logged in successfully',
           accessToken: 'mock_access_token',
           refreshToken: 'mock_refresh_token',
@@ -200,7 +207,7 @@ describe('AppController', () => {
   });
 
   describe('loginUser', () => {
-    it('should call appService.loginUser and set refresh_token and access_token cookies', (done) => {
+    it('should call appService.loginUser and return OTP prompt without setting cookies', (done) => {
       const mockBody = {
         email: 'test@example.com',
         password: 'password123',
@@ -223,6 +230,45 @@ describe('AppController', () => {
 
       expect(appService.loginUser).toHaveBeenCalledWith(expectedPayload);
       expect(appService.loginUser).toHaveBeenCalledTimes(1);
+
+      result.subscribe({
+        next: (value) => {
+          expect(mockRes.cookie).not.toHaveBeenCalled();
+          expect(value).toEqual({
+            message: 'OTP sent to your email. Please verify your login.',
+            requiresOtp: true,
+            email: 'test@example.com',
+          });
+          done();
+        },
+      });
+    });
+  });
+
+  describe('verifyLoginOtp', () => {
+    it('should call appService.verifyLoginOtp and set refresh_token and access_token cookies', (done) => {
+      const mockBody = {
+        email: 'test@example.com',
+        otp: '123456',
+      };
+      const mockQuery = {};
+      const mockReq = { cookies: {} };
+      const mockRes = { cookie: jest.fn() };
+      const expectedPayload = {
+        body: mockBody,
+        query: mockQuery,
+        cookies: mockReq.cookies,
+      };
+
+      const result = appController.verifyLoginOtp(
+        mockBody,
+        mockQuery,
+        mockReq,
+        mockRes,
+      );
+
+      expect(appService.verifyLoginOtp).toHaveBeenCalledWith(expectedPayload);
+      expect(appService.verifyLoginOtp).toHaveBeenCalledTimes(1);
 
       result.subscribe({
         next: (value) => {

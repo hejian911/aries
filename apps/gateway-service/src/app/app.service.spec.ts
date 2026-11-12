@@ -232,6 +232,60 @@ describe('AppService', () => {
     });
   });
 
+  describe('verifyLoginOtp', () => {
+    const mockPayload = {
+      body: {
+        email: 'test@example.com',
+        otp: '123456',
+      },
+      query: {},
+    };
+
+    it('should send verify_login_otp command and return the response', (done) => {
+      const expectedResponse = {
+        message: 'User logged in successfully',
+        accessToken: 'access-token',
+        refreshToken: 'refresh-token',
+        user: {
+          id: '1',
+          name: 'Test User',
+          email: 'test@example.com',
+        },
+      };
+      mockClientProxy.send.mockReturnValue(of(expectedResponse));
+
+      service.verifyLoginOtp(mockPayload).subscribe({
+        next: (result) => {
+          expect(result).toEqual(expectedResponse);
+          expect(mockClientProxy.send).toHaveBeenCalledWith(
+            { cmd: 'verify_login_otp' },
+            mockPayload,
+          );
+          expect(mockClientProxy.send).toHaveBeenCalledTimes(1);
+          done();
+        },
+      });
+    });
+
+    it('should forward structured TCP ValidationError as HttpException', (done) => {
+      const tcpError = {
+        status: 'error',
+        statusCode: 400,
+        message: 'Invalid OTP! 2 attempts left.',
+      };
+      mockClientProxy.send.mockReturnValue(throwError(() => tcpError));
+
+      service.verifyLoginOtp(mockPayload).subscribe({
+        error: (error) => {
+          expect(error).toBeInstanceOf(HttpException);
+          expect(error.getStatus()).toBe(400);
+          expect(error.getResponse()).toEqual(tcpError);
+          done();
+        },
+      });
+    });
+  });
+
   describe('forgotPassword', () => {
     const mockPayload = {
       body: { email: 'test@example.com' },

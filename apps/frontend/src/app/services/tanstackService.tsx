@@ -36,12 +36,38 @@ export const useVerifyOtpMutation = () => {
   });
 };
 
+export type VerifyLoginOtpData = {
+  email: string;
+  otp: string;
+};
+
 export const useLoginMutation = () => {
   return useMutation({
     mutationFn: async (data: LoginFormData) => {
       const response = await axios.post(`${SERVER_URI}/api/login`, data, {
         withCredentials: true,
       });
+      return response.data;
+    },
+    onSuccess: (data) => {
+      console.log(data);
+    },
+    onError: (error) => {
+      console.log(error);
+    },
+  });
+};
+
+export const useVerifyLoginOtpMutation = () => {
+  return useMutation({
+    mutationFn: async (data: VerifyLoginOtpData) => {
+      const response = await axios.post(
+        `${SERVER_URI}/api/verify-login-otp`,
+        data,
+        {
+          withCredentials: true,
+        },
+      );
       return response.data;
     },
     onSuccess: (data) => {
