@@ -207,4 +207,61 @@ export class AppService {
       message: 'Password reset successfully!',
     };
   }
+
+  async refreshToken(payload: IUserRegistration, res?: ICookieResponse) {
+    const token =
+      payload?.cookies?.refresh_token ||
+      (payload?.body as { refreshToken?: string } | undefined)?.refreshToken;
+
+    if (!token) {
+      throw new AuthError('Unauthorized! Refresh token is required.');
+    }
+
+    let decoded: { id?: string; role?: string };
+    try {
+      const secret =
+        (process.env.REFRESH_TOKEN_SECRET as string) || 'refresh_token_secret';
+      const verified = jwt.verify(token, secret);
+      if (typeof verified === 'string' || !verified?.id) {
+        throw new AuthError('Forbidden! Invalid refresh token.');
+      }
+      decoded = verified as { id: string; role?: string };
+    } catch (error) {
+      if (error instanceof AuthError) {
+        throw error;
+      }
+      throw new AuthError('Forbidden! Invalid or expired refresh token.');
+    }
+
+    const existingUser = await prisma.users.findUnique({
+      where: { id: decoded.id },
+    });
+
+    if (!existingUser) {
+      throw new AuthError('Forbidden! User not found.');
+    }
+
+    const accessToken = jwt.sign(
+      { id: existingUser.id, role: decoded.role || 'user' },
+      (process.env.ACCESS_TOKEN_SECRET as string) || 'access_token_secret',
+      {
+        expiresIn: '15m',
+      },
+    );
+
+    const responseObj = res ?? payload?.res;
+    if (responseObj && typeof responseObj.cookie === 'function') {
+      setCookies(responseObj, 'access_token', accessToken);
+    }
+
+    return {
+      message: 'Access token refreshed successfully',
+      accessToken,
+      user: {
+        id: existingUser.id,
+        name: existingUser.name,
+        email: existingUser.email,
+      },
+    };
+  }
 }

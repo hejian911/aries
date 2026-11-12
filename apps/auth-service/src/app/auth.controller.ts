@@ -48,4 +48,9 @@ export class AppController {
   resetPassword(@Payload() payload: IUserRegistration) {
     return this.appService.resetUserPassword(payload);
   }
+
+  @MessagePattern({ cmd: 'refresh_token' })
+  refreshToken(@Payload() payload: IUserRegistration) {
+    return this.appService.refreshToken(payload);
+  }
 }

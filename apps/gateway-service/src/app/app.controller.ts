@@ -23,6 +23,7 @@ import {
   LoginUserDto,
   ForgotPasswordDto,
   ResetPasswordDto,
+  RefreshTokenDto,
 } from '../dto/register.dto';
 import { Public } from '../common/public.decorator';
 import { setCookies } from '../utils/cookies/setCookies';
@@ -277,5 +278,49 @@ export class AppController {
   ) {
     const payload = { body, query, cookies: req.cookies };
     return this.appService.resetPassword(payload);
+  }
+
+  @Public()
+  @Post('refresh-token')
+  @ApiOperation({
+    summary: 'Refresh Access Token',
+    description:
+      'Verifies the refresh_token cookie (or body.refreshToken) and issue [AR-43]s a new HTTP-only access_token cookie.',
+  })
+  @ApiBody({ type: RefreshTokenDto, required: false })
+  @ApiResponse({
+    status: 201,
+    description: 'Access token refreshed successfully.',
+    schema: {
+      example: {
+        message: 'Access token refreshed successfully',
+        user: {
+          id: '663e1a2b3c4d5e6f7a8b9c0d',
+          name: 'John Doe',
+          email: 'hejian911@gmail.com',
+        },
+      },
+    },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Refresh token missing, invalid, or expired.',
+  })
+  refreshToken(
+    @Body() body: RefreshTokenDto,
+    @Query() query: any,
+    @Req() req: { cookies?: Record<string, string> },
+    @Res({ passthrough: true }) res: ICookieResponse,
+  ) {
+    const payload = { body, query, cookies: req.cookies };
+    return this.appService.refreshToken(payload).pipe(
+      map((response: any) => {
+        if (response?.accessToken) {
+          setCookies(res, 'access_token', response.accessToken);
+        }
+        const { accessToken, ...rest } = response || {};
+        return rest;
+      }),
+    );
   }
 }

@@ -2,6 +2,7 @@ import { Test } from '@nestjs/testing';
 import prisma from '@aries/database';
 import redis from '@aries/redis';
 import bcrypt from 'bcrypt';
+import jwt from 'jsonwebtoken';
 import { AuthError, ValidationError } from '@aries/error-handler';
 import { AppService } from './auth.service';
 import { trackOtpRequests, verifyOtp } from '../utils/auth.helper';
@@ -494,6 +495,109 @@ describe('AppService & Auth Helpers', () => {
         ),
       );
       expect(prisma.users.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('refreshToken', () => {
+    it('should verify refresh_token cookie, issue new accessToken, and set cookie', async () => {
+      const validRefreshToken = jwt.sign(
+        { id: 'user-1', role: 'user' },
+        process.env.REFRESH_TOKEN_SECRET || 'refresh_token_secret',
+        { expiresIn: '7d' },
+      );
+      (prisma.users.findUnique as jest.Mock).mockResolvedValue({
+        id: 'user-1',
+        name: 'Test User',
+        email: 'test@example.com',
+      });
+
+      const mockRes = { cookie: jest.fn() };
+      const result = await service.refreshToken(
+        {
+          cookies: { refresh_token: validRefreshToken },
+        },
+        mockRes,
+      );
+
+      expect(prisma.users.findUnique).toHaveBeenCalledWith({
+        where: { id: 'user-1' },
+      });
+      expect(result).toEqual({
+        message: 'Access token refreshed successfully',
+        accessToken: expect.any(String),
+        user: {
+          id: 'user-1',
+          name: 'Test User',
+          email: 'test@example.com',
+        },
+      });
+      expect(mockRes.cookie).toHaveBeenCalledWith(
+        'access_token',
+        result.accessToken,
+        expect.objectContaining({
+          httpOnly: true,
+          secure: true,
+          sameSite: 'none',
+        }),
+      );
+    });
+
+    it('should accept refreshToken from request body when cookie is absent', async () => {
+      const validRefreshToken = jwt.sign(
+        { id: 'user-1', role: 'user' },
+        process.env.REFRESH_TOKEN_SECRET || 'refresh_token_secret',
+        { expiresIn: '7d' },
+      );
+      (prisma.users.findUnique as jest.Mock).mockResolvedValue({
+        id: 'user-1',
+        name: 'Test User',
+        email: 'test@example.com',
+      });
+
+      const result = await service.refreshToken({
+        body: { refreshToken: validRefreshToken },
+      });
+
+      expect(result).toEqual({
+        message: 'Access token refreshed successfully',
+        accessToken: expect.any(String),
+        user: {
+          id: 'user-1',
+          name: 'Test User',
+          email: 'test@example.com',
+        },
+      });
+    });
+
+    it('should throw AuthError when refresh token is missing', async () => {
+      await expect(service.refreshToken({ cookies: {} })).rejects.toThrow(
+        new AuthError('Unauthorized! Refresh token is required.'),
+      );
+    });
+
+    it('should throw AuthError when refresh token is invalid or expired', async () => {
+      await expect(
+        service.refreshToken({
+          cookies: { refresh_token: 'invalid.token.value' },
+        }),
+      ).rejects.toThrow(
+        new AuthError('Forbidden! Invalid or expired refresh token.'),
+      );
+    });
+
+    it('should throw AuthError when user is not found', async () => {
+      const validRefreshToken = jwt.sign(
+        { id: 'missing-user', role: 'user' },
+        process.env.REFRESH_TOKEN_SECRET || 'refresh_token_secret',
+        { expiresIn: '7d' },
+      );
+      (prisma.users.findUnique as jest.Mock).mockResolvedValue(null);
+
+      await expect(
+        service.refreshToken({
+          cookies: { refresh_token: validRefreshToken },
+        }),
+      ).rejects.toThrow(new AuthError('Forbidden! User not found.'));
     });
   });
 });
