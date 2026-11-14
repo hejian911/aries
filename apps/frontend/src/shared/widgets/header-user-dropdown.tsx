@@ -1,4 +1,5 @@
 'use client';
+
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -10,14 +11,25 @@ import {
   Settings,
   User,
 } from 'lucide-react';
-import {
-  useCurrentUser,
-  useLogoutMutation,
-} from '@/app/services/tanstackService';
+import { useAuth, AuthUser } from '@/hooks/useAuth';
 
-const HeaderUserDropdown = () => {
-  const { data: user, isLoading } = useCurrentUser();
-  const logoutMutation = useLogoutMutation();
+export interface HeaderUserDropdownProps {
+  user?: AuthUser | null;
+  isLoading?: boolean;
+  onLogout?: () => void;
+  isLoggingOut?: boolean;
+}
+
+/**
+ * Presentational component: Pure UI rendering based solely on props.
+ * Ideal for unit testing, Storybook, and embedded designs without state dependencies.
+ */
+export const HeaderUserDropdownView: React.FC<HeaderUserDropdownProps> = ({
+  user,
+  isLoading = false,
+  onLogout,
+  isLoggingOut = false,
+}) => {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -104,8 +116,10 @@ const HeaderUserDropdown = () => {
         </div>
 
         <div className="flex items-center gap-1">
-          <div className="max-w-[120px]">
-            <span className="block font-medium text-xs text-gray-500">Hello,</span>
+          <div className="max-w-30">
+            <span className="block font-medium text-xs text-gray-500">
+              Hello,
+            </span>
             <span className="font-semibold text-sm truncate block text-gray-900 group-hover:text-blue-600 transition-colors">
               {displayName}
             </span>
@@ -121,13 +135,15 @@ const HeaderUserDropdown = () => {
 
       {/* Dropdown Menu */}
       {isOpen && (
-        <div className="absolute right-0 mt-3 w-64 bg-white rounded-xl shadow-xl border border-gray-100 py-2 z-50">
+        <div className="absolute right-0 mt-3 w-64 bg-white rounded-xl shadow-xl border border-gray-100 py-2 z-50 animate-in fade-in slide-in-from-top-2">
           {/* User summary */}
           <div className="px-4 py-3 border-b border-gray-100 bg-gray-50/50 rounded-t-xl">
             <p className="font-semibold text-gray-900 text-sm truncate">
               {user.name || 'User'}
             </p>
-            <p className="text-xs text-gray-500 truncate mt-0.5">{user.email}</p>
+            <p className="text-xs text-gray-500 truncate mt-0.5">
+              {user.email}
+            </p>
           </div>
 
           {/* Navigation items */}
@@ -175,20 +191,36 @@ const HeaderUserDropdown = () => {
               type="button"
               onClick={() => {
                 setIsOpen(false);
-                logoutMutation.mutate();
+                onLogout?.();
               }}
-              disabled={logoutMutation.isPending}
-              className="flex items-center gap-3 w-full px-3 py-2 text-sm text-red-600 rounded-lg hover:bg-red-50 transition-colors cursor-pointer"
+              disabled={isLoggingOut}
+              className="flex items-center gap-3 w-full px-3 py-2 text-sm text-red-600 rounded-lg hover:bg-red-50 transition-colors cursor-pointer disabled:opacity-50"
             >
               <LogOut size={16} className="text-red-500" />
-              <span>
-                {logoutMutation.isPending ? 'Signing out...' : 'Sign Out'}
-              </span>
+              <span>{isLoggingOut ? 'Signing out...' : 'Sign Out'}</span>
             </button>
           </div>
         </div>
       )}
     </div>
+  );
+};
+
+/**
+ * Connected Container Component:
+ * Consumes the domain `useAuth()` hook and passes props down to `HeaderUserDropdownView`.
+ * Eliminates prop-drilling in Header widgets while decoupling UI presentation from service layers.
+ */
+const HeaderUserDropdown: React.FC = () => {
+  const { user, isLoading, logout, isLoggingOut } = useAuth();
+
+  return (
+    <HeaderUserDropdownView
+      user={user}
+      isLoading={isLoading}
+      onLogout={logout}
+      isLoggingOut={isLoggingOut}
+    />
   );
 };
 
