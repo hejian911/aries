@@ -1,12 +1,12 @@
 'use client';
 import React, { useState } from 'react';
-import axios from 'axios';
 import { useForm } from '@tanstack/react-form';
 import { Button } from '@/components/ui/button';
 import {
   useForgotPasswordMutation,
   type ForgotPasswordFormData,
 } from '@/app/services/tanstackService';
+import { getApiErrorMessage } from '@/shared/utils/apiError';
 
 interface EmailFormProps {
   onSuccess?: (email: string) => void;
@@ -26,15 +26,9 @@ const EmailForm = ({ onSuccess }: EmailFormProps) => {
         await forgotPasswordMutation.mutateAsync({ email: value.email });
         onSuccess?.(value.email);
       } catch (error) {
-        if (axios.isAxiosError(error)) {
-          setServerError(
-            error.response?.data?.message ||
-              error.message ||
-              'Failed to send OTP. Please try again.',
-          );
-        } else {
-          setServerError('An unexpected error occurred.');
-        }
+        setServerError(
+          getApiErrorMessage(error, 'Failed to send OTP. Please try again.'),
+        );
       }
     },
   });

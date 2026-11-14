@@ -1,3 +1,4 @@
+'use client';
 import Link from 'next/link';
 import React from 'react';
 import { CircleUserRound, HeartIcon, Search, ShoppingCart } from 'lucide-react';
