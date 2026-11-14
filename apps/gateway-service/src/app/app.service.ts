@@ -157,4 +157,22 @@ export class AppService {
       }),
     );
   }
+
+  currentUser(payload: {
+    user?: any;
+    cookies?: Record<string, string>;
+    token?: string;
+  }) {
+    return this.client.send({ cmd: 'get_current_user' }, payload).pipe(
+      timeout(5000),
+      catchError((err) => {
+        if (err?.statusCode) {
+          return throwError(() => new HttpException(err, err.statusCode));
+        }
+        return throwError(
+          () => new RequestTimeoutException('Service unavailable'),
+        );
+      }),
+    );
+  }
 }

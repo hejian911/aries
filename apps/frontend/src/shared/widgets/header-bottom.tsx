@@ -3,12 +3,12 @@ import { navItems } from '@/configs/constants';
 import {
   AlignLeft,
   ChevronDown,
-  CircleUserRound,
   HeartIcon,
   ShoppingCart,
 } from 'lucide-react';
 import Link from 'next/link';
 import React, { useEffect, useState } from 'react';
+import HeaderUserDropdown from './header-user-dropdown';
 
 const HeaderBottom = () => {
   const [show, setShow] = useState(false);
@@ -62,20 +62,8 @@ const HeaderBottom = () => {
         </div>
         <div>
           {isSticky && (
-            <div className="flex item-center gap-8 p-2">
-              <div className="flex items-certer gap-2">
-                <Link
-                  href={'/login'}
-                  className="border-2 w-12.5 h-12.5 flex items-center justify-center rounded-full border-[#3489FF]"
-                >
-                  <CircleUserRound color="#3489FF" className="w-9 h-9" />
-                </Link>
-
-                <Link href={'/login'}>
-                  <span className="block font-mdium">Hello</span>
-                  <span className="font-semibold">Sign In</span>'
-                </Link>
-              </div>
+            <div className="flex items-center gap-8 p-2">
+              <HeaderUserDropdown />
               <div className="flex items-center gap-5">
                 <Link href={'/wishlist'} className="relative">
                   <HeartIcon className="h-9 w-9" color="#3489FF" />

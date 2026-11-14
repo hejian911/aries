@@ -392,4 +392,67 @@ describe('AppService', () => {
       });
     });
   });
+
+  describe('currentUser', () => {
+    const mockPayload = {
+      user: { id: 'user-123', role: 'user' },
+      cookies: { access_token: 'mock_token' },
+      token: 'mock_token',
+    };
+
+    it('should return current user response from microservice', (done) => {
+      const expectedResponse = {
+        message: 'Current user fetched successfully',
+        user: {
+          id: 'user-123',
+          name: 'John Doe',
+          email: 'john@example.com',
+        },
+      };
+      mockClientProxy.send.mockReturnValue(of(expectedResponse));
+
+      service.currentUser(mockPayload).subscribe({
+        next: (result) => {
+          expect(result).toEqual(expectedResponse);
+          expect(mockClientProxy.send).toHaveBeenCalledWith(
+            { cmd: 'get_current_user' },
+            mockPayload,
+          );
+          done();
+        },
+      });
+    });
+
+    it('should forward structured TCP error as HttpException', (done) => {
+      const tcpError = {
+        status: 'error',
+        statusCode: 401,
+        message: 'Forbidden! Invalid or expired access token.',
+      };
+      mockClientProxy.send.mockReturnValue(throwError(() => tcpError));
+
+      service.currentUser(mockPayload).subscribe({
+        error: (error) => {
+          expect(error).toBeInstanceOf(HttpException);
+          expect(error.getStatus()).toBe(401);
+          expect(error.getResponse()).toEqual(tcpError);
+          done();
+        },
+      });
+    });
+
+    it('should handle timeout when service is unavailable', (done) => {
+      mockClientProxy.send.mockReturnValue(
+        throwError(() => new Error('Connection refused')),
+      );
+
+      service.currentUser(mockPayload).subscribe({
+        error: (error) => {
+          expect(error).toBeInstanceOf(RequestTimeoutException);
+          expect(error.message).toBe('Service unavailable');
+          done();
+        },
+      });
+    });
+  });
 });

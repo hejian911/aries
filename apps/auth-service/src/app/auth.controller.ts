@@ -58,4 +58,9 @@ export class AppController {
   refreshToken(@Payload() payload: IUserRegistration) {
     return this.appService.refreshToken(payload);
   }
+
+  @MessagePattern({ cmd: 'get_current_user' })
+  getCurrentUser(@Payload() payload: any) {
+    return this.appService.getCurrentUser(payload);
+  }
 }

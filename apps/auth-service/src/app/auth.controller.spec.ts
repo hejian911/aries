@@ -310,6 +310,39 @@ describe('AppController & TcpErrorFilter', () => {
     });
   });
 
+  describe('getCurrentUser', () => {
+    it('should delegate to AppService.getCurrentUser and return user details', async () => {
+      const mockUser = {
+        id: '1',
+        name: 'Test User',
+        email: 'test@example.com',
+        avatar: null,
+        following: [],
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+      (prisma.users.findUnique as jest.Mock).mockResolvedValue(mockUser);
+
+      const appController = app.get<AppController>(AppController);
+      const validPayload = { user: { id: '1' } };
+
+      await expect(
+        appController.getCurrentUser(validPayload),
+      ).resolves.toEqual({
+        message: 'Current user fetched successfully',
+        user: {
+          id: '1',
+          name: 'Test User',
+          email: 'test@example.com',
+          avatar: null,
+          following: [],
+          createdAt: mockUser.createdAt,
+          updatedAt: mockUser.updatedAt,
+        },
+      });
+    });
+  });
+
   describe('OtpRestrictionGuard', () => {
     const createMockRpcContext = (payload: unknown): ExecutionContext =>
       ({
