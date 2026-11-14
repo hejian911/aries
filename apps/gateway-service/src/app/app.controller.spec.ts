@@ -74,6 +74,16 @@ describe('AppController', () => {
           },
         });
       }),
+      currentUser: jest.fn().mockImplementation(() => {
+        return of({
+          message: 'Current user fetched successfully',
+          user: {
+            id: '1',
+            name: 'Test User',
+            email: 'test@example.com',
+          },
+        });
+      }),
     };
 
     const app: TestingModule = await Test.createTestingModule({
@@ -408,6 +418,63 @@ describe('AppController', () => {
           done();
         },
       });
+    });
+  });
+
+  describe('currentUser', () => {
+    it('should forward request to appService.currentUser and return user details', (done) => {
+      const mockReq = {
+        user: { id: '1', role: 'user' },
+        cookies: { access_token: 'valid_token' },
+        headers: { authorization: 'Bearer valid_token' },
+      };
+
+      appController.currentUser(mockReq).subscribe({
+        next: (value) => {
+          expect(appService.currentUser).toHaveBeenCalledWith({
+            user: mockReq.user,
+            cookies: mockReq.cookies,
+            token: 'valid_token',
+          });
+          expect(value).toEqual({
+            message: 'Current user fetched successfully',
+            user: {
+              id: '1',
+              name: 'Test User',
+              email: 'test@example.com',
+            },
+          });
+          done();
+        },
+      });
+    });
+  });
+
+  describe('logout', () => {
+    it('should clear access_token and refresh_token cookies', () => {
+      const mockRes = {
+        cookie: jest.fn(),
+      };
+
+      const result = appController.logout(mockRes);
+
+      expect(mockRes.cookie).toHaveBeenCalledWith(
+        'access_token',
+        '',
+        expect.objectContaining({
+          httpOnly: true,
+          expires: expect.any(Date),
+        }),
+      );
+      expect(mockRes.cookie).toHaveBeenCalledWith(
+        'refresh_token',
+        '',
+        expect.objectContaining({
+          httpOnly: true,
+          expires: expect.any(Date),
+        }),
+      );
+      expect(result).toEqual({ message: 'User logged out successfully' });
     });
   });
 

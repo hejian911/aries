@@ -1,8 +1,9 @@
 'use client';
 import Link from 'next/link';
 import React from 'react';
-import { CircleUserRound, HeartIcon, Search, ShoppingCart } from 'lucide-react';
+import { HeartIcon, Search, ShoppingCart } from 'lucide-react';
 import HeaderBottom from './header-bottom';
+import HeaderUserDropdown from './header-user-dropdown';
 
 const Header = () => {
   return (
@@ -23,20 +24,8 @@ const Header = () => {
             <Search color="#fff" />
           </div>
         </div>
-        <div className="flex item-center gap-8">
-          <div className="flex items-certer gap-2">
-            <Link
-              href={'/login'}
-              className="border-2 w-12.5 h-12.5 flex items-center justify-center rounded-full border-[#3489FF]"
-            >
-              <CircleUserRound color="#3489FF" className="w-9 h-9" />
-            </Link>
-
-            <Link href={'/login'}>
-              <span className="block font-mdium">Hello</span>
-              <span className="font-semibold">Sign In</span>
-            </Link>
-          </div>
+        <div className="flex items-center gap-8">
+          <HeaderUserDropdown />
           <div className="flex items-center gap-5">
             <Link href={'/wishlist'} className="relative">
               <HeartIcon className="h-9 w-9" color="#3489FF" />

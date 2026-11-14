@@ -683,4 +683,85 @@ describe('AppService & Auth Helpers', () => {
       ).rejects.toThrow(new AuthError('Forbidden! User not found.'));
     });
   });
+
+  describe('getCurrentUser', () => {
+    it('should return user details when payload contains user id', async () => {
+      const mockUser = {
+        id: 'user-123',
+        name: 'John Doe',
+        email: 'john@example.com',
+        avatar: { id: 'img-1', url: 'http://avatar.url', file_id: 'f1' },
+        following: ['user-456'],
+        createdAt: new Date('2026-01-01'),
+        updatedAt: new Date('2026-01-02'),
+      };
+      (prisma.users.findUnique as jest.Mock).mockResolvedValue(mockUser);
+
+      const result = await service.getCurrentUser({ user: { id: 'user-123' } });
+
+      expect(prisma.users.findUnique).toHaveBeenCalledWith({
+        where: { id: 'user-123' },
+        include: { avatar: true },
+      });
+      expect(result).toEqual({
+        message: 'Current user fetched successfully',
+        user: {
+          id: mockUser.id,
+          name: mockUser.name,
+          email: mockUser.email,
+          avatar: mockUser.avatar,
+          following: mockUser.following,
+          createdAt: mockUser.createdAt,
+          updatedAt: mockUser.updatedAt,
+        },
+      });
+    });
+
+    it('should return user details when token is provided in cookies', async () => {
+      const validAccessToken = jwt.sign(
+        { id: 'user-123', role: 'user' },
+        process.env.ACCESS_TOKEN_SECRET || 'access_token_secret',
+        { expiresIn: '15m' },
+      );
+      const mockUser = {
+        id: 'user-123',
+        name: 'John Doe',
+        email: 'john@example.com',
+        avatar: null,
+        following: [],
+        createdAt: new Date('2026-01-01'),
+        updatedAt: new Date('2026-01-02'),
+      };
+      (prisma.users.findUnique as jest.Mock).mockResolvedValue(mockUser);
+
+      const result = await service.getCurrentUser({
+        cookies: { access_token: validAccessToken },
+      });
+
+      expect(result.user.id).toBe('user-123');
+      expect(result.user.name).toBe('John Doe');
+    });
+
+    it('should throw AuthError when token and user are missing', async () => {
+      await expect(service.getCurrentUser({})).rejects.toThrow(
+        new AuthError('Unauthorized! Access token is required.'),
+      );
+    });
+
+    it('should throw AuthError when access token is invalid or expired', async () => {
+      await expect(
+        service.getCurrentUser({ cookies: { access_token: 'invalid_token' } }),
+      ).rejects.toThrow(
+        new AuthError('Forbidden! Invalid or expired access token.'),
+      );
+    });
+
+    it('should throw AuthError when user is not found in database', async () => {
+      (prisma.users.findUnique as jest.Mock).mockResolvedValue(null);
+
+      await expect(
+        service.getCurrentUser({ user: { id: 'non-existent-user' } }),
+      ).rejects.toThrow(new AuthError('User not found!'));
+    });
+  });
 });

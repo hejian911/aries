@@ -372,4 +372,85 @@ export class AppController {
       }),
     );
   }
+
+  @Get('current-user')
+  @ApiOperation({
+    summary: 'Get Current Logged In User',
+    description:
+      'Retrieves details of the currently authenticated user from access token cookie or bearer token.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Current user details retrieved successfully.',
+    schema: {
+      example: {
+        message: 'Current user fetched successfully',
+        user: {
+          id: '663e1a2b3c4d5e6f7a8b9c0d',
+          name: 'John Doe',
+          email: 'hejian911@gmail.com',
+          avatar: null,
+          following: [],
+        },
+      },
+    },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized! Missing or invalid access token.',
+  })
+  currentUser(
+    @Req()
+    req: {
+      user?: any;
+      cookies?: Record<string, string>;
+      headers?: Record<string, any>;
+    },
+  ) {
+    const token =
+      req.cookies?.access_token ||
+      (typeof req.headers?.authorization === 'string' &&
+      req.headers.authorization.startsWith('Bearer ')
+        ? req.headers.authorization.slice(7)
+        : undefined);
+    const payload = {
+      user: req.user,
+      cookies: req.cookies,
+      token,
+    };
+    return this.appService.currentUser(payload);
+  }
+
+  @Public()
+  @Post('logout')
+  @ApiOperation({
+    summary: 'User Logout',
+    description: 'Clears access_token and refresh_token cookies.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'User logged out successfully.',
+    schema: {
+      example: {
+        message: 'User logged out successfully',
+      },
+    },
+  })
+  logout(@Res({ passthrough: true }) res: any) {
+    if (res && typeof res.cookie === 'function') {
+      res.cookie('access_token', '', {
+        httpOnly: true,
+        secure: true,
+        sameSite: 'none',
+        expires: new Date(0),
+      });
+      res.cookie('refresh_token', '', {
+        httpOnly: true,
+        secure: true,
+        sameSite: 'none',
+        expires: new Date(0),
+      });
+    }
+    return { message: 'User logged out successfully' };
+  }
 }
