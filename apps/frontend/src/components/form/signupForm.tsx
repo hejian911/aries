@@ -1,10 +1,10 @@
 'use client';
 import React, { useState } from 'react';
-import axios from 'axios';
 import { useForm } from '@tanstack/react-form';
 import { Eye, EyeOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useSignupMutation } from '@/app/services/tanstackService';
+import { getApiErrorMessage } from '@/shared/utils/apiError';
 
 export type SignupFormData = {
   name: string;
@@ -33,15 +33,12 @@ const SignupForm = ({ onSuccess }: SignupFormProps) => {
         await signupMutation.mutateAsync(value);
         onSuccess?.(value);
       } catch (error) {
-        if (axios.isAxiosError(error)) {
-          setServerError(
-            error.response?.data?.message ||
-              error.message ||
-              'Something went wrong during signup.',
-          );
-        } else {
-          setServerError('An unexpected error occurred.');
-        }
+        setServerError(
+          getApiErrorMessage(
+            error,
+            'Something went wrong during signup. Please try again.',
+          ),
+        );
       }
     },
   });

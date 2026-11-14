@@ -1,6 +1,5 @@
 'use client';
 import React, { useState } from 'react';
-import axios from 'axios';
 import { useForm } from '@tanstack/react-form';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -12,6 +11,7 @@ import {
   useForgotPasswordMutation,
   useResetPasswordMutation,
 } from '@/app/services/tanstackService';
+import { getApiErrorMessage } from '@/shared/utils/apiError';
 
 type ForgotPasswordStep = 'email' | 'otp' | 'reset';
 
@@ -40,15 +40,12 @@ const ForgotPassword = () => {
         });
         router.push('/login');
       } catch (error) {
-        if (axios.isAxiosError(error)) {
-          setServerError(
-            error.response?.data?.message ||
-              error.message ||
-              'Failed to reset password. Please try again.',
-          );
-        } else {
-          setServerError('An unexpected error occurred.');
-        }
+        setServerError(
+          getApiErrorMessage(
+            error,
+            'Failed to reset password. Please try again.',
+          ),
+        );
       }
     },
   });

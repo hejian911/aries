@@ -1,6 +1,5 @@
 'use client';
 import React, { useEffect, useRef, useState } from 'react';
-import axios from 'axios';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import type { SignupFormData } from '@/components/form/signupForm';
@@ -8,6 +7,7 @@ import {
   useSignupMutation,
   useVerifyOtpMutation,
 } from '@/app/services/tanstackService';
+import { getApiErrorMessage } from '@/shared/utils/apiError';
 
 type OtpVerificationFormProps = {
   userData?: SignupFormData | null;
@@ -79,17 +79,12 @@ const OtpVerificationForm = ({
       try {
         await onVerifyOtp(otpCode);
       } catch (error) {
-        if (axios.isAxiosError(error)) {
-          setServerError(
-            error.response?.data?.message ||
-              error.message ||
-              'Invalid or expired verification code.',
-          );
-        } else if (error instanceof Error) {
-          setServerError(error.message);
-        } else {
-          setServerError('An unexpected error occurred.');
-        }
+        setServerError(
+          getApiErrorMessage(
+            error,
+            'Invalid or expired verification code.',
+          ),
+        );
       } finally {
         setIsVerifying(false);
       }
@@ -104,15 +99,12 @@ const OtpVerificationForm = ({
       });
       router.push('/login');
     } catch (error) {
-      if (axios.isAxiosError(error)) {
-        setServerError(
-          error.response?.data?.message ||
-            error.message ||
-            'Invalid or expired verification code.',
-        );
-      } else {
-        setServerError('An unexpected error occurred.');
-      }
+      setServerError(
+        getApiErrorMessage(
+          error,
+          'Invalid or expired verification code.',
+        ),
+      );
     }
   };
 
@@ -125,17 +117,12 @@ const OtpVerificationForm = ({
         setCanResend(false);
         setTimer(60);
       } catch (error) {
-        if (axios.isAxiosError(error)) {
-          setServerError(
-            error.response?.data?.message ||
-              error.message ||
-              'Failed to resend verification code.',
-          );
-        } else if (error instanceof Error) {
-          setServerError(error.message);
-        } else {
-          setServerError('An unexpected error occurred.');
-        }
+        setServerError(
+          getApiErrorMessage(
+            error,
+            'Failed to resend verification code.',
+          ),
+        );
       } finally {
         setIsResending(false);
       }
@@ -148,15 +135,12 @@ const OtpVerificationForm = ({
       setCanResend(false);
       setTimer(60);
     } catch (error) {
-      if (axios.isAxiosError(error)) {
-        setServerError(
-          error.response?.data?.message ||
-            error.message ||
-            'Failed to resend verification code.',
-        );
-      } else {
-        setServerError('An unexpected error occurred.');
-      }
+      setServerError(
+        getApiErrorMessage(
+          error,
+          'Failed to resend verification code.',
+        ),
+      );
     }
   };
 
