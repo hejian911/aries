@@ -1,4 +1,3 @@
-import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import axios from 'axios';
 import Login from '../src/app/(pages)/(auth)/login/page';
@@ -48,14 +47,15 @@ describe('Login OTP Verification Flow', () => {
     const passwordInput = screen.getByPlaceholderText('Password');
 
     fireEvent.change(emailInput, { target: { value: 'test@example.com' } });
-    fireEvent.change(passwordInput, { target: { value: 'StrongPassword123!' } });
+    fireEvent.change(passwordInput, {
+      target: { value: 'StrongPassword123!' },
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Login' }));
 
     await waitFor(() => {
       expect(mockedAxios.post).toHaveBeenCalledWith(
         expect.stringContaining('/api/login'),
         { email: 'test@example.com', password: 'StrongPassword123!' },
-        { withCredentials: true },
       );
       expect(screen.getByText('Enter verification code:')).toBeTruthy();
       expect(
@@ -88,7 +88,6 @@ describe('Login OTP Verification Flow', () => {
       expect(mockedAxios.post).toHaveBeenCalledWith(
         expect.stringContaining('/api/verify-login-otp'),
         { email: 'test@example.com', otp: '123456' },
-        { withCredentials: true },
       );
       expect(mockPush).toHaveBeenCalledWith('/');
     });
@@ -143,4 +142,3 @@ describe('Login OTP Verification Flow', () => {
     expect(mockPush).not.toHaveBeenCalled();
   });
 });
-

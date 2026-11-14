@@ -1,12 +1,12 @@
 'use client';
 import React, { useState } from 'react';
-import axios from 'axios';
 import { useForm } from '@tanstack/react-form';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Eye, EyeOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useLoginMutation } from '@/app/services/tanstackService';
+import { getApiErrorMessage } from '@/shared/utils/apiError';
 
 export type LoginFormData = {
   email: string;
@@ -39,15 +39,9 @@ const LoginForm = ({ onSuccess }: LoginFormProps) => {
           router.push('/');
         }
       } catch (error) {
-        if (axios.isAxiosError(error)) {
-          setServerError(
-            error.response?.data?.message ||
-              error.message ||
-              'Invalid email or password.',
-          );
-        } else {
-          setServerError('An unexpected error occurred.');
-        }
+        setServerError(
+          getApiErrorMessage(error, 'Invalid email or password.'),
+        );
       }
     },
   });

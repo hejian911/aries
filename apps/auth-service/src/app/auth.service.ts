@@ -308,4 +308,60 @@ export class AppService {
       },
     };
   }
+
+  async getCurrentUser(payload: {
+    user?: { id?: string };
+    userId?: string;
+    cookies?: Record<string, string>;
+    token?: string;
+  }) {
+    let userId = payload?.user?.id || payload?.userId;
+
+    if (!userId) {
+      const token =
+        payload?.cookies?.access_token ||
+        payload?.token;
+
+      if (!token) {
+        throw new AuthError('Unauthorized! Access token is required.');
+      }
+
+      try {
+        const secret =
+          (process.env.ACCESS_TOKEN_SECRET as string) || 'access_token_secret';
+        const verified = jwt.verify(token, secret);
+        if (typeof verified === 'string' || !verified?.id) {
+          throw new AuthError('Forbidden! Invalid access token.');
+        }
+        userId = verified.id;
+      } catch (error) {
+        if (error instanceof AuthError) {
+          throw error;
+        }
+        throw new AuthError('Forbidden! Invalid or expired access token.');
+      }
+    }
+
+    const existingUser = await prisma.users.findUnique({
+      where: { id: userId },
+      include: { avatar: true },
+    });
+
+    if (!existingUser) {
+      throw new AuthError('User not found!');
+    }
+
+    return {
+      message: 'Current user fetched successfully',
+      user: {
+        id: existingUser.id,
+        name: existingUser.name,
+        email: existingUser.email,
+        avatar: existingUser.avatar,
+        following: existingUser.following,
+        createdAt: existingUser.createdAt,
+        updatedAt: existingUser.updatedAt,
+      },
+    };
+  }
 }

@@ -1,15 +1,45 @@
 import type { LoginFormData } from '@/components/form/loginForm';
 import type { SignupFormData } from '@/components/form/signupForm';
-import { useMutation } from '@tanstack/react-query';
-import axios from 'axios';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { apiClient } from './apiClient';
 
-const SERVER_URI =
-  process.env.NEXT_PUBLIC_SERVER_URI || 'http://localhost:8080';
+export type CurrentUserData = {
+  id: string;
+  name: string | null;
+  email: string;
+  avatar?: {
+    id: string;
+    url: string;
+    file_id: string;
+  } | null;
+  following?: string[];
+  createdAt?: string;
+  updatedAt?: string;
+};
+
+export const useCurrentUser = () => {
+  return useQuery<CurrentUserData | null>({
+    queryKey: ['currentUser'],
+    queryFn: async () => {
+      try {
+        const response = await apiClient.get('/api/current-user');
+        return response.data?.user ?? null;
+      } catch (error: any) {
+        if (error?.response?.status === 401) {
+          return null;
+        }
+        throw error;
+      }
+    },
+    retry: false,
+    staleTime: 5 * 60 * 1000,
+  });
+};
 
 export const useSignupMutation = () => {
   return useMutation({
     mutationFn: async (data: SignupFormData) => {
-      const response = await axios.post(`${SERVER_URI}/api/register`, data);
+      const response = await apiClient.post('/api/register', data);
       return response.data;
     },
     onSuccess: (data) => {
@@ -24,7 +54,7 @@ export const useSignupMutation = () => {
 export const useVerifyOtpMutation = () => {
   return useMutation({
     mutationFn: async (data: SignupFormData & { otp: string }) => {
-      const response = await axios.post(`${SERVER_URI}/api/create-user`, data);
+      const response = await apiClient.post('/api/create-user', data);
       return response.data;
     },
     onSuccess: (data) => {
@@ -44,9 +74,7 @@ export type VerifyLoginOtpData = {
 export const useLoginMutation = () => {
   return useMutation({
     mutationFn: async (data: LoginFormData) => {
-      const response = await axios.post(`${SERVER_URI}/api/login`, data, {
-        withCredentials: true,
-      });
+      const response = await apiClient.post('/api/login', data);
       return response.data;
     },
     onSuccess: (data) => {
@@ -59,22 +87,48 @@ export const useLoginMutation = () => {
 };
 
 export const useVerifyLoginOtpMutation = () => {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (data: VerifyLoginOtpData) => {
-      const response = await axios.post(
-        `${SERVER_URI}/api/verify-login-otp`,
-        data,
-        {
-          withCredentials: true,
-        },
-      );
+      const response = await apiClient.post('/api/verify-login-otp', data);
       return response.data;
     },
     onSuccess: (data) => {
       console.log(data);
+      if (data?.user) {
+        queryClient.setQueryData(['currentUser'], data.user);
+      }
+      queryClient.invalidateQueries({ queryKey: ['currentUser'] });
     },
     onError: (error) => {
       console.log(error);
+    },
+  });
+};
+
+export const useLogoutMutation = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      try {
+        await apiClient.post('/api/logout');
+      } catch {
+        // ignore error to ensure client-side state is cleared
+      }
+    },
+    onSuccess: () => {
+      queryClient.setQueryData(['currentUser'], null);
+      queryClient.invalidateQueries({ queryKey: ['currentUser'] });
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('token');
+        try {
+          if (window.location.pathname !== '/login') {
+            window.location.href = '/login';
+          }
+        } catch {
+          // Ignore in environments like jsdom without full navigation
+        }
+      }
     },
   });
 };
@@ -88,13 +142,11 @@ export type ResetPasswordFormData = {
   otp: string;
   newPassword: string;
 };
+
 export const useForgotPasswordMutation = () => {
   return useMutation({
     mutationFn: async (data: ForgotPasswordFormData) => {
-      const response = await axios.post(
-        `${SERVER_URI}/api/forgot-password`,
-        data,
-      );
+      const response = await apiClient.post('/api/forgot-password', data);
       return response.data;
     },
     onSuccess: (data) => {
@@ -109,10 +161,7 @@ export const useForgotPasswordMutation = () => {
 export const useResetPasswordMutation = () => {
   return useMutation({
     mutationFn: async (data: ResetPasswordFormData) => {
-      const response = await axios.post(
-        `${SERVER_URI}/api/reset-password`,
-        data,
-      );
+      const response = await apiClient.post('/api/reset-password', data);
       return response.data;
     },
     onSuccess: (data) => {
