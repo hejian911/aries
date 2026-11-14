@@ -1,7 +1,40 @@
 import type { LoginFormData } from '@/components/form/loginForm';
 import type { SignupFormData } from '@/components/form/signupForm';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from './apiClient';
+
+export type CurrentUserData = {
+  id: string;
+  name: string | null;
+  email: string;
+  avatar?: {
+    id: string;
+    url: string;
+    file_id: string;
+  } | null;
+  following?: string[];
+  createdAt?: string;
+  updatedAt?: string;
+};
+
+export const useCurrentUser = () => {
+  return useQuery<CurrentUserData | null>({
+    queryKey: ['currentUser'],
+    queryFn: async () => {
+      try {
+        const response = await apiClient.get('/api/current-user');
+        return response.data?.user ?? null;
+      } catch (error: any) {
+        if (error?.response?.status === 401) {
+          return null;
+        }
+        throw error;
+      }
+    },
+    retry: false,
+    staleTime: 5 * 60 * 1000,
+  });
+};
 
 export const useSignupMutation = () => {
   return useMutation({
@@ -54,6 +87,7 @@ export const useLoginMutation = () => {
 };
 
 export const useVerifyLoginOtpMutation = () => {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (data: VerifyLoginOtpData) => {
       const response = await apiClient.post('/api/verify-login-otp', data);
@@ -61,9 +95,40 @@ export const useVerifyLoginOtpMutation = () => {
     },
     onSuccess: (data) => {
       console.log(data);
+      if (data?.user) {
+        queryClient.setQueryData(['currentUser'], data.user);
+      }
+      queryClient.invalidateQueries({ queryKey: ['currentUser'] });
     },
     onError: (error) => {
       console.log(error);
+    },
+  });
+};
+
+export const useLogoutMutation = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      try {
+        await apiClient.post('/api/logout');
+      } catch {
+        // ignore error to ensure client-side state is cleared
+      }
+    },
+    onSuccess: () => {
+      queryClient.setQueryData(['currentUser'], null);
+      queryClient.invalidateQueries({ queryKey: ['currentUser'] });
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('token');
+        try {
+          if (window.location.pathname !== '/login') {
+            window.location.href = '/login';
+          }
+        } catch {
+          // Ignore in environments like jsdom without full navigation
+        }
+      }
     },
   });
 };

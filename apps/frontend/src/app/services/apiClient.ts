@@ -85,7 +85,9 @@ apiClient.interceptors.response.use(
       } catch (refreshError) {
         isRefreshing = false;
         onRefreshFailure(refreshError);
-        handleLogout();
+        if (!originalRequest.url?.includes('/api/current-user')) {
+          handleLogout();
+        }
         return Promise.reject(refreshError);
       }
     }
