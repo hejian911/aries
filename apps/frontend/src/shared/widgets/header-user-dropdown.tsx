@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useCurrentUser, useLogoutMutation } from '@/services/tanstackService';
 
+
 const HeaderUserDropdown = () => {
   const { data: user, isLoading } = useCurrentUser();
   const logoutMutation = useLogoutMutation();
@@ -101,7 +102,7 @@ const HeaderUserDropdown = () => {
         </div>
 
         <div className="flex items-center gap-1">
-          <div className="max-w-[120px]">
+          <div className="max-w-30">
             <span className="block font-medium text-xs text-gray-500">
               Hello,
             </span>
@@ -194,3 +195,4 @@ const HeaderUserDropdown = () => {
 };
 
 export default HeaderUserDropdown;
+
