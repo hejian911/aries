@@ -8,7 +8,7 @@ import OtpVerificationForm from '@/components/form/otpVerification';
 import {
   useLoginMutation,
   useVerifyLoginOtpMutation,
-} from '@/app/services/tanstackService';
+} from '@/services/tanstackService';
 
 const Login = () => {
   const router = useRouter();

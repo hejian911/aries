@@ -1,7 +1,7 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import axios from 'axios';
 import Login from '../src/app/(pages)/(auth)/login/page';
-import Providers from '../src/app/services/providers';
+import Providers from '../src/services/providers';
 
 const mockPush = jest.fn();
 

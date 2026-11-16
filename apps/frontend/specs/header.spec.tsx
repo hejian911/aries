@@ -2,8 +2,8 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import axios from 'axios';
 import Header from '../src/shared/widgets/header';
+import Providers from '../src/services/providers';
 import { HeaderUserDropdownView } from '../src/shared/widgets/header-user-dropdown';
-import Providers from '../src/app/services/providers';
 
 jest.mock('axios');
 const mockedAxios = axios as jest.Mocked<typeof axios>;

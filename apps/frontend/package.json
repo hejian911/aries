@@ -2,6 +2,11 @@
   "name": "@aries/frontend",
   "version": "0.0.1",
   "private": true,
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "start": "next start -p 3000",
+    "build": "next build"
+  },
   "nx": {
     "sourceRoot": "apps/frontend/src"
   },
