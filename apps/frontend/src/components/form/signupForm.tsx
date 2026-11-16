@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { useForm } from '@tanstack/react-form';
 import { Eye, EyeOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useSignupMutation } from '@/app/services/tanstackService';
+import { useSignupMutation } from '@/services/tanstackService';
 import { getApiErrorMessage } from '@/shared/utils/apiError';
 
 export type SignupFormData = {

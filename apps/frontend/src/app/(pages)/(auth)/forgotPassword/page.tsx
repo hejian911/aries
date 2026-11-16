@@ -10,7 +10,7 @@ import OtpVerificationForm from '@/components/form/otpVerification';
 import {
   useForgotPasswordMutation,
   useResetPasswordMutation,
-} from '@/app/services/tanstackService';
+} from '@/services/tanstackService';
 import { getApiErrorMessage } from '@/shared/utils/apiError';
 
 type ForgotPasswordStep = 'email' | 'otp' | 'reset';

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Eye, EyeOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useLoginMutation } from '@/app/services/tanstackService';
+import { useLoginMutation } from '@/services/tanstackService';
 import { getApiErrorMessage } from '@/shared/utils/apiError';
 
 export type LoginFormData = {
@@ -39,9 +39,7 @@ const LoginForm = ({ onSuccess }: LoginFormProps) => {
           router.push('/');
         }
       } catch (error) {
-        setServerError(
-          getApiErrorMessage(error, 'Invalid email or password.'),
-        );
+        setServerError(getApiErrorMessage(error, 'Invalid email or password.'));
       }
     },
   });
@@ -117,9 +115,13 @@ const LoginForm = ({ onSuccess }: LoginFormProps) => {
               <Button
                 type="button"
                 onClick={() => setPasswordVisible(!passwordVisible)}
-                className="absolute right-2 top-2 bg-fill-inherit hover:fill-inherit"
+                className="absolute right-2 top-2 bg-transparent hover:bg-transparent text-gray-500 hover:text-gray-700 cursor-pointer"
               >
-                {passwordVisible ? <Eye size={20} /> : <EyeOff size={20} />}
+                {passwordVisible ? (
+                  <Eye size={20} className="size-5 text-gray-500 hover:text-gray-700" />
+                ) : (
+                  <EyeOff size={20} className="size-5 text-gray-500 hover:text-gray-700" />
+                )}
               </Button>
               {field.state.meta.errors.length > 0 && (
                 <p className="text-red-500 text-sm">

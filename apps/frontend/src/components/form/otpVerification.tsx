@@ -6,7 +6,7 @@ import type { SignupFormData } from '@/components/form/signupForm';
 import {
   useSignupMutation,
   useVerifyOtpMutation,
-} from '@/app/services/tanstackService';
+} from '@/services/tanstackService';
 import { getApiErrorMessage } from '@/shared/utils/apiError';
 
 type OtpVerificationFormProps = {
@@ -80,10 +80,7 @@ const OtpVerificationForm = ({
         await onVerifyOtp(otpCode);
       } catch (error) {
         setServerError(
-          getApiErrorMessage(
-            error,
-            'Invalid or expired verification code.',
-          ),
+          getApiErrorMessage(error, 'Invalid or expired verification code.'),
         );
       } finally {
         setIsVerifying(false);
@@ -100,10 +97,7 @@ const OtpVerificationForm = ({
       router.push('/login');
     } catch (error) {
       setServerError(
-        getApiErrorMessage(
-          error,
-          'Invalid or expired verification code.',
-        ),
+        getApiErrorMessage(error, 'Invalid or expired verification code.'),
       );
     }
   };
@@ -118,10 +112,7 @@ const OtpVerificationForm = ({
         setTimer(60);
       } catch (error) {
         setServerError(
-          getApiErrorMessage(
-            error,
-            'Failed to resend verification code.',
-          ),
+          getApiErrorMessage(error, 'Failed to resend verification code.'),
         );
       } finally {
         setIsResending(false);
@@ -136,10 +127,7 @@ const OtpVerificationForm = ({
       setTimer(60);
     } catch (error) {
       setServerError(
-        getApiErrorMessage(
-          error,
-          'Failed to resend verification code.',
-        ),
+        getApiErrorMessage(error, 'Failed to resend verification code.'),
       );
     }
   };
