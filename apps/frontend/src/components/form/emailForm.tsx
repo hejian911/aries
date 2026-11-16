@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import {
   useForgotPasswordMutation,
   type ForgotPasswordFormData,
-} from '@/app/services/tanstackService';
+} from '@/services/tanstackService';
 import { getApiErrorMessage } from '@/shared/utils/apiError';
 
 interface EmailFormProps {
@@ -91,4 +91,3 @@ const EmailForm = ({ onSuccess }: EmailFormProps) => {
 };
 
 export default EmailForm;
-
