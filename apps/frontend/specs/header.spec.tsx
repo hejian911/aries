@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import axios from 'axios';
 import Header from '../src/shared/widgets/header';
 import Providers from '../src/services/providers';
+import { HeaderUserDropdownView } from '../src/shared/widgets/header-user-dropdown';
 
 jest.mock('axios');
 const mockedAxios = axios as jest.Mocked<typeof axios>;
@@ -81,6 +82,41 @@ describe('Header & HeaderUserDropdown', () => {
       expect(mockedAxios.post).toHaveBeenCalledWith(
         expect.stringContaining('/api/logout'),
       );
+    });
+  });
+
+  describe('HeaderUserDropdownView (Presentational Component)', () => {
+    it('renders purely from props without requiring Providers or network mocks', () => {
+      const mockLogout = jest.fn();
+      const mockUser = {
+        id: 'user-456',
+        name: 'Alice Wonder',
+        email: 'alice@example.com',
+      };
+
+      render(
+        <HeaderUserDropdownView
+          user={mockUser}
+          isLoading={false}
+          onLogout={mockLogout}
+        />,
+      );
+
+      expect(screen.getByText('Alice Wonder')).toBeTruthy();
+      expect(screen.queryByText('Sign Out')).toBeNull();
+
+      fireEvent.click(screen.getByText('Alice Wonder'));
+      expect(screen.getByText('Sign Out')).toBeTruthy();
+
+      fireEvent.click(screen.getByText('Sign Out'));
+      expect(mockLogout).toHaveBeenCalledTimes(1);
+    });
+
+    it('renders loading state when isLoading is true', () => {
+      const { container } = render(
+        <HeaderUserDropdownView isLoading={true} />,
+      );
+      expect(container.querySelector('.animate-pulse')).toBeTruthy();
     });
   });
 });
