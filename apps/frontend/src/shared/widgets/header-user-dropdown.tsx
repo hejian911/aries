@@ -10,10 +10,7 @@ import {
   Settings,
   User,
 } from 'lucide-react';
-import {
-  useCurrentUser,
-  useLogoutMutation,
-} from '@/app/services/tanstackService';
+import { useCurrentUser, useLogoutMutation } from '@/services/tanstackService';
 
 const HeaderUserDropdown = () => {
   const { data: user, isLoading } = useCurrentUser();
@@ -105,7 +102,9 @@ const HeaderUserDropdown = () => {
 
         <div className="flex items-center gap-1">
           <div className="max-w-[120px]">
-            <span className="block font-medium text-xs text-gray-500">Hello,</span>
+            <span className="block font-medium text-xs text-gray-500">
+              Hello,
+            </span>
             <span className="font-semibold text-sm truncate block text-gray-900 group-hover:text-blue-600 transition-colors">
               {displayName}
             </span>
@@ -127,7 +126,9 @@ const HeaderUserDropdown = () => {
             <p className="font-semibold text-gray-900 text-sm truncate">
               {user.name || 'User'}
             </p>
-            <p className="text-xs text-gray-500 truncate mt-0.5">{user.email}</p>
+            <p className="text-xs text-gray-500 truncate mt-0.5">
+              {user.email}
+            </p>
           </div>
 
           {/* Navigation items */}

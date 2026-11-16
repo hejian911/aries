@@ -2,7 +2,7 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import axios from 'axios';
 import ForgotPassword from '../src/app/(pages)/(auth)/forgotPassword/page';
-import Providers from '../src/app/services/providers';
+import Providers from '../src/services/providers';
 
 const mockPush = jest.fn();
 

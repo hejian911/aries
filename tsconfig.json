@@ -29,6 +29,12 @@
     },
     {
       "path": "./apps/frontend"
+    },
+    {
+      "path": "./apps/seller-ui-e2e"
+    },
+    {
+      "path": "./apps/seller-ui"
     }
   ]
 }
