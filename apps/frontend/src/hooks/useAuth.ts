@@ -4,7 +4,7 @@ import {
   CurrentUserData,
   useCurrentUser,
   useLogoutMutation,
-} from '@/app/services/tanstackService';
+} from '@/services/tanstackService';
 
 export type AuthUser = CurrentUserData;
 
