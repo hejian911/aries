@@ -1,10 +1,18 @@
 'use client';
+
 import React, { useState } from 'react';
 import { useForm } from '@tanstack/react-form';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Eye, EyeOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from '@/components/customField';
 import EmailForm from '@/components/form/emailForm';
 import OtpVerificationForm from '@/components/form/otpVerification';
 import {
@@ -117,75 +125,115 @@ const ForgotPassword = () => {
                   e.stopPropagation();
                   resetPasswordForm.handleSubmit();
                 }}
-                className="space-y-5"
+                className="space-y-6"
+                noValidate
               >
-                <resetPasswordForm.Field
-                  name="newPassword"
-                  validators={{
-                    onChange: ({ value }) => {
-                      if (!value) return 'New password is required';
-                      if (value.length < 8) {
-                        return 'Password must be at least 8 characters long';
-                      }
-                      return undefined;
-                    },
-                  }}
-                >
-                  {(field) => (
-                    <div>
-                      <label className="block text-gray-700 mb-1">
-                        New Password
-                      </label>
-                      <div className="relative">
-                        <input
-                          type={passwordVisible ? 'text' : 'password'}
-                          placeholder="Enter new password"
-                          className="w-full px-3 py-3 border border-gray-300 outline-0 rounded-lg mb-1"
-                          value={field.state.value}
-                          onBlur={field.handleBlur}
-                          onChange={(e) => field.handleChange(e.target.value)}
-                        />
-                        <Button
-                          type="button"
-                          onClick={() => setPasswordVisible(!passwordVisible)}
-                          className="absolute right-2 top-2 bg-fill-inherit hover:fill-inherit"
-                        >
-                          {passwordVisible ? (
-                            <Eye size={20} />
-                          ) : (
-                            <EyeOff size={20} />
-                          )}
-                        </Button>
-                        {field.state.meta.errors.length > 0 && (
-                          <p className="text-red-500 text-sm">
-                            {field.state.meta.errors.join(', ')}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </resetPasswordForm.Field>
+                <FieldGroup>
+                  <resetPasswordForm.Field
+                    name="newPassword"
+                    validators={{
+                      onChange: ({ value }) => {
+                        if (!value) return 'New password is required';
+                        if (value.length < 8) {
+                          return 'Password must be at least 8 characters long';
+                        }
+                        return undefined;
+                      },
+                    }}
+                  >
+                    {(field) => {
+                      const isInvalid =
+                        (field.state.meta.isTouched ||
+                          resetPasswordForm.state.submissionAttempts > 0) &&
+                        field.state.meta.errors.length > 0;
 
-                <Button
-                  type="submit"
-                  disabled={resetPasswordMutation.isPending}
-                  className="w-full text-md cursor-pointer py-2 rounded-lg"
+                      return (
+                        <Field data-invalid={isInvalid}>
+                          <FieldLabel htmlFor={field.name}>
+                            New Password
+                          </FieldLabel>
+                          <div className="relative">
+                            <Input
+                              id={field.name}
+                              name={field.name}
+                              type={passwordVisible ? 'text' : 'password'}
+                              placeholder="••••••••"
+                              value={field.state.value}
+                              onBlur={field.handleBlur}
+                              onChange={(e) =>
+                                field.handleChange(e.target.value)
+                              }
+                              aria-invalid={isInvalid}
+                              autoComplete="new-password"
+                              className="pr-10"
+                            />
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-sm"
+                              onClick={() =>
+                                setPasswordVisible((prev) => !prev)
+                              }
+                              className="absolute right-1 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+                              aria-label={
+                                passwordVisible
+                                  ? 'Hide password'
+                                  : 'Show password'
+                              }
+                            >
+                              {passwordVisible ? (
+                                <Eye className="size-4" />
+                              ) : (
+                                <EyeOff className="size-4" />
+                              )}
+                            </Button>
+                          </div>
+                          {isInvalid && (
+                            <FieldError errors={field.state.meta.errors} />
+                          )}
+                        </Field>
+                      );
+                    }}
+                  </resetPasswordForm.Field>
+                </FieldGroup>
+
+                {/* Submit button subscription */}
+                <resetPasswordForm.Subscribe
+                  selector={
+                    (state) => [state.canSubmit, state.isSubmitting] as const
+                  }
                 >
-                  {resetPasswordMutation.isPending
-                    ? 'Resetting Password...'
-                    : 'Reset Password'}
-                </Button>
+                  {([canSubmit, isSubmitting]) => {
+                    const isPending =
+                      resetPasswordMutation.isPending || isSubmitting;
+                    return (
+                      <Button
+                        type="submit"
+                        disabled={!canSubmit || isPending}
+                        className="w-full text-base font-medium py-2 rounded-lg cursor-pointer"
+                      >
+                        {isPending ? 'Resetting Password...' : 'Reset Password'}
+                      </Button>
+                    );
+                  }}
+                </resetPasswordForm.Subscribe>
 
                 {serverError && (
                   <div className="text-center space-y-2">
-                    <p className="text-red-500 text-sm">{serverError}</p>
+                    <div
+                      role="alert"
+                      className="rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive text-center"
+                    >
+                      {serverError}
+                    </div>
                     <Button
                       type="button"
+                      variant="link"
                       onClick={() => {
                         setServerError(null);
                         setStep('otp');
                       }}
-                      className="text-blue-500 bg-transparent cursor-pointer hover:underline hover:bg-transparent text-sm"
+                      className="text-primary hover:underline text-sm p-0 h-auto cursor-pointer"
                     >
                       Re-enter or resend verification code
                     </Button>
