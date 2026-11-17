@@ -1,7 +1,16 @@
 'use client';
+
 import React, { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useForm } from '@tanstack/react-form';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from '@/components/customField';
 import type { SignupFormData } from '@/components/form/signupForm';
 import {
   useSignupMutation,
@@ -16,6 +25,10 @@ type OtpVerificationFormProps = {
   onResendOtp?: () => Promise<void> | void;
 };
 
+type OtpFormValues = {
+  otp: string[];
+};
+
 const OtpVerificationForm = ({
   userData,
   email,
@@ -24,7 +37,6 @@ const OtpVerificationForm = ({
 }: OtpVerificationFormProps) => {
   const router = useRouter();
   const [canResend, setCanResend] = useState(false);
-  const [otp, setOtp] = useState<string[]>(Array(6).fill(''));
   const [timer, setTimer] = useState(60);
   const [isVerifying, setIsVerifying] = useState(false);
   const [isResending, setIsResending] = useState(false);
@@ -44,63 +56,42 @@ const OtpVerificationForm = ({
     return () => clearTimeout(interval);
   }, [timer]);
 
-  const handleOtpChange = (index: number, value: string) => {
-    if (!/^[0-9]?$/.test(value)) return;
-    const newOtp = [...otp];
-    newOtp[index] = value;
-    setOtp(newOtp);
-    if (value && index < inputRefs.current.length - 1) {
-      inputRefs.current[index + 1]?.focus();
-    }
-  };
+  const form = useForm({
+    defaultValues: {
+      otp: ['', '', '', '', '', ''],
+    } as OtpFormValues,
+    onSubmit: async ({ value }) => {
+      const otpCode = value.otp.join('');
+      setServerError(null);
 
-  const handleOtpKeyDown = (
-    index: number,
-    e: React.KeyboardEvent<HTMLInputElement>,
-  ) => {
-    if (
-      e.key === 'Delete' ||
-      (e.key === 'Backspace' && !otp[index] && index > 0)
-    ) {
-      const newOtp = [...otp];
-      newOtp[index] = '';
-      setOtp(newOtp);
-      if (index > 0) {
-        inputRefs.current[index - 1]?.focus();
+      if (onVerifyOtp) {
+        setIsVerifying(true);
+        try {
+          await onVerifyOtp(otpCode);
+        } catch (error) {
+          setServerError(
+            getApiErrorMessage(error, 'Invalid or expired verification code.'),
+          );
+        } finally {
+          setIsVerifying(false);
+        }
+        return;
       }
-    }
-  };
 
-  const handleVerifyOtp = async () => {
-    const otpCode = otp.join('');
-    setServerError(null);
-    if (onVerifyOtp) {
-      setIsVerifying(true);
+      if (!userData) return;
       try {
-        await onVerifyOtp(otpCode);
+        await verifyOtpMutation.mutateAsync({
+          ...userData,
+          otp: otpCode,
+        });
+        router.push('/login');
       } catch (error) {
         setServerError(
           getApiErrorMessage(error, 'Invalid or expired verification code.'),
         );
-      } finally {
-        setIsVerifying(false);
       }
-      return;
-    }
-
-    if (!userData) return;
-    try {
-      await verifyOtpMutation.mutateAsync({
-        ...userData,
-        otp: otpCode,
-      });
-      router.push('/login');
-    } catch (error) {
-      setServerError(
-        getApiErrorMessage(error, 'Invalid or expired verification code.'),
-      );
-    }
-  };
+    },
+  });
 
   const resendOtp = async () => {
     setServerError(null);
@@ -132,62 +123,195 @@ const OtpVerificationForm = ({
     }
   };
 
-  const verifyPending = verifyOtpMutation.isPending || isVerifying;
-  const resendPending = resendOtpMutation.isPending || isResending;
+  const isPending =
+    verifyOtpMutation.isPending ||
+    isVerifying ||
+    resendOtpMutation.isPending ||
+    isResending;
 
   return (
-    <div>
-      <h3 className="text-xl font-semibold text-center mb-4">
-        Enter verification code:
-      </h3>
-      {targetEmail && (
-        <p className="text-center mb-4 text-sm text-gray-500">
-          We sent a code to {targetEmail}
-        </p>
-      )}
-      <div className="flex justify-center gap-6">
-        {otp?.map((digit, index) => (
-          <input
-            key={index}
-            type="text"
-            ref={(el) => {
-              if (el) inputRefs.current[index] = el;
-            }}
-            maxLength={1}
-            className="w-12 h-12 text-center text-xl border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500"
-            value={digit}
-            onChange={(e) => handleOtpChange(index, e.target.value)}
-            onKeyDown={(e) => handleOtpKeyDown(index, e)}
-          />
-        ))}
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        form.handleSubmit();
+      }}
+      className="space-y-6"
+      noValidate
+    >
+      <div className="text-center space-y-1">
+        <h3 className="text-xl font-semibold">Enter verification code</h3>
+        {targetEmail && (
+          <p className="text-sm text-muted-foreground">
+            We sent a 6-digit code to{' '}
+            <span className="font-medium text-foreground">{targetEmail}</span>
+          </p>
+        )}
       </div>
-      <Button
-        type="button"
-        disabled={verifyPending || otp.some((d) => !d)}
-        onClick={handleVerifyOtp}
-        className="w-full mt-4 text-md cursor-pointer bg-blue-500 text-white hover:bg-blue-600 rounded-lg hover:text-white"
+
+      <FieldGroup>
+        <form.Field
+          name="otp"
+          validators={{
+            onChange: ({ value }) => {
+              if (value.some((digit) => !digit)) {
+                return 'Please enter the complete 6-digit verification code';
+              }
+              return undefined;
+            },
+          }}
+        >
+          {(field) => {
+            const isInvalid =
+              (field.state.meta.isTouched ||
+                form.state.submissionAttempts > 0) &&
+              field.state.meta.errors.length > 0;
+
+            const handleDigitChange = (index: number, digitValue: string) => {
+              // Only allow numbers
+              if (!/^[0-9]?$/.test(digitValue)) return;
+
+              const next = [...field.state.value];
+              next[index] = digitValue;
+              field.handleChange(next);
+
+              // Focus next box when digit entered
+              if (digitValue && index < 5) {
+                inputRefs.current[index + 1]?.focus();
+              }
+            };
+
+            const handleKeyDown = (
+              index: number,
+              e: React.KeyboardEvent<HTMLInputElement>,
+            ) => {
+              if (e.key === 'Backspace') {
+                if (!field.state.value[index] && index > 0) {
+                  const next = [...field.state.value];
+                  next[index - 1] = '';
+                  field.handleChange(next);
+                  inputRefs.current[index - 1]?.focus();
+                } else {
+                  const next = [...field.state.value];
+                  next[index] = '';
+                  field.handleChange(next);
+                }
+              } else if (e.key === 'ArrowLeft' && index > 0) {
+                inputRefs.current[index - 1]?.focus();
+              } else if (e.key === 'ArrowRight' && index < 5) {
+                inputRefs.current[index + 1]?.focus();
+              }
+            };
+
+            const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+              e.preventDefault();
+              const pastedData = e.clipboardData
+                .getData('text/plain')
+                .trim()
+                .replace(/\D/g, '')
+                .slice(0, 6);
+
+              if (!pastedData) return;
+
+              const next = [...field.state.value];
+              for (let i = 0; i < 6; i++) {
+                next[i] = pastedData[i] || '';
+              }
+              field.handleChange(next);
+
+              const lastIndex = Math.min(pastedData.length, 5);
+              inputRefs.current[lastIndex]?.focus();
+            };
+
+            return (
+              <Field data-invalid={isInvalid} className="items-center">
+                <FieldLabel className="sr-only">Verification Code</FieldLabel>
+                <div
+                  className="flex justify-center gap-2 sm:gap-4"
+                  onPaste={handlePaste}
+                >
+                  {field.state.value.map((digit, index) => (
+                    <Input
+                      key={index}
+                      ref={(el) => {
+                        inputRefs.current[index] = el;
+                      }}
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      maxLength={1}
+                      autoComplete={index === 0 ? 'one-time-code' : 'off'}
+                      aria-label={`Digit ${index + 1} of 6`}
+                      aria-invalid={isInvalid}
+                      className="size-12 text-center text-xl font-semibold rounded-lg p-0"
+                      value={digit}
+                      onBlur={field.handleBlur}
+                      onChange={(e) => handleDigitChange(index, e.target.value)}
+                      onKeyDown={(e) => handleKeyDown(index, e)}
+                    />
+                  ))}
+                </div>
+                {isInvalid && (
+                  <FieldError
+                    errors={field.state.meta.errors}
+                    className="text-center"
+                  />
+                )}
+              </Field>
+            );
+          }}
+        </form.Field>
+      </FieldGroup>
+
+      {/* Form Submit Subscription */}
+      <form.Subscribe
+        selector={(state) => [state.values.otp, state.isSubmitting] as const}
       >
-        {verifyPending ? 'Verifying...' : 'Verify code'}
-      </Button>
-      <p className="text-center mt-4 text-sm text-gray-500">
-        Didnt receive a code?{' '}
+        {([otpValues, isSubmitting]) => {
+          const isComplete = otpValues.every((digit: string) => digit !== '');
+          const submitting = Boolean(isSubmitting || isPending);
+
+          return (
+            <Button
+              type="submit"
+              disabled={!isComplete || submitting}
+              className="w-full text-base font-medium py-2 rounded-lg cursor-pointer"
+            >
+              {submitting ? 'Verifying...' : 'Verify code'}
+            </Button>
+          );
+        }}
+      </form.Subscribe>
+
+      <div className="text-center text-sm text-muted-foreground">
+        Didn&apos;t receive a code?{' '}
         {canResend ? (
           <Button
             type="button"
-            disabled={resendPending}
-            className="text-blue-500 bg-transparent cursor-pointer hover:underline hover:bg-transparent"
+            variant="link"
+            size="sm"
+            disabled={isPending}
+            className="p-0 h-auto font-medium text-primary hover:underline cursor-pointer"
             onClick={resendOtp}
           >
-            {resendPending ? 'Sending...' : 'Resend verification code'}
+            {isResending ? 'Sending...' : 'Resend verification code'}
           </Button>
         ) : (
-          `Resend verification code in ${timer}s`
+          <span className="text-muted-foreground/80 font-medium">
+            Resend in {timer}s
+          </span>
         )}
-      </p>
+      </div>
+
       {serverError && (
-        <p className="text-red-500 text-sm text-center mt-2">{serverError}</p>
+        <div
+          role="alert"
+          className="rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive text-center"
+        >
+          {serverError}
+        </div>
       )}
-    </div>
+    </form>
   );
 };
 
