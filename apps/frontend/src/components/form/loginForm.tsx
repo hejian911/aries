@@ -5,14 +5,14 @@ import { useForm } from '@tanstack/react-form';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Eye, EyeOff } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Button } from '@/components/customUI/customButton';
+import { Input } from '@/components/customUI/customInput';
 import {
   Field,
   FieldError,
   FieldGroup,
   FieldLabel,
-} from '@/components/customField';
+} from '@/components/customUI/customField';
 import { useLoginMutation } from '@/services/tanstackService';
 import { getApiErrorMessage } from '@/shared/utils/apiError';
 
@@ -90,7 +90,7 @@ const LoginForm = ({ onSuccess }: LoginFormProps) => {
                   id={field.name}
                   name={field.name}
                   type="email"
-                  placeholder="name@example.com"
+                  placeholder="Email"
                   value={field.state.value}
                   onBlur={field.handleBlur}
                   onChange={(e) => field.handleChange(e.target.value)}
@@ -129,7 +129,7 @@ const LoginForm = ({ onSuccess }: LoginFormProps) => {
                     id={field.name}
                     name={field.name}
                     type={passwordVisible ? 'text' : 'password'}
-                    placeholder="••••••••"
+                    placeholder="Password"
                     value={field.state.value}
                     onBlur={field.handleBlur}
                     onChange={(e) => field.handleChange(e.target.value)}
@@ -165,13 +165,13 @@ const LoginForm = ({ onSuccess }: LoginFormProps) => {
       <div className="flex items-center justify-between text-sm">
         <label
           htmlFor="rememberMe"
-          className="flex items-center gap-2 text-muted-foreground hover:text-foreground cursor-pointer select-none"
+          className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground cursor-pointer select-none"
         >
           <input
             type="checkbox"
             id="rememberMe"
             name="rememberMe"
-            className="size-4 rounded border-border accent-primary focus-visible:ring-2 focus-visible:ring-ring"
+            className="size-4 rounded-md border-border accent-primary focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
             checked={rememberMe}
             onChange={(e) => setRememberMe(e.target.checked)}
           />
@@ -179,7 +179,7 @@ const LoginForm = ({ onSuccess }: LoginFormProps) => {
         </label>
         <Link
           href="/forgotPassword"
-          className="text-sm font-medium text-primary hover:underline underline-offset-4"
+          className="text-sm font-medium text-primary hover:underline underline-offset-4 transition-colors"
         >
           Forgot password?
         </Link>
@@ -195,7 +195,7 @@ const LoginForm = ({ onSuccess }: LoginFormProps) => {
             <Button
               type="submit"
               disabled={!canSubmit || isPending}
-              className="w-full text-base font-medium py-2 rounded-lg cursor-pointer"
+              className="w-full h-11 text-sm font-semibold rounded-xl bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 hover:shadow transition-all cursor-pointer"
             >
               {isPending ? 'Logging in...' : 'Login'}
             </Button>
@@ -206,7 +206,7 @@ const LoginForm = ({ onSuccess }: LoginFormProps) => {
       {serverError && (
         <div
           role="alert"
-          className="rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive text-center"
+          className="rounded-xl border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive text-center font-medium"
         >
           {serverError}
         </div>
