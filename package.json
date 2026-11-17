@@ -104,5 +104,5 @@
     "webpack-cli": "7.2.3",
     "webpack-dev-server": "5.2.7"
   },
-  "packageManager": "pnpm@12.16.1"
+  "packageManager": "pnpm@12.21.0"
 }
