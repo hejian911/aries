@@ -1,102 +1,97 @@
 # Aries
 
-<a alt="Nx logo" href="https://nx.dev" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/nrwl/nx/master/images/nx-logo.png" width="45"></a>
+Aries is a marketplace-focused web platform organized as an Nx monorepo. The workspace includes a customer-facing Next.js app, a seller portal, a NestJS HTTP gateway and authentication microservice, and shared database, Redis, and error-handling packages.
 
-✨ Your new, shiny [Nx workspace](https://nx.dev) is ready ✨.
+## Workspace
 
-[Learn more about this workspace setup and its capabilities](https://nx.dev/nx-api/node?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) or run `npx nx graph` to visually explore what was created. Now, let's get you up to speed!
+| Project | Purpose | Local address / notes |
+| --- | --- | --- |
+| `@aries/frontend` | Customer-facing Next.js application | `http://localhost:3000` |
+| `@aries/seller-ui` | Seller portal built with Next.js | `http://localhost:4200` |
+| `@aries/gateway-service` | NestJS HTTP API gateway; routes requests to the auth service | `http://localhost:8080/api`; Swagger UI at `/api/api-docs` |
+| `@aries/auth-service` | NestJS authentication microservice over TCP | `127.0.0.1:6001` |
+| `@aries/database` | Shared Prisma client and MongoDB schema for users, sellers, and shops | `packages/database/prisma` |
+| `@aries/redis` | Shared Redis client used by authentication flows | `packages/database/redis` |
+| `@aries/error-handler` | Shared service error handling | `packages/error-handler` |
 
-## Run tasks
+The `*-e2e` projects contain end-to-end test setup for the applications and services.
 
-To run the dev server for your app, use:
+## Technology
 
-```sh
-npx nx serve auth-service
-```
+- Nx 24 for workspace orchestration, task caching, and project graph
+- pnpm workspaces (`pnpm@12.16.1`)
+- Node.js 24 in CI
+- Next.js 16 and React 19 for the web applications
+- NestJS 12 for the gateway and authentication service
+- Prisma 6 with MongoDB, and Redis via ioredis
+- TypeScript 6, Jest 30, Playwright, ESLint, and Tailwind CSS 4
 
-To create a production bundle:
+## Prerequisites
 
-```sh
-npx nx build auth-service
-```
-
-To see all available targets to run for a project, run:
-
-```sh
-npx nx show project auth-service
-```
-
-These targets are either [inferred automatically](https://nx.dev/concepts/inferred-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) or defined in the `project.json` or `package.json` files.
-
-[More about running tasks in the docs &raquo;](https://nx.dev/features/run-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## Add new projects
-
-While you could add new projects to your workspace manually, you might want to leverage [Nx plugins](https://nx.dev/concepts/nx-plugins?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) and their [code generation](https://nx.dev/features/generate-code?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) feature.
-
-Use the plugin's generator to create new projects.
-
-To generate a new application, use:
+Install Node.js 24, enable Corepack, and have MongoDB and Redis available. The local Redis default is `127.0.0.1:6379`. The HTTP gateway connects to the auth service at `127.0.0.1:6001`.
 
 ```sh
-npx nx g @nx/node:app demo
+corepack enable
+pnpm install --frozen-lockfile
 ```
 
-To generate a new library, use:
+Configure the following environment values before starting the services. A root `.env` file is ignored by Git; do not commit credentials or secrets.
+
+| Variable | Used for |
+| --- | --- |
+| `DATABASE_URL` | MongoDB connection string for Prisma |
+| `REDIS_DATABASE_URI` or `REDIS_URL` | Redis connection URL; alternatively configure `REDIS_HOST`, `REDIS_PORT`, `REDIS_USERNAME`, `REDIS_PASSWORD`, and `REDIS_DATABASE` |
+| `ACCESS_TOKEN_SECRET`, `REFRESH_TOKEN_SECRET` | JWT signing secrets; set strong values rather than relying on the development defaults |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SERVICE`, `SMTP_USER`, `SMTP_PASS` | Email delivery for authentication messages |
+| `NEXT_PUBLIC_SERVER_URI` | API base URL used by both web apps; defaults to `http://localhost:8080` |
+
+Generate the Prisma client and synchronize the schema with MongoDB:
 
 ```sh
-npx nx g @nx/node:lib mylib
+pnpm db:generate
+pnpm db:push
 ```
 
-You can use `npx nx list` to get a list of installed plugins. Then, run `npx nx list <plugin-name>` to learn about more specific capabilities of a particular plugin. Alternatively, [install Nx Console](https://nx.dev/getting-started/editor-setup?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) to browse plugins and generators in your IDE.
+## Run locally
 
-[Learn more about Nx plugins &raquo;](https://nx.dev/concepts/nx-plugins?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) | [Browse the plugin registry &raquo;](https://nx.dev/plugin-registry?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## Set up CI!
-
-### Step 1
-
-To connect to Nx Cloud, run the following command:
+Start the frontends, gateway, and auth microservice together:
 
 ```sh
-npx nx connect
+pnpm dev
 ```
 
-Connecting to Nx Cloud ensures a [fast and scalable CI](https://nx.dev/ci/intro/why-nx-cloud?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) pipeline. It includes features such as:
+The workspace script starts the frontend on port `3000`, seller UI on `4200`, gateway on `8080`, and auth service on TCP port `6001`. MongoDB and Redis must already be running; email-dependent flows also need working SMTP settings.
 
-- [Remote caching](https://nx.dev/ci/features/remote-cache?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Task distribution across multiple machines](https://nx.dev/ci/features/distribute-task-execution?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Automated e2e test splitting](https://nx.dev/ci/features/split-e2e-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Task flakiness detection and rerunning](https://nx.dev/ci/features/flaky-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-### Step 2
-
-Use the following command to configure a CI workflow for your workspace:
+To start projects individually:
 
 ```sh
-npx nx g ci-workflow
+pnpm exec nx dev @aries/frontend
+pnpm exec nx dev @aries/seller-ui
+pnpm exec nx serve @aries/gateway-service
+pnpm exec nx serve @aries/auth-service
 ```
 
-[Learn more about Nx on CI](https://nx.dev/ci/intro/ci-with-nx#ready-get-started-with-your-provider?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+## Nx tasks
 
-## Install Nx Console
+Run the same target set used by CI:
 
-Nx Console is an editor extension that enriches your developer experience. It lets you run tasks, generate code, and improves code autocompletion in your IDE. It is available for VSCode and IntelliJ.
+```sh
+pnpm exec nx run-many -t lint test build typecheck
+```
 
-[Install Nx Console &raquo;](https://nx.dev/getting-started/editor-setup?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+Run a task for one project, inspect its targets, or open the workspace graph:
 
-## Useful links
+```sh
+pnpm exec nx build @aries/frontend
+pnpm exec nx show project @aries/gateway-service
+pnpm exec nx graph
+```
 
-Learn more:
+Useful database and port cleanup scripts:
 
-- [Learn more about this workspace setup](https://nx.dev/nx-api/node?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Learn about Nx on CI](https://nx.dev/ci/intro/ci-with-nx?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Releasing Packages with Nx release](https://nx.dev/features/manage-releases?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [What are Nx plugins?](https://nx.dev/concepts/nx-plugins?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+```sh
+pnpm db:studio
+pnpm kill-ports
+```
 
-And join the Nx community:
-
-- [Discord](https://go.nx.dev/community)
-- [Follow us on X](https://twitter.com/nxdevtools) or [LinkedIn](https://www.linkedin.com/company/nrwl)
-- [Our Youtube channel](https://www.youtube.com/@nxdevtools)
-- [Our blog](https://nx.dev/blog?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+Nx discovers projects and targets from the workspace configuration and project package files. Use `pnpm exec nx show projects` to list projects. CI runs on pushes to `master` and pull requests; it installs dependencies with the frozen lockfile and runs lint, test, build, and typecheck targets.
