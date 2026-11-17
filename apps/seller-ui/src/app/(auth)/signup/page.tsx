@@ -12,7 +12,15 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from '@aries/ui';
+} from '@/components/customUI/customBreadcrumb';
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+  CardFooter,
+} from '@/components/customUI/customCard';
 
 const steps = [
   { id: 1, title: 'Create Account' },
@@ -94,58 +102,62 @@ const Signup = () => {
         </div>
       </div>
 
-      {/* Auth & Setup Card */}
-      <div className="w-full max-w-md bg-card rounded-2xl border border-border/80 shadow-xl shadow-slate-900/5 p-6 sm:p-8 backdrop-blur-xs">
-        <div className="text-center space-y-1.5 mb-6">
-          <h1 className="text-2xl font-bold tracking-tight text-foreground font-poppins">
+      {/* Page-Level Auth & Setup Card */}
+      <Card>
+        <CardHeader>
+          <CardTitle>
             {showOtp ? 'Two-Step Verification' : 'Become a Seller'}
-          </h1>
-          <p className="text-sm text-muted-foreground">
+          </CardTitle>
+          <CardDescription>
             {showOtp
               ? 'Enter the 6-digit code sent to your email to verify your seller account'
               : 'Enter your credentials to start selling on Dreircle'}
-          </p>
-        </div>
+          </CardDescription>
+        </CardHeader>
 
-        {activeStep === 1 && (
-          <>
-            {!showOtp ? (
-              <>
+        <CardContent className="space-y-4">
+          {activeStep === 1 && (
+            <>
+              {!showOtp ? (
                 <SignupForm
                   onSuccess={(data) => {
                     setUserData(data);
                     setShowOtp(true);
                   }}
                 />
+              ) : (
+                <div className="space-y-4">
+                  <OtpVerificationForm userData={userData} />
 
-                <p className="mt-6 text-center text-sm text-muted-foreground">
-                  Already have a seller account?{' '}
-                  <Link
-                    href="/login"
-                    className="font-semibold text-primary hover:underline hover:text-primary/90 transition-colors"
-                  >
-                    Sign in
-                  </Link>
-                </p>
-              </>
-            ) : (
-              <div className="space-y-4">
-                <OtpVerificationForm userData={userData} />
-
-                <div className="text-center pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowOtp(false)}
-                    className="text-xs text-muted-foreground hover:text-foreground font-medium underline underline-offset-4 cursor-pointer"
-                  >
-                    ← Back to signup
-                  </button>
+                  <div className="text-center pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowOtp(false)}
+                      className="text-xs text-muted-foreground hover:text-foreground font-medium underline underline-offset-4 cursor-pointer"
+                    >
+                      ← Back to signup
+                    </button>
+                  </div>
                 </div>
-              </div>
-            )}
-          </>
+              )}
+            </>
+          )}
+        </CardContent>
+
+        {activeStep === 1 && !showOtp && (
+          <CardFooter>
+            <p className="text-center text-sm text-muted-foreground">
+              Already have a seller account?{' '}
+              <Link
+                href="/login"
+                className="font-semibold text-primary hover:underline hover:text-primary/90 transition-colors"
+              >
+                Sign in
+              </Link>
+            </p>
+          </CardFooter>
         )}
-      </div>
+      </Card>
     </div>
   );
 };

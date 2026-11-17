@@ -16,6 +16,22 @@ import {
 import EmailForm from '@/components/form/emailForm';
 import OtpVerificationForm from '@/components/form/otpVerification';
 import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from '@/components/customUI/customBreadcrumb';
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+  CardFooter,
+} from '@/components/customUI/customCard';
+import {
   useForgotPasswordMutation,
   useResetPasswordMutation,
 } from '@/services/tanstackService';
@@ -72,48 +88,44 @@ const ForgotPassword = () => {
   return (
     <div className="w-full min-h-[calc(100vh-160px)] py-12 px-4 sm:px-6 flex flex-col items-center justify-center bg-radial-[at_top] from-primary/5 via-background to-muted/30">
       {/* Breadcrumb */}
-      <nav
-        className="flex items-center justify-center gap-2 text-xs font-medium text-muted-foreground mb-6"
-        aria-label="Breadcrumb"
-      >
-        <Link href="/" className="hover:text-foreground transition-colors">
-          Home
-        </Link>
-        <span className="text-muted-foreground/40">/</span>
-        <span className="text-foreground font-semibold">Forgot Password</span>
-      </nav>
+      <Breadcrumb className="mb-6">
+        <BreadcrumbList>
+          <BreadcrumbItem>
+            <BreadcrumbLink render={<Link href="/" />}>Home</BreadcrumbLink>
+          </BreadcrumbItem>
+          <BreadcrumbSeparator />
+          <BreadcrumbItem>
+            <BreadcrumbPage>Forgot Password</BreadcrumbPage>
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
 
-      {/* Auth Card */}
-      <div className="w-full max-w-md bg-card rounded-2xl border border-border/80 shadow-xl shadow-slate-900/5 p-6 sm:p-8 backdrop-blur-xs">
-        {step === 'email' && (
-          <>
-            <div className="text-center space-y-1.5 mb-6">
-              <h3 className="text-2xl font-bold tracking-tight text-foreground font-poppins">
-                Forgot Password
-              </h3>
-              <p className="text-sm text-muted-foreground">
-                Enter your email address and we&apos;ll send you a verification code to reset your password.
-              </p>
-            </div>
+      {/* Page-Level Auth Card */}
+      <Card>
+        <CardHeader>
+          <CardTitle>
+            {step === 'email' && 'Forgot Password'}
+            {step === 'otp' && 'Two-Step Verification'}
+            {step === 'reset' && 'Reset Password'}
+          </CardTitle>
+          <CardDescription>
+            {step === 'email' &&
+              "Enter your email address and we'll send you a verification code to reset your password."}
+            {step === 'otp' &&
+              `Enter the 6-digit verification code sent to ${userEmail}`}
+            {step === 'reset' && 'Please enter your new password below.'}
+          </CardDescription>
+        </CardHeader>
 
+        <CardContent className="space-y-4">
+          {step === 'email' && (
             <EmailForm
               onSuccess={(email) => {
                 setUserEmail(email);
                 setStep('otp');
               }}
             />
-
-            <p className="mt-6 text-center text-sm text-muted-foreground">
-              Remember your password?{' '}
-              <Link
-                href="/login"
-                className="font-semibold text-primary hover:underline hover:text-primary/90 transition-colors"
-              >
-                Sign in
-              </Link>
-            </p>
-          </>
-        )}
+          )}
 
         {step === 'otp' && (
           <div className="space-y-4">
@@ -136,17 +148,7 @@ const ForgotPassword = () => {
         )}
 
         {step === 'reset' && (
-          <>
-            <div className="text-center space-y-1.5 mb-6">
-              <h3 className="text-2xl font-bold tracking-tight text-foreground font-poppins">
-                Reset Password
-              </h3>
-              <p className="text-sm text-muted-foreground">
-                Please enter your new password below.
-              </p>
-            </div>
-
-            <form
+          <form
               onSubmit={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
@@ -267,9 +269,23 @@ const ForgotPassword = () => {
                 </div>
               )}
             </form>
-          </>
+          )}
+        </CardContent>
+
+        {step === 'email' && (
+          <CardFooter>
+            <p className="text-center text-sm text-muted-foreground">
+              Remember your password?{' '}
+              <Link
+                href="/login"
+                className="font-semibold text-primary hover:underline hover:text-primary/90 transition-colors"
+              >
+                Sign in
+              </Link>
+            </p>
+          </CardFooter>
         )}
-      </div>
+      </Card>
     </div>
   );
 };
