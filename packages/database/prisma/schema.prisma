@@ -57,7 +57,9 @@ model Seller{
   isVerified    Boolean @default(false)
   shop          Shop[]
   createdAt     DateTime @default(now())
-  update        DateTime @updatedAt
+
+  updatedAt     DateTime @updatedAt
+
 
  @@map("sellers")
 }
