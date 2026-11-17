@@ -1,11 +1,11 @@
 'use client';
+
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import GoogleButton from '@/shared/components/google-button';
 import LoginForm, { LoginFormData } from '@/components/form/loginForm';
 import OtpVerificationForm from '@/components/form/otpVerificationForm';
-
 import {
   useLoginMutation,
   useVerifyLoginOtpMutation,
@@ -33,49 +33,87 @@ const Login = () => {
   };
 
   return (
-    <div className="w-full py-10 min-h-screen bg-[#f1f1f1] items-center justify-center">
-      <h1 className="text-4xl font-poppins font-semibold text-black text-center">
-        Login
-      </h1>
-      <p className="text-center text-lg font-medium py-3 text-[#00000099]">
-        Home . Login
-      </p>
+    <div className="w-full min-h-screen py-12 px-4 sm:px-6 flex flex-col items-center justify-center bg-radial-[at_top] from-primary/5 via-background to-muted/30">
+      {/* Breadcrumb */}
+      <nav
+        className="flex items-center justify-center gap-2 text-xs font-medium text-muted-foreground mb-6"
+        aria-label="Breadcrumb"
+      >
+        <Link href="/" className="hover:text-foreground transition-colors">
+          Home
+        </Link>
+        <span className="text-muted-foreground/40">/</span>
+        <span className="text-foreground font-semibold">Seller Login</span>
+      </nav>
 
-      <div className="w-full flex justify-center">
-        <div className="md:w-120 p-8 bg-white shadow rounded-lg">
-          <h3 className="text-3xl font-semibold text-center mb-2">
-            Login Here
-          </h3>
-          <p className="text-center text-lg font-medium py-3 text-gray-500 mb-4">
-            Welcome back, please enter your credentials to access your account.
-            Don&apos;t have an account?{' '}
-            <Link href="/signup" className="text-blue-500">
-              Signup here
-            </Link>
+      {/* Auth Card */}
+      <div className="w-full max-w-md bg-card rounded-2xl border border-border/80 shadow-xl shadow-slate-900/5 p-6 sm:p-8 backdrop-blur-xs">
+        <div className="text-center space-y-1.5 mb-6">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground font-poppins">
+            {showOtp ? 'Two-Step Verification' : 'Seller Login'}
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            {showOtp
+              ? 'Enter the 6-digit code sent to your email to continue'
+              : 'Welcome back, enter your credentials to manage your store'}
           </p>
+        </div>
 
-          <GoogleButton />
-          <div className="flex items-center my-5 text-gray-400 text-sm">
-            <div className="flex-1 border-t border-gray-300" />
-            <span className="mx-2">Or Sign in with Email</span>
-            <div className="flex-1 border-t border-gray-300" />
-          </div>
+        {!showOtp && (
+          <>
+            <GoogleButton text="Sign in with Google" />
 
-          {!showOtp ? (
+            <div className="relative my-6">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-border" />
+              </div>
+              <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-card px-3 text-muted-foreground font-medium tracking-wider">
+                  Or sign in with email
+                </span>
+              </div>
+            </div>
+          </>
+        )}
+
+        {!showOtp ? (
+          <>
             <LoginForm
               onSuccess={(data) => {
                 setLoginData(data);
                 setShowOtp(true);
               }}
             />
-          ) : (
+
+            <p className="mt-6 text-center text-sm text-muted-foreground">
+              Don&apos;t have a seller account?{' '}
+              <Link
+                href="/signup"
+                className="font-semibold text-primary hover:underline hover:text-primary/90 transition-colors"
+              >
+                Sign up
+              </Link>
+            </p>
+          </>
+        ) : (
+          <div className="space-y-4">
             <OtpVerificationForm
               email={loginData?.email}
               onVerifyOtp={handleVerifyOtp}
               onResendOtp={handleResendOtp}
             />
-          )}
-        </div>
+
+            <div className="text-center pt-2">
+              <button
+                type="button"
+                onClick={() => setShowOtp(false)}
+                className="text-xs text-muted-foreground hover:text-foreground font-medium underline underline-offset-4 cursor-pointer"
+              >
+                ← Back to login
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
