@@ -3,14 +3,14 @@
 import React, { useState } from 'react';
 import { useForm } from '@tanstack/react-form';
 import { Eye, EyeOff } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Button } from '@/components/customUI/customButton';
+import { Input } from '@/components/customUI/customInput';
 import {
   Field,
   FieldError,
   FieldGroup,
   FieldLabel,
-} from '@/components/customField';
+} from '@/components/customUI/customField';
 import { useSignupMutation } from '@/services/tanstackService';
 import { getApiErrorMessage } from '@/shared/utils/apiError';
 
@@ -61,8 +61,6 @@ const SignupForm = ({ onSuccess }: SignupFormProps) => {
       className="space-y-6"
       noValidate
     >
-      <h3 className="text-xl font-semibold text-center">Create Account</h3>
-
       <FieldGroup>
         {/* Name Field */}
         <form.Field
@@ -205,9 +203,9 @@ const SignupForm = ({ onSuccess }: SignupFormProps) => {
             <Button
               type="submit"
               disabled={!canSubmit || isPending}
-              className="w-full text-base font-medium py-2 rounded-lg cursor-pointer"
+              className="w-full h-11 text-sm font-semibold rounded-xl bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 hover:shadow transition-all cursor-pointer"
             >
-              {isPending ? 'Signing Up...' : 'Sign Up'}
+              {isPending ? 'Signing up...' : 'Create account'}
             </Button>
           );
         }}
@@ -216,7 +214,7 @@ const SignupForm = ({ onSuccess }: SignupFormProps) => {
       {serverError && (
         <div
           role="alert"
-          className="rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive text-center"
+          className="rounded-xl border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive text-center font-medium"
         >
           {serverError}
         </div>

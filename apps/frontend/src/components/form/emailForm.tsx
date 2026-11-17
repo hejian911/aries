@@ -2,14 +2,14 @@
 
 import React, { useState } from 'react';
 import { useForm } from '@tanstack/react-form';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Button } from '@/components/customUI/customButton';
+import { Input } from '@/components/customUI/customInput';
 import {
   Field,
   FieldError,
   FieldGroup,
   FieldLabel,
-} from '@/components/customField';
+} from '@/components/customUI/customField';
 import {
   useForgotPasswordMutation,
   type ForgotPasswordFormData,
@@ -60,7 +60,7 @@ const EmailForm = ({ onSuccess }: EmailFormProps) => {
               if (
                 !/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(value)
               ) {
-                return 'Please enter a valid email address';
+                return 'Email is invalid';
               }
               return undefined;
             },
@@ -79,7 +79,7 @@ const EmailForm = ({ onSuccess }: EmailFormProps) => {
                   id={field.name}
                   name={field.name}
                   type="email"
-                  placeholder="name@example.com"
+                  placeholder="Email"
                   value={field.state.value}
                   onBlur={field.handleBlur}
                   onChange={(e) => field.handleChange(e.target.value)}
@@ -103,9 +103,9 @@ const EmailForm = ({ onSuccess }: EmailFormProps) => {
             <Button
               type="submit"
               disabled={!canSubmit || isPending}
-              className="w-full text-base font-medium py-2 rounded-lg cursor-pointer"
+              className="w-full h-11 text-sm font-semibold rounded-xl bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 hover:shadow transition-all cursor-pointer"
             >
-              {isPending ? 'Sending OTP...' : 'Submit'}
+              {isPending ? 'Sending code...' : 'Submit'}
             </Button>
           );
         }}
@@ -114,7 +114,7 @@ const EmailForm = ({ onSuccess }: EmailFormProps) => {
       {serverError && (
         <div
           role="alert"
-          className="rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive text-center"
+          className="rounded-xl border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive text-center font-medium"
         >
           {serverError}
         </div>

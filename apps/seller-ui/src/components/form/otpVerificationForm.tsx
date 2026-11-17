@@ -3,14 +3,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from '@tanstack/react-form';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Button } from '@/components/customUI/customButton';
+import { Input } from '@/components/customUI/customInput';
 import {
   Field,
   FieldError,
   FieldGroup,
   FieldLabel,
-} from '@/components/customField';
+} from '@/components/customUI/customField';
 import type { SignupFormData } from '@/components/form/signupForm';
 import {
   useSignupMutation,
@@ -139,12 +139,13 @@ const OtpVerificationForm = ({
       className="space-y-6"
       noValidate
     >
-      <div className="text-center space-y-1">
-        <h3 className="text-xl font-semibold">Enter verification code</h3>
+      <div className="text-center space-y-1 mb-2">
+        <h3 className="text-lg font-semibold text-foreground">
+          Enter verification code:
+        </h3>
         {targetEmail && (
           <p className="text-sm text-muted-foreground">
-            We sent a 6-digit code to{' '}
-            <span className="font-medium text-foreground">{targetEmail}</span>
+            {`We sent a code to ${targetEmail}`}
           </p>
         )}
       </div>
@@ -243,7 +244,7 @@ const OtpVerificationForm = ({
                       autoComplete={index === 0 ? 'one-time-code' : 'off'}
                       aria-label={`Digit ${index + 1} of 6`}
                       aria-invalid={isInvalid}
-                      className="size-12 text-center text-xl font-semibold rounded-lg p-0"
+                      className="size-11 sm:size-12 text-center text-xl font-semibold rounded-xl border border-input bg-background/80 shadow-2xs focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/20 transition-all p-0"
                       value={digit}
                       onBlur={field.handleBlur}
                       onChange={(e) => handleDigitChange(index, e.target.value)}
@@ -275,9 +276,9 @@ const OtpVerificationForm = ({
             <Button
               type="submit"
               disabled={!isComplete || submitting}
-              className="w-full text-base font-medium py-2 rounded-lg cursor-pointer"
+              className="w-full h-11 text-sm font-semibold rounded-xl bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 hover:shadow transition-all cursor-pointer"
             >
-              {submitting ? 'Verifying...' : 'Verify code'}
+              {submitting ? 'Verifying code...' : 'Verify code'}
             </Button>
           );
         }}
@@ -291,10 +292,10 @@ const OtpVerificationForm = ({
             variant="link"
             size="sm"
             disabled={isPending}
-            className="p-0 h-auto font-medium text-primary hover:underline cursor-pointer"
+            className="p-0 h-auto font-semibold text-primary hover:underline hover:text-primary/90 cursor-pointer"
             onClick={resendOtp}
           >
-            {isResending ? 'Sending...' : 'Resend verification code'}
+            {isResending ? 'Sending...' : 'Resend code'}
           </Button>
         ) : (
           <span className="text-muted-foreground/80 font-medium">
@@ -306,7 +307,7 @@ const OtpVerificationForm = ({
       {serverError && (
         <div
           role="alert"
-          className="rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive text-center"
+          className="rounded-xl border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive text-center font-medium"
         >
           {serverError}
         </div>
