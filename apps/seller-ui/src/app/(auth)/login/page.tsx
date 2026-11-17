@@ -13,7 +13,7 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from '@/components/ui/breadcrumb';
+} from '@aries/ui';
 import {
   useLoginMutation,
   useVerifyLoginOtpMutation,

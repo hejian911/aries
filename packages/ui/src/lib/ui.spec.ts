@@ -1,7 +1,7 @@
-import { ui } from './ui.js';
+import { cn } from './utils.js';
 
-describe('ui', () => {
-  it('should work', () => {
-    expect(ui()).toEqual('ui');
+describe('cn', () => {
+  it('should merge class names', () => {
+    expect(cn('a', 'b')).toEqual('a b');
   });
 });
