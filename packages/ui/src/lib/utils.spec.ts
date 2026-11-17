@@ -6,6 +6,7 @@ describe('cn utility', () => {
   });
 
   it('should handle conditional and conflicting Tailwind classes', () => {
-    expect(cn('p-4', false && 'text-red-500', 'p-2')).toBe('p-2');
+    const isActive = false as boolean;
+    expect(cn('p-4', isActive && 'text-red-500', 'p-2')).toBe('p-2');
   });
 });

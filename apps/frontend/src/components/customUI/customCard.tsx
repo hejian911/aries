@@ -42,6 +42,8 @@ function CustomCardTitle({
 }: React.ComponentProps<typeof BaseCardTitle>) {
   return (
     <BaseCardTitle
+      role="heading"
+      aria-level={3}
       className={cn(
         'text-2xl font-bold tracking-tight text-foreground font-poppins',
         className,
