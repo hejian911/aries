@@ -1,7 +1,5 @@
 'use client';
 import React, { useState } from 'react';
-import Link from 'next/link';
-import GoogleButton from '@/shared/components/google-button';
 import SignupForm, { SignupFormData } from '@/components/form/signupForm';
 import OtpVerificationForm from '@/components/form/otpVerificationForm';
 
@@ -42,7 +40,25 @@ const Signup = () => {
           </div>
         ))}
       </div>
-      <div className="w-full py-10 min-h-[85vh] bg-[#f1f1f1] items-center justify-center">
+      {/*Strps Content*/}
+      <div className="md:w-120 p-8 bg-gray-100 shadow rounded-lg">
+        {activeStep === 1 && (
+          <>
+            {!showOtp ? (
+              <SignupForm
+                onSuccess={(data) => {
+                  setUserData(data);
+                  setShowOtp(true);
+                }}
+              />
+            ) : (
+              <OtpVerificationForm userData={userData} />
+            )}
+          </>
+        )}
+      </div>
+
+      {/*   <div className="w-full py-10 min-h-[85vh] bg-[#f1f1f1] items-center justify-center">
         <h1 className="text-4xl font-poppins font-semibold text-black text-center">
           Signup
         </h1>
@@ -82,7 +98,7 @@ const Signup = () => {
             )}
           </div>
         </div>
-      </div>
+      </div> */}
     </div>
   );
 };
