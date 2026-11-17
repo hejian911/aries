@@ -7,6 +7,14 @@ import GoogleButton from '@/shared/components/google-button';
 import LoginForm, { LoginFormData } from '@/components/form/loginForm';
 import OtpVerificationForm from '@/components/form/otpVerificationForm';
 import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from '@/components/ui/breadcrumb';
+import {
   useLoginMutation,
   useVerifyLoginOtpMutation,
 } from '@/services/tanstackService';
@@ -35,16 +43,17 @@ const Login = () => {
   return (
     <div className="w-full min-h-screen py-12 px-4 sm:px-6 flex flex-col items-center justify-center bg-radial-[at_top] from-primary/5 via-background to-muted/30">
       {/* Breadcrumb */}
-      <nav
-        className="flex items-center justify-center gap-2 text-xs font-medium text-muted-foreground mb-6"
-        aria-label="Breadcrumb"
-      >
-        <Link href="/" className="hover:text-foreground transition-colors">
-          Home
-        </Link>
-        <span className="text-muted-foreground/40">/</span>
-        <span className="text-foreground font-semibold">Seller Login</span>
-      </nav>
+      <Breadcrumb className="mb-6">
+        <BreadcrumbList>
+          <BreadcrumbItem>
+            <BreadcrumbLink render={<Link href="/" />}>Home</BreadcrumbLink>
+          </BreadcrumbItem>
+          <BreadcrumbSeparator />
+          <BreadcrumbItem>
+            <BreadcrumbPage>Seller Login</BreadcrumbPage>
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
 
       {/* Auth Card */}
       <div className="w-full max-w-md bg-card rounded-2xl border border-border/80 shadow-xl shadow-slate-900/5 p-6 sm:p-8 backdrop-blur-xs">

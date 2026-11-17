@@ -5,6 +5,14 @@ import Link from 'next/link';
 import SignupForm, { SignupFormData } from '@/components/form/signupForm';
 import OtpVerificationForm from '@/components/form/otpVerificationForm';
 import { Check } from 'lucide-react';
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from '@/components/ui/breadcrumb';
 
 const steps = [
   { id: 1, title: 'Create Account' },
@@ -20,16 +28,17 @@ const Signup = () => {
   return (
     <div className="w-full min-h-screen py-12 px-4 sm:px-6 flex flex-col items-center justify-center bg-radial-[at_top] from-primary/5 via-background to-muted/30">
       {/* Breadcrumb */}
-      <nav
-        className="flex items-center justify-center gap-2 text-xs font-medium text-muted-foreground mb-8"
-        aria-label="Breadcrumb"
-      >
-        <Link href="/" className="hover:text-foreground transition-colors">
-          Home
-        </Link>
-        <span className="text-muted-foreground/40">/</span>
-        <span className="text-foreground font-semibold">Seller Setup</span>
-      </nav>
+      <Breadcrumb className="mb-8">
+        <BreadcrumbList>
+          <BreadcrumbItem>
+            <BreadcrumbLink render={<Link href="/" />}>Home</BreadcrumbLink>
+          </BreadcrumbItem>
+          <BreadcrumbSeparator />
+          <BreadcrumbItem>
+            <BreadcrumbPage>Seller Setup</BreadcrumbPage>
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
 
       {/* Stepper Wizard */}
       <div className="w-full max-w-xl mb-8 px-2">
@@ -46,7 +55,7 @@ const Signup = () => {
                 {/* Connecting Line */}
                 {index < steps.length - 1 && (
                   <div
-                    className={`absolute top-5 left-1/2 w-full h-[2px] -translate-y-1/2 -z-0 transition-colors duration-300 ${
+                    className={`absolute top-5 left-1/2 w-full h-0.5 -translate-y-1/2 z-0 transition-colors duration-300 ${
                       step.id < activeStep ? 'bg-primary' : 'bg-border'
                     }`}
                   />
@@ -62,7 +71,11 @@ const Signup = () => {
                         : 'bg-muted text-muted-foreground border border-border'
                   }`}
                 >
-                  {isCompleted ? <Check className="size-4 stroke-[3]" /> : step.id}
+                  {isCompleted ? (
+                    <Check className="size-4 stroke-3" />
+                  ) : (
+                    step.id
+                  )}
                 </div>
 
                 {/* Step Label */}
