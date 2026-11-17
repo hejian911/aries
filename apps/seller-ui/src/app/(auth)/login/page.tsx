@@ -13,7 +13,15 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from '@aries/ui';
+} from '@/components/customUI/customBreadcrumb';
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+  CardFooter,
+} from '@/components/customUI/customCard';
 import {
   useLoginMutation,
   useVerifyLoginOtpMutation,
@@ -55,46 +63,66 @@ const Login = () => {
         </BreadcrumbList>
       </Breadcrumb>
 
-      {/* Auth Card */}
-      <div className="w-full max-w-md bg-card rounded-2xl border border-border/80 shadow-xl shadow-slate-900/5 p-6 sm:p-8 backdrop-blur-xs">
-        <div className="text-center space-y-1.5 mb-6">
-          <h1 className="text-2xl font-bold tracking-tight text-foreground font-poppins">
+      {/* Page-Level Auth Card */}
+      <Card>
+        <CardHeader>
+          <CardTitle>
             {showOtp ? 'Two-Step Verification' : 'Seller Login'}
-          </h1>
-          <p className="text-sm text-muted-foreground">
+          </CardTitle>
+          <CardDescription>
             {showOtp
               ? 'Enter the 6-digit code sent to your email to continue'
               : 'Welcome back, enter your credentials to manage your store'}
-          </p>
-        </div>
+          </CardDescription>
+        </CardHeader>
 
-        {!showOtp && (
-          <>
-            <GoogleButton text="Sign in with Google" />
+        <CardContent className="space-y-4">
+          {!showOtp ? (
+            <>
+              <GoogleButton text="Sign in with Google" />
 
-            <div className="relative my-6">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-border" />
+              <div className="relative my-4">
+                <div className="absolute inset-0 flex items-center">
+                  <div className="w-full border-t border-border" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                  <span className="bg-card px-3 text-muted-foreground font-medium tracking-wider">
+                    Or sign in with email
+                  </span>
+                </div>
               </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-card px-3 text-muted-foreground font-medium tracking-wider">
-                  Or sign in with email
-                </span>
+
+              <LoginForm
+                onSuccess={(data) => {
+                  setLoginData(data);
+                  setShowOtp(true);
+                }}
+              />
+            </>
+          ) : (
+            <div className="space-y-4">
+              <OtpVerificationForm
+                email={loginData?.email}
+                onVerifyOtp={handleVerifyOtp}
+                onResendOtp={handleResendOtp}
+              />
+
+              <div className="text-center pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowOtp(false)}
+                  className="text-xs text-muted-foreground hover:text-foreground font-medium underline underline-offset-4 cursor-pointer"
+                >
+                  ← Back to login
+                </button>
               </div>
             </div>
-          </>
-        )}
+          )}
+        </CardContent>
 
-        {!showOtp ? (
-          <>
-            <LoginForm
-              onSuccess={(data) => {
-                setLoginData(data);
-                setShowOtp(true);
-              }}
-            />
-
-            <p className="mt-6 text-center text-sm text-muted-foreground">
+        {!showOtp && (
+          <CardFooter>
+            <p className="text-center text-sm text-muted-foreground">
               Don&apos;t have a seller account?{' '}
               <Link
                 href="/signup"
@@ -103,27 +131,9 @@ const Login = () => {
                 Sign up
               </Link>
             </p>
-          </>
-        ) : (
-          <div className="space-y-4">
-            <OtpVerificationForm
-              email={loginData?.email}
-              onVerifyOtp={handleVerifyOtp}
-              onResendOtp={handleResendOtp}
-            />
-
-            <div className="text-center pt-2">
-              <button
-                type="button"
-                onClick={() => setShowOtp(false)}
-                className="text-xs text-muted-foreground hover:text-foreground font-medium underline underline-offset-4 cursor-pointer"
-              >
-                ← Back to login
-              </button>
-            </div>
-          </div>
+          </CardFooter>
         )}
-      </div>
+      </Card>
     </div>
   );
 };
