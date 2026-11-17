@@ -1,4 +1,4 @@
-import { ui } from './ui.js';
+import { ui } from './utils.js';
 
 describe('ui', () => {
   it('should work', () => {

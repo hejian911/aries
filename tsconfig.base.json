@@ -6,7 +6,9 @@
     "forceConsistentCasingInFileNames": false,
     "importHelpers": true,
     "isolatedModules": true,
-    "lib": ["es2022"],
+    "lib": [
+      "es2022"
+    ],
     "module": "nodenext",
     "moduleResolution": "nodenext",
     "noEmitOnError": true,
@@ -17,11 +19,25 @@
     "skipLibCheck": true,
     "strict": true,
     "target": "es2022",
-    "customConditions": ["@aries/source"],
+    "customConditions": [
+      "@aries/source"
+    ],
     "paths": {
-      "@aries/error-handler": ["./packages/error-handler/index.ts"],
-      "@aries/database": ["./packages/database/prisma/index.ts"],
-      "@aries/redis": ["./packages/database/redis/index.ts"]
+      "@aries/error-handler": [
+        "./packages/error-handler/index.ts"
+      ],
+      "@aries/database": [
+        "./packages/database/prisma/index.ts"
+      ],
+      "@aries/redis": [
+        "./packages/database/redis/index.ts"
+      ],
+      "@aries/ui": [
+        "./packages/ui/src/index.ts"
+      ],
+      "@aries/ui/*": [
+        "./packages/ui/src/*"
+      ]
     }
   }
 }

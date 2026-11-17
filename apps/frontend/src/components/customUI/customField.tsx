@@ -13,7 +13,7 @@ import {
   FieldContent as BaseFieldContent,
   FieldTitle as BaseFieldTitle,
   FieldError as BaseFieldError,
-} from '@/components/ui/field';
+} from '@aries/ui';
 
 export type FieldErrorItem =
   | string
@@ -98,8 +98,8 @@ export function CustomFieldGroup({
   return (
     <BaseFieldGroup
       className={cn(
-        "flex w-full flex-col gap-4 sm:gap-5 data-[slot=checkbox-group]:gap-3 *:data-[slot=field-group]:gap-3",
-        className
+        'flex w-full flex-col gap-4 sm:gap-5 data-[slot=checkbox-group]:gap-3 *:data-[slot=field-group]:gap-3',
+        className,
       )}
       {...props}
     />
@@ -113,8 +113,8 @@ export function CustomFieldLabel({
   return (
     <BaseFieldLabel
       className={cn(
-        "flex w-fit items-center gap-1.5 text-sm font-medium text-foreground tracking-tight group-data-[disabled=true]/field:opacity-50",
-        className
+        'flex w-fit items-center gap-1.5 text-sm font-medium text-foreground tracking-tight group-data-[disabled=true]/field:opacity-50',
+        className,
       )}
       {...props}
     />
@@ -125,12 +125,7 @@ export function CustomField({
   className,
   ...props
 }: React.ComponentProps<typeof BaseField>) {
-  return (
-    <BaseField
-      className={cn("gap-2", className)}
-      {...props}
-    />
-  );
+  return <BaseField className={cn('gap-2', className)} {...props} />;
 }
 
 export {
