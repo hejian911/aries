@@ -6,3 +6,4 @@ export * from './components/ui/field';
 export * from './components/ui/separator';
 export * from './components/ui/breadcrumb';
 export * from './components/ui/card';
+export * from './components/ui/select';
