@@ -54,7 +54,7 @@ export const useSignupMutation = () => {
 export const useVerifyOtpMutation = () => {
   return useMutation({
     mutationFn: async (data: SignupFormData & { otp: string }) => {
-      const response = await apiClient.post('/api/create-user', data);
+      const response = await apiClient.post('/api/create-seller', data);
       return response.data;
     },
     onSuccess: (data) => {

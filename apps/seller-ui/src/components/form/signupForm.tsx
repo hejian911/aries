@@ -26,9 +26,9 @@ import { countries } from '@/shared/utils/countries';
 export type SignupFormData = {
   name: string;
   email: string;
+  country: string;
   country_code?: string;
   phone_number: string;
-  country?: string;
   password: string;
 };
 
@@ -45,6 +45,7 @@ const SignupForm = ({ onSuccess }: SignupFormProps) => {
     defaultValues: {
       name: '',
       email: '',
+      country: 'Australia',
       country_code: 'AU',
       phone_number: '',
       password: '',
@@ -62,7 +63,7 @@ const SignupForm = ({ onSuccess }: SignupFormProps) => {
         const payload: SignupFormData = {
           ...value,
           phone_number: fullPhoneNumber,
-          country: selectedCountry.name,
+          country: value.country || selectedCountry.name,
         };
 
         await signupMutation.mutateAsync(payload);
@@ -122,7 +123,6 @@ const SignupForm = ({ onSuccess }: SignupFormProps) => {
             );
           }}
         </form.Field>
-
         {/* Email Field */}
         <form.Field
           name="email"
@@ -163,6 +163,75 @@ const SignupForm = ({ onSuccess }: SignupFormProps) => {
             );
           }}
         </form.Field>
+        {/* Country Field */}
+        <form.Field
+          name="country"
+          validators={{
+            onChange: ({ value }) =>
+              !value?.trim() ? 'Country is required' : undefined,
+          }}
+        >
+          {(field) => {
+            const isInvalid =
+              (field.state.meta.isTouched ||
+                form.state.submissionAttempts > 0) &&
+              field.state.meta.errors.length > 0;
+
+            return (
+              <Field data-invalid={isInvalid}>
+                <FieldLabel htmlFor="country">Country</FieldLabel>
+                <Select
+                  value={field.state.value ?? ''}
+                  onValueChange={(val) => {
+                    if (val) {
+                      field.handleChange(val);
+                      // Auto-sync country code prefix for phone number
+                      const matched = countries.find((c) => c.name === val);
+                      if (matched) {
+                        form.setFieldValue('country_code', matched.code);
+                      }
+                    }
+                  }}
+                >
+                  <SelectTrigger id="country" aria-label="Country">
+                    <SelectValue placeholder="Select your country">
+                      {(val) => {
+                        const selected = countries.find((c) => c.name === val);
+                        return selected ? (
+                          <span className="flex items-center gap-2 truncate">
+                            <span className="text-base">{selected.flag}</span>
+                            <span className="truncate">{selected.name}</span>
+                          </span>
+                        ) : (
+                          'Select your country'
+                        );
+                      }}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent
+                    align="start"
+                    alignItemWithTrigger={false}
+                    className="w-(--anchor-width) min-w-72 max-h-64"
+                  >
+                    <SelectGroup>
+                      {countries.map((c) => (
+                        <SelectItem key={c.code} value={c.name}>
+                          <span className="flex items-center gap-2 w-full">
+                            <span className="text-base">{c.flag}</span>
+                            <span className="truncate flex-1 text-left">
+                              {c.name}
+                            </span>
+                          </span>
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+                {isInvalid && <FieldError errors={field.state.meta.errors} />}
+              </Field>
+            );
+          }}
+        </form.Field>
         {/* Country Code & Mobile Number Fields */}
         <div className="grid grid-cols-1 sm:grid-cols-[140px_1fr] gap-3">
           {/* Country Code Field */}
@@ -171,22 +240,21 @@ const SignupForm = ({ onSuccess }: SignupFormProps) => {
               <Field>
                 <FieldLabel htmlFor="country_code">Country Code</FieldLabel>
                 <Select
-                  value={field.state.value}
+                  value={field.state.value ?? ''}
                   onValueChange={(val) => {
                     if (val) field.handleChange(val);
                   }}
                 >
-                  <SelectTrigger
-                    id="country_code"
-                    aria-label="Country Code"
-                  >
+                  <SelectTrigger id="country_code" aria-label="Country Code">
                     <SelectValue placeholder="Country Code">
                       {(val) => {
                         const selected = countries.find((c) => c.code === val);
                         return selected ? (
                           <span className="flex items-center gap-1.5 truncate">
                             <span>{selected.flag}</span>
-                            <span className="font-medium">{selected.dialCode}</span>
+                            <span className="font-medium">
+                              {selected.dialCode}
+                            </span>
                           </span>
                         ) : (
                           'Country'
@@ -204,7 +272,9 @@ const SignupForm = ({ onSuccess }: SignupFormProps) => {
                         <SelectItem key={c.code} value={c.code}>
                           <span className="flex items-center gap-2 w-full">
                             <span className="text-base">{c.flag}</span>
-                            <span className="truncate flex-1 text-left">{c.name}</span>
+                            <span className="truncate flex-1 text-left">
+                              {c.name}
+                            </span>
                             <span className="text-muted-foreground text-xs font-mono">
                               {c.dialCode}
                             </span>
@@ -262,7 +332,6 @@ const SignupForm = ({ onSuccess }: SignupFormProps) => {
             }}
           </form.Field>
         </div>
-
         {/* Password Field */}
         <form.Field
           name="password"
