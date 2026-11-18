@@ -18,6 +18,7 @@ type Image {
   file_id String
   url     String
 }
+
 model User {
   id        String   @id @default(auto()) @map("_id") @db.ObjectId
   email     String   @unique
@@ -27,6 +28,7 @@ model User {
   following String[]
   avatar    Image?
   seller    Seller? 
+  reviews   ShopReview[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -65,13 +67,18 @@ model Seller{
 }
 
 model Shop{
-  id          String @id @default(auto()) @map("_id") @db.ObjectId
-  name        String   
-  bio         String?
-  category    String?
-  avatar      Image?
-  coverBanner Image?
-  address     String?
+  id            String @id @default(auto()) @map("_id") @db.ObjectId
+  name          String   
+  bio           String?
+  category      String?
+  avatar        Image?
+  coverBanner   Image?
+  address       String?
+  opening_hours String?
+  website       String?
+  socialLinks   Json[]
+  rating        Float @default(0)
+  reviews       ShopReview[]
 
   // Relation back to the owning Seller
   sellerId    String   @db.ObjectId
@@ -81,4 +88,18 @@ model Shop{
 
   @@map("shops")
 }
+model ShopReview {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String   @db.ObjectId
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shopId      String   @db.ObjectId
+  shop        Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  rating      Float
+  reviews     String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("shop_reviews")
+}
+
 
