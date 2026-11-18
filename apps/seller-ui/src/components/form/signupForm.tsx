@@ -11,12 +11,24 @@ import {
   FieldGroup,
   FieldLabel,
 } from '@/components/customUI/customField';
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+  SelectGroup,
+} from '@/components/customUI/customSelect';
 import { useSignupMutation } from '@/services/tanstackService';
 import { getApiErrorMessage } from '@/shared/utils/apiError';
+import { countries } from '@/shared/utils/countries';
 
 export type SignupFormData = {
   name: string;
   email: string;
+  country_code?: string;
+  phone_number: string;
+  country?: string;
   password: string;
 };
 
@@ -33,13 +45,28 @@ const SignupForm = ({ onSuccess }: SignupFormProps) => {
     defaultValues: {
       name: '',
       email: '',
+      country_code: 'AU',
+      phone_number: '',
       password: '',
     } as SignupFormData,
     onSubmit: async ({ value }) => {
       setServerError(null);
       try {
-        await signupMutation.mutateAsync(value);
-        onSuccess?.(value);
+        const selectedCountry =
+          countries.find((c) => c.code === value.country_code) ?? countries[0];
+        const cleanPhone = value.phone_number.trim();
+        const fullPhoneNumber = cleanPhone.startsWith('+')
+          ? cleanPhone
+          : `${selectedCountry.dialCode}${cleanPhone.replace(/^0+/, '').replace(/\s+/g, '')}`;
+
+        const payload: SignupFormData = {
+          ...value,
+          phone_number: fullPhoneNumber,
+          country: selectedCountry.name,
+        };
+
+        await signupMutation.mutateAsync(payload);
+        onSuccess?.(payload);
       } catch (error) {
         setServerError(
           getApiErrorMessage(
@@ -72,7 +99,8 @@ const SignupForm = ({ onSuccess }: SignupFormProps) => {
         >
           {(field) => {
             const isInvalid =
-              (field.state.meta.isTouched || form.state.submissionAttempts > 0) &&
+              (field.state.meta.isTouched ||
+                form.state.submissionAttempts > 0) &&
               field.state.meta.errors.length > 0;
 
             return (
@@ -112,7 +140,8 @@ const SignupForm = ({ onSuccess }: SignupFormProps) => {
         >
           {(field) => {
             const isInvalid =
-              (field.state.meta.isTouched || form.state.submissionAttempts > 0) &&
+              (field.state.meta.isTouched ||
+                form.state.submissionAttempts > 0) &&
               field.state.meta.errors.length > 0;
 
             return (
@@ -122,7 +151,7 @@ const SignupForm = ({ onSuccess }: SignupFormProps) => {
                   id={field.name}
                   name={field.name}
                   type="email"
-                  placeholder="name@example.com"
+                  placeholder="name@company.com"
                   value={field.state.value}
                   onBlur={field.handleBlur}
                   onChange={(e) => field.handleChange(e.target.value)}
@@ -134,6 +163,105 @@ const SignupForm = ({ onSuccess }: SignupFormProps) => {
             );
           }}
         </form.Field>
+        {/* Country Code & Mobile Number Fields */}
+        <div className="grid grid-cols-1 sm:grid-cols-[140px_1fr] gap-3">
+          {/* Country Code Field */}
+          <form.Field name="country_code">
+            {(field) => (
+              <Field>
+                <FieldLabel htmlFor="country_code">Country Code</FieldLabel>
+                <Select
+                  value={field.state.value}
+                  onValueChange={(val) => {
+                    if (val) field.handleChange(val);
+                  }}
+                >
+                  <SelectTrigger
+                    id="country_code"
+                    aria-label="Country Code"
+                  >
+                    <SelectValue placeholder="Country Code">
+                      {(val) => {
+                        const selected = countries.find((c) => c.code === val);
+                        return selected ? (
+                          <span className="flex items-center gap-1.5 truncate">
+                            <span>{selected.flag}</span>
+                            <span className="font-medium">{selected.dialCode}</span>
+                          </span>
+                        ) : (
+                          'Country'
+                        );
+                      }}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent
+                    align="start"
+                    alignItemWithTrigger={false}
+                    className="w-72 max-h-64"
+                  >
+                    <SelectGroup>
+                      {countries.map((c) => (
+                        <SelectItem key={c.code} value={c.code}>
+                          <span className="flex items-center gap-2 w-full">
+                            <span className="text-base">{c.flag}</span>
+                            <span className="truncate flex-1 text-left">{c.name}</span>
+                            <span className="text-muted-foreground text-xs font-mono">
+                              {c.dialCode}
+                            </span>
+                          </span>
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </Field>
+            )}
+          </form.Field>
+
+          {/* Actual Phone Number Field */}
+          <form.Field
+            name="phone_number"
+            validators={{
+              onChange: ({ value }) => {
+                if (!value?.trim()) return 'Mobile number is required';
+                const cleanNumber = value.trim();
+                if (!/^\+?[\d\s\-()]+$/.test(cleanNumber)) {
+                  return 'Please enter a valid mobile number';
+                }
+                const digits = cleanNumber.replace(/\D/g, '');
+                if (digits.length < 6 || digits.length > 15) {
+                  return 'Please enter a valid mobile number';
+                }
+                return undefined;
+              },
+            }}
+          >
+            {(field) => {
+              const isInvalid =
+                (field.state.meta.isTouched ||
+                  form.state.submissionAttempts > 0) &&
+                field.state.meta.errors.length > 0;
+
+              return (
+                <Field data-invalid={isInvalid}>
+                  <FieldLabel htmlFor={field.name}>Mobile Number</FieldLabel>
+                  <Input
+                    id={field.name}
+                    name={field.name}
+                    type="tel"
+                    placeholder="412 345 678"
+                    value={field.state.value}
+                    onBlur={field.handleBlur}
+                    onChange={(e) => field.handleChange(e.target.value)}
+                    aria-invalid={isInvalid}
+                    autoComplete="tel-national"
+                  />
+                  {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                </Field>
+              );
+            }}
+          </form.Field>
+        </div>
 
         {/* Password Field */}
         <form.Field
@@ -150,7 +278,8 @@ const SignupForm = ({ onSuccess }: SignupFormProps) => {
         >
           {(field) => {
             const isInvalid =
-              (field.state.meta.isTouched || form.state.submissionAttempts > 0) &&
+              (field.state.meta.isTouched ||
+                form.state.submissionAttempts > 0) &&
               field.state.meta.errors.length > 0;
 
             return (
