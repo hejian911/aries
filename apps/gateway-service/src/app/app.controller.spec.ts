@@ -34,6 +34,24 @@ describe('AppController', () => {
           },
         });
       }),
+      createSeller: jest.fn().mockImplementation((payload) => {
+        return of({
+          message: 'Seller account created successfully',
+          seller: {
+            id: 'seller-1',
+            name: payload.body.name,
+            email: payload.body.email,
+            phone_number: payload.body.phone_number,
+            country: payload.body.country,
+          },
+          user: {
+            id: '1',
+            name: payload.body.name,
+            email: payload.body.email,
+            role: 'SELLER',
+          },
+        });
+      }),
       loginUser: jest.fn().mockImplementation((payload) => {
         return of({
           message: 'OTP sent to your email. Please verify your login.',
@@ -179,6 +197,53 @@ describe('AppController', () => {
     });
   });
 
+  describe('createSeller', () => {
+    it('should construct the payload and call appService.createSeller', (done) => {
+      const mockBody = {
+        name: 'Seller User',
+        email: 'seller@example.com',
+        password: 'Password123!',
+        phone_number: '+61412345678',
+        country: 'Australia',
+        otp: '123456',
+      };
+      const mockQuery = {};
+      const mockReq = { cookies: {} };
+      const expectedPayload = {
+        body: mockBody,
+        query: mockQuery,
+        cookies: mockReq.cookies,
+      };
+
+      const result = appController.createSeller(mockBody, mockQuery, mockReq);
+
+      expect(appService.createSeller).toHaveBeenCalledWith(expectedPayload);
+      expect(appService.createSeller).toHaveBeenCalledTimes(1);
+
+      result.subscribe({
+        next: (value) => {
+          expect(value).toEqual({
+            message: 'Seller account created successfully',
+            seller: {
+              id: 'seller-1',
+              name: 'Seller User',
+              email: 'seller@example.com',
+              phone_number: '+61412345678',
+              country: 'Australia',
+            },
+            user: {
+              id: '1',
+              name: 'Seller User',
+              email: 'seller@example.com',
+              role: 'SELLER',
+            },
+          });
+          done();
+        },
+      });
+    });
+  });
+
   describe('createUser', () => {
     it('should construct the payload and call appService.createUser', (done) => {
       const mockBody = {
@@ -208,6 +273,53 @@ describe('AppController', () => {
               id: '1',
               name: 'Test User',
               email: 'test@example.com',
+            },
+          });
+          done();
+        },
+      });
+    });
+  });
+
+  describe('createSeller', () => {
+    it('should construct the payload and call appService.createSeller', (done) => {
+      const mockBody = {
+        name: 'Seller User',
+        email: 'seller@example.com',
+        password: 'Password123!',
+        phone_number: '+61412345678',
+        country: 'Australia',
+        otp: '123456',
+      };
+      const mockQuery = {};
+      const mockReq = { cookies: {} };
+      const expectedPayload = {
+        body: mockBody,
+        query: mockQuery,
+        cookies: mockReq.cookies,
+      };
+
+      const result = appController.createSeller(mockBody, mockQuery, mockReq);
+
+      expect(appService.createSeller).toHaveBeenCalledWith(expectedPayload);
+      expect(appService.createSeller).toHaveBeenCalledTimes(1);
+
+      result.subscribe({
+        next: (value) => {
+          expect(value).toEqual({
+            message: 'Seller account created successfully',
+            seller: {
+              id: 'seller-1',
+              name: 'Seller User',
+              email: 'seller@example.com',
+              phone_number: '+61412345678',
+              country: 'Australia',
+            },
+            user: {
+              id: '1',
+              name: 'Seller User',
+              email: 'seller@example.com',
+              role: 'SELLER',
             },
           });
           done();
@@ -248,6 +360,53 @@ describe('AppController', () => {
             message: 'OTP sent to your email. Please verify your login.',
             requiresOtp: true,
             email: 'test@example.com',
+          });
+          done();
+        },
+      });
+    });
+  });
+
+  describe('createSeller', () => {
+    it('should construct the payload and call appService.createSeller', (done) => {
+      const mockBody = {
+        name: 'Seller User',
+        email: 'seller@example.com',
+        password: 'Password123!',
+        phone_number: '+61412345678',
+        country: 'Australia',
+        otp: '123456',
+      };
+      const mockQuery = {};
+      const mockReq = { cookies: {} };
+      const expectedPayload = {
+        body: mockBody,
+        query: mockQuery,
+        cookies: mockReq.cookies,
+      };
+
+      const result = appController.createSeller(mockBody, mockQuery, mockReq);
+
+      expect(appService.createSeller).toHaveBeenCalledWith(expectedPayload);
+      expect(appService.createSeller).toHaveBeenCalledTimes(1);
+
+      result.subscribe({
+        next: (value) => {
+          expect(value).toEqual({
+            message: 'Seller account created successfully',
+            seller: {
+              id: 'seller-1',
+              name: 'Seller User',
+              email: 'seller@example.com',
+              phone_number: '+61412345678',
+              country: 'Australia',
+            },
+            user: {
+              id: '1',
+              name: 'Seller User',
+              email: 'seller@example.com',
+              role: 'SELLER',
+            },
           });
           done();
         },
@@ -314,6 +473,53 @@ describe('AppController', () => {
     });
   });
 
+  describe('createSeller', () => {
+    it('should construct the payload and call appService.createSeller', (done) => {
+      const mockBody = {
+        name: 'Seller User',
+        email: 'seller@example.com',
+        password: 'Password123!',
+        phone_number: '+61412345678',
+        country: 'Australia',
+        otp: '123456',
+      };
+      const mockQuery = {};
+      const mockReq = { cookies: {} };
+      const expectedPayload = {
+        body: mockBody,
+        query: mockQuery,
+        cookies: mockReq.cookies,
+      };
+
+      const result = appController.createSeller(mockBody, mockQuery, mockReq);
+
+      expect(appService.createSeller).toHaveBeenCalledWith(expectedPayload);
+      expect(appService.createSeller).toHaveBeenCalledTimes(1);
+
+      result.subscribe({
+        next: (value) => {
+          expect(value).toEqual({
+            message: 'Seller account created successfully',
+            seller: {
+              id: 'seller-1',
+              name: 'Seller User',
+              email: 'seller@example.com',
+              phone_number: '+61412345678',
+              country: 'Australia',
+            },
+            user: {
+              id: '1',
+              name: 'Seller User',
+              email: 'seller@example.com',
+              role: 'SELLER',
+            },
+          });
+          done();
+        },
+      });
+    });
+  });
+
   describe('forgotPassword', () => {
     it('should construct the payload and call appService.forgotPassword', (done) => {
       const mockBody = {
@@ -336,6 +542,53 @@ describe('AppController', () => {
         next: (value) => {
           expect(value).toEqual({
             message: 'OTP sent to your email. Please verify your account.',
+          });
+          done();
+        },
+      });
+    });
+  });
+
+  describe('createSeller', () => {
+    it('should construct the payload and call appService.createSeller', (done) => {
+      const mockBody = {
+        name: 'Seller User',
+        email: 'seller@example.com',
+        password: 'Password123!',
+        phone_number: '+61412345678',
+        country: 'Australia',
+        otp: '123456',
+      };
+      const mockQuery = {};
+      const mockReq = { cookies: {} };
+      const expectedPayload = {
+        body: mockBody,
+        query: mockQuery,
+        cookies: mockReq.cookies,
+      };
+
+      const result = appController.createSeller(mockBody, mockQuery, mockReq);
+
+      expect(appService.createSeller).toHaveBeenCalledWith(expectedPayload);
+      expect(appService.createSeller).toHaveBeenCalledTimes(1);
+
+      result.subscribe({
+        next: (value) => {
+          expect(value).toEqual({
+            message: 'Seller account created successfully',
+            seller: {
+              id: 'seller-1',
+              name: 'Seller User',
+              email: 'seller@example.com',
+              phone_number: '+61412345678',
+              country: 'Australia',
+            },
+            user: {
+              id: '1',
+              name: 'Seller User',
+              email: 'seller@example.com',
+              role: 'SELLER',
+            },
           });
           done();
         },
@@ -367,6 +620,53 @@ describe('AppController', () => {
         next: (value) => {
           expect(value).toEqual({
             message: 'Password reset successfully!',
+          });
+          done();
+        },
+      });
+    });
+  });
+
+  describe('createSeller', () => {
+    it('should construct the payload and call appService.createSeller', (done) => {
+      const mockBody = {
+        name: 'Seller User',
+        email: 'seller@example.com',
+        password: 'Password123!',
+        phone_number: '+61412345678',
+        country: 'Australia',
+        otp: '123456',
+      };
+      const mockQuery = {};
+      const mockReq = { cookies: {} };
+      const expectedPayload = {
+        body: mockBody,
+        query: mockQuery,
+        cookies: mockReq.cookies,
+      };
+
+      const result = appController.createSeller(mockBody, mockQuery, mockReq);
+
+      expect(appService.createSeller).toHaveBeenCalledWith(expectedPayload);
+      expect(appService.createSeller).toHaveBeenCalledTimes(1);
+
+      result.subscribe({
+        next: (value) => {
+          expect(value).toEqual({
+            message: 'Seller account created successfully',
+            seller: {
+              id: 'seller-1',
+              name: 'Seller User',
+              email: 'seller@example.com',
+              phone_number: '+61412345678',
+              country: 'Australia',
+            },
+            user: {
+              id: '1',
+              name: 'Seller User',
+              email: 'seller@example.com',
+              role: 'SELLER',
+            },
           });
           done();
         },
@@ -421,6 +721,53 @@ describe('AppController', () => {
     });
   });
 
+  describe('createSeller', () => {
+    it('should construct the payload and call appService.createSeller', (done) => {
+      const mockBody = {
+        name: 'Seller User',
+        email: 'seller@example.com',
+        password: 'Password123!',
+        phone_number: '+61412345678',
+        country: 'Australia',
+        otp: '123456',
+      };
+      const mockQuery = {};
+      const mockReq = { cookies: {} };
+      const expectedPayload = {
+        body: mockBody,
+        query: mockQuery,
+        cookies: mockReq.cookies,
+      };
+
+      const result = appController.createSeller(mockBody, mockQuery, mockReq);
+
+      expect(appService.createSeller).toHaveBeenCalledWith(expectedPayload);
+      expect(appService.createSeller).toHaveBeenCalledTimes(1);
+
+      result.subscribe({
+        next: (value) => {
+          expect(value).toEqual({
+            message: 'Seller account created successfully',
+            seller: {
+              id: 'seller-1',
+              name: 'Seller User',
+              email: 'seller@example.com',
+              phone_number: '+61412345678',
+              country: 'Australia',
+            },
+            user: {
+              id: '1',
+              name: 'Seller User',
+              email: 'seller@example.com',
+              role: 'SELLER',
+            },
+          });
+          done();
+        },
+      });
+    });
+  });
+
   describe('currentUser', () => {
     it('should forward request to appService.currentUser and return user details', (done) => {
       const mockReq = {
@@ -442,6 +789,53 @@ describe('AppController', () => {
               id: '1',
               name: 'Test User',
               email: 'test@example.com',
+            },
+          });
+          done();
+        },
+      });
+    });
+  });
+
+  describe('createSeller', () => {
+    it('should construct the payload and call appService.createSeller', (done) => {
+      const mockBody = {
+        name: 'Seller User',
+        email: 'seller@example.com',
+        password: 'Password123!',
+        phone_number: '+61412345678',
+        country: 'Australia',
+        otp: '123456',
+      };
+      const mockQuery = {};
+      const mockReq = { cookies: {} };
+      const expectedPayload = {
+        body: mockBody,
+        query: mockQuery,
+        cookies: mockReq.cookies,
+      };
+
+      const result = appController.createSeller(mockBody, mockQuery, mockReq);
+
+      expect(appService.createSeller).toHaveBeenCalledWith(expectedPayload);
+      expect(appService.createSeller).toHaveBeenCalledTimes(1);
+
+      result.subscribe({
+        next: (value) => {
+          expect(value).toEqual({
+            message: 'Seller account created successfully',
+            seller: {
+              id: 'seller-1',
+              name: 'Seller User',
+              email: 'seller@example.com',
+              phone_number: '+61412345678',
+              country: 'Australia',
+            },
+            user: {
+              id: '1',
+              name: 'Seller User',
+              email: 'seller@example.com',
+              role: 'SELLER',
             },
           });
           done();
