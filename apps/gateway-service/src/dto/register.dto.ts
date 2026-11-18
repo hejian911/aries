@@ -58,6 +58,44 @@ export class CreateUserDto {
   otp!: string;
 }
 
+export class CreateSellerDto {
+  @ApiProperty({
+    description: 'Full name of the seller',
+    example: 'John Doe',
+  })
+  name!: string;
+
+  @ApiProperty({
+    description: 'Email address of the seller',
+    example: 'hejian911@gmail.com',
+  })
+  email!: string;
+
+  @ApiProperty({
+    description: 'Password for the seller account',
+    example: 'StrongPassword123!',
+  })
+  password!: string;
+
+  @ApiProperty({
+    description: 'Phone number for the seller',
+    example: '+61412345678',
+  })
+  phone_number!: string;
+
+  @ApiPropertyOptional({
+    description: 'Country of residence',
+    example: 'Australia',
+  })
+  country?: string;
+
+  @ApiProperty({
+    description: '6-digit OTP code sent to the seller email',
+    example: '123456',
+  })
+  otp!: string;
+}
+
 export class LoginUserDto {
   @ApiProperty({
     description: 'Email address of the user',

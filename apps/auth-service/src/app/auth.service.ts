@@ -37,7 +37,7 @@ export class AppService {
       email: string;
     };
 
-    const existingUser = await prisma.users.findUnique({
+    const existingUser = await prisma.user.findUnique({
       where: {
         email,
       },
@@ -70,7 +70,7 @@ export class AppService {
         'Account locked due to multiple failed attempts! Try again after 30 minutes',
       );
     }
-    const existingUser = await prisma.users.findUnique({
+    const existingUser = await prisma.user.findUnique({
       where: {
         email,
       },
@@ -81,7 +81,7 @@ export class AppService {
     await verifyOtp(email, otp);
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    const user = await prisma.users.create({
+    const user = await prisma.user.create({
       data: { name, email, password: hashedPassword },
     });
     return {
@@ -90,6 +90,108 @@ export class AppService {
         id: user.id,
         name: user.name,
         email: user.email,
+      },
+    };
+  }
+
+  async createSeller(payload: IUserRegistration) {
+    const { email, otp, password, name, phone_number, country } =
+      (payload.body ?? payload) as {
+        email: string;
+        otp: string;
+        password: string;
+        name: string;
+        phone_number: string;
+        country?: string;
+      };
+
+    if (!email || !otp || !password || !name || !phone_number) {
+      throw new ValidationError('Please provide all the required fields');
+    }
+    if (await redis.get(`otp_lock:${email}`)) {
+      throw new ValidationError(
+        'Account locked due to multiple failed attempts! Try again after 30 minutes',
+      );
+    }
+
+    const existingSeller = await prisma.seller.findUnique({
+      where: {
+        email,
+      },
+    });
+    if (existingSeller) {
+      throw new ValidationError('Seller already exists with this email!');
+    }
+
+    const existingUser = await prisma.user.findUnique({
+      where: {
+        email,
+      },
+      include: {
+        seller: true,
+      },
+    });
+
+    if (existingUser?.seller) {
+      throw new ValidationError('Seller already exists with this email!');
+    }
+
+    await verifyOtp(email, otp);
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    let user = existingUser;
+    let seller;
+
+    if (user) {
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { role: 'SELLER' },
+      });
+
+      seller = await prisma.seller.create({
+        data: {
+          name,
+          email,
+          phone_number,
+          userId: user.id,
+        },
+      });
+    } else {
+      user = await prisma.user.create({
+        data: {
+          name,
+          email,
+          password: hashedPassword,
+          role: 'SELLER',
+          seller: {
+            create: {
+              name,
+              email,
+              phone_number,
+            },
+          },
+        },
+        include: {
+          seller: true,
+        },
+      });
+      seller = user.seller!;
+    }
+
+    return {
+      message: 'Seller account created successfully',
+      seller: {
+        id: seller.id,
+        name: seller.name,
+        email: seller.email,
+        phone_number: seller.phone_number,
+        country: country || undefined,
+      },
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
       },
     };
   }
@@ -103,7 +205,7 @@ export class AppService {
       throw new ValidationError('Please provide all the required fields');
     }
 
-    const existingUser = await prisma.users.findUnique({
+    const existingUser = await prisma.user.findUnique({
       where: {
         email,
       },
@@ -153,7 +255,7 @@ export class AppService {
       throw new AuthError('Login session expired. Please login again.');
     }
 
-    const existingUser = await prisma.users.findUnique({
+    const existingUser = await prisma.user.findUnique({
       where: { email },
     });
     if (!existingUser) {
@@ -218,7 +320,7 @@ export class AppService {
       );
     }
 
-    const existingUser = await prisma.users.findUnique({
+    const existingUser = await prisma.user.findUnique({
       where: { email },
     });
 
@@ -242,7 +344,7 @@ export class AppService {
 
     const hashedPassword = await bcrypt.hash(newPassword, 10);
 
-    await prisma.users.update({
+    await prisma.user.update({
       where: { email },
       data: { password: hashedPassword },
     });
@@ -277,7 +379,7 @@ export class AppService {
       throw new AuthError('Forbidden! Invalid or expired refresh token.');
     }
 
-    const existingUser = await prisma.users.findUnique({
+    const existingUser = await prisma.user.findUnique({
       where: { id: decoded.id },
     });
 
@@ -342,9 +444,8 @@ export class AppService {
       }
     }
 
-    const existingUser = await prisma.users.findUnique({
+    const existingUser = await prisma.user.findUnique({
       where: { id: userId },
-      include: { avatar: true },
     });
 
     if (!existingUser) {
