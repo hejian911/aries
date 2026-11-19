@@ -33,6 +33,12 @@ export class AppController {
     return this.appService.createUser(payload);
   }
 
+
+  @MessagePattern({ cmd: 'create-seller' })
+  createSeller(@Payload() payload: IUserRegistration) {
+    return this.appService.createSeller(payload);
+  }
+
   @MessagePattern({ cmd: 'login_user' })
   loginUser(@Payload() payload: IUserRegistration) {
     return this.appService.loginUser(payload);

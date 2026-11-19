@@ -8,16 +8,27 @@ import { AppService } from './auth.service';
 import { trackOtpRequests, verifyOtp } from '../utils/auth.helper';
 import * as sendMailModule from '../utils/sendMail';
 
-jest.mock('@aries/database', () => ({
-  __esModule: true,
-  default: {
-    users: {
-      findUnique: jest.fn(),
-      create: jest.fn(),
-      update: jest.fn(),
+jest.mock('@aries/database', () => {
+  const user = {
+    findUnique: jest.fn(),
+    create: jest.fn(),
+    update: jest.fn(),
+  };
+  const seller = {
+    findUnique: jest.fn(),
+    create: jest.fn(),
+    update: jest.fn(),
+  };
+  return {
+    __esModule: true,
+    default: {
+      user,
+      seller,
+      users: user,
+      sellers: seller,
     },
-  },
-}));
+  };
+});
 
 jest.mock('@aries/redis', () => ({
   __esModule: true,
@@ -63,7 +74,7 @@ describe('AppService & Auth Helpers', () => {
 
   describe('sendOtpForUserRegistration', () => {
     it('should check user, track OTP requests, and send OTP email', async () => {
-      (prisma.users.findUnique as jest.Mock).mockResolvedValue(null);
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue(null);
       const payload = {
         body: {
           name: 'Test User',
@@ -76,7 +87,7 @@ describe('AppService & Auth Helpers', () => {
         message: 'User registration handled successfully',
         received: payload,
       });
-      expect(prisma.users.findUnique).toHaveBeenCalledWith({
+      expect(prisma.user.findUnique).toHaveBeenCalledWith({
         where: { email: 'test@example.com' },
       });
       expect(redis.set).toHaveBeenCalledWith(
@@ -211,6 +222,112 @@ describe('AppService & Auth Helpers', () => {
           },
         }),
       ).rejects.toThrow(new ValidationError('Invalid OTP! 2 attempts left.'));
+    });
+  });
+
+  describe('createSeller', () => {
+    it('should create user with SELLER role and linked seller record', async () => {
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue(null);
+      (prisma.seller.findUnique as jest.Mock).mockResolvedValue(null);
+      (redis.get as jest.Mock).mockImplementation((key: string) =>
+        Promise.resolve(key === 'otp:seller@example.com' ? '123456' : null),
+      );
+      (prisma.user.create as jest.Mock).mockResolvedValue({
+        id: 'seller-user-1',
+        name: 'Seller User',
+        email: 'seller@example.com',
+        role: 'SELLER',
+        seller: {
+          id: 'seller-rec-1',
+          userId: 'seller-user-1',
+          name: 'Seller User',
+          email: 'seller@example.com',
+          phone_number: '+61412345678',
+        },
+      });
+
+      const payload = {
+        body: {
+          name: 'Seller User',
+          email: 'seller@example.com',
+          password: 'Password123!',
+          phone_number: '+61412345678',
+          country: 'Australia',
+          otp: '123456',
+        },
+      };
+
+      const result = await service.createSeller(payload);
+      expect(result).toEqual({
+        message: 'Seller account created successfully',
+        seller: {
+          id: 'seller-rec-1',
+          name: 'Seller User',
+          email: 'seller@example.com',
+          phone_number: '+61412345678',
+          country: 'Australia',
+        },
+        user: {
+          id: 'seller-user-1',
+          name: 'Seller User',
+          email: 'seller@example.com',
+          role: 'SELLER',
+        },
+      });
+      expect(prisma.user.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            name: 'Seller User',
+            email: 'seller@example.com',
+            role: 'SELLER',
+            seller: {
+              create: expect.objectContaining({
+                name: 'Seller User',
+                email: 'seller@example.com',
+                phone_number: '+61412345678',
+              }),
+            },
+          }),
+        }),
+      );
+    });
+
+    it('should throw ValidationError if seller fields are missing', async () => {
+      await expect(
+        service.createSeller({
+          body: {
+            name: 'Seller User',
+            email: 'seller@example.com',
+            password: 'Password123!',
+            otp: '123456',
+          },
+        }),
+      ).rejects.toThrow(
+        new ValidationError('Please provide all the required fields'),
+      );
+    });
+
+    it('should throw ValidationError if seller already exists', async () => {
+      (redis.get as jest.Mock).mockResolvedValue(null);
+      (prisma.seller.findUnique as jest.Mock).mockResolvedValue({
+        id: 'existing-seller-1',
+        email: 'seller@example.com',
+      });
+
+      await expect(
+        service.createSeller({
+          body: {
+            name: 'Seller User',
+            email: 'seller@example.com',
+            password: 'Password123!',
+            phone_number: '+61412345678',
+            country: 'Australia',
+            otp: '123456',
+          },
+        }),
+      ).rejects.toThrow(
+        new ValidationError('Seller already exists with this email!'),
+      );
     });
   });
 
@@ -701,7 +818,6 @@ describe('AppService & Auth Helpers', () => {
 
       expect(prisma.users.findUnique).toHaveBeenCalledWith({
         where: { id: 'user-123' },
-        include: { avatar: true },
       });
       expect(result).toEqual({
         message: 'Current user fetched successfully',

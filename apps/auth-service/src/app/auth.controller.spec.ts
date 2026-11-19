@@ -24,16 +24,27 @@ import { AppController } from './auth.controller';
 import { AppService } from './auth.service';
 import { OtpRestrictionGuard } from '../guards/otp-restriction.guard';
 
-jest.mock('@aries/database', () => ({
-  __esModule: true,
-  default: {
-    users: {
-      findUnique: jest.fn(),
-      create: jest.fn(),
-      update: jest.fn(),
+jest.mock('@aries/database', () => {
+  const user = {
+    findUnique: jest.fn(),
+    create: jest.fn(),
+    update: jest.fn(),
+  };
+  const seller = {
+    findUnique: jest.fn(),
+    create: jest.fn(),
+    update: jest.fn(),
+  };
+  return {
+    __esModule: true,
+    default: {
+      user,
+      seller,
+      users: user,
+      sellers: seller,
     },
-  },
-}));
+  };
+});
 
 jest.mock('@aries/redis', () => ({
   __esModule: true,
@@ -160,6 +171,57 @@ describe('AppController & TcpErrorFilter', () => {
           id: '1',
           name: 'Test User',
           email: 'test@example.com',
+        },
+      });
+    });
+  });
+
+  describe('createSeller', () => {
+    it('should create seller via AppService.createSeller', async () => {
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue(null);
+      (prisma.seller.findUnique as jest.Mock).mockResolvedValue(null);
+      (redis.get as jest.Mock).mockImplementation((key: string) =>
+        Promise.resolve(key === 'otp:seller@example.com' ? '123456' : null),
+      );
+      (prisma.user.create as jest.Mock).mockResolvedValue({
+        id: 'seller-user-1',
+        name: 'Seller User',
+        email: 'seller@example.com',
+        role: 'SELLER',
+        seller: {
+          id: 'seller-rec-1',
+          userId: 'seller-user-1',
+          name: 'Seller User',
+          email: 'seller@example.com',
+          phone_number: '+61412345678',
+        },
+      });
+      const appController = app.get<AppController>(AppController);
+      const validPayload = {
+        body: {
+          name: 'Seller User',
+          email: 'seller@example.com',
+          password: 'Password123!',
+          phone_number: '+61412345678',
+          country: 'Australia',
+          otp: '123456',
+        },
+      };
+
+      await expect(appController.createSeller(validPayload)).resolves.toEqual({
+        message: 'Seller account created successfully',
+        seller: {
+          id: 'seller-rec-1',
+          name: 'Seller User',
+          email: 'seller@example.com',
+          phone_number: '+61412345678',
+          country: 'Australia',
+        },
+        user: {
+          id: 'seller-user-1',
+          name: 'Seller User',
+          email: 'seller@example.com',
+          role: 'SELLER',
         },
       });
     });

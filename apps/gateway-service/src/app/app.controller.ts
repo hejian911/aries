@@ -20,6 +20,7 @@ import { AppService } from './app.service';
 import {
   RegisterUserDto,
   CreateUserDto,
+  CreateSellerDto,
   LoginUserDto,
   VerifyLoginOtpDto,
   ForgotPasswordDto,
@@ -152,6 +153,54 @@ export class AppController {
   ) {
     const payload = { body, query, cookies: req.cookies };
     return this.appService.createUser(payload);
+  }
+
+  @Public()
+  @Post('create-seller')
+  @ApiOperation({
+    summary: 'Verify Seller OTP & Create New Seller Account',
+    description:
+      'Verifies the 6-digit OTP and creates the seller account along with the linked user.',
+  })
+  @ApiBody({ type: CreateSellerDto })
+  @ApiResponse({
+    status: 201,
+    description: 'Seller verified and created successfully.',
+    schema: {
+      example: {
+        message: 'Seller account created successfully',
+        seller: {
+          id: '663e1a2b3c4d5e6f7a8b9c0e',
+          name: 'Jane Doe',
+          email: 'seller@example.com',
+          phone_number: '+61412345678',
+        },
+        user: {
+          id: '663e1a2b3c4d5e6f7a8b9c0d',
+          name: 'Jane Doe',
+          email: 'seller@example.com',
+        },
+      },
+    },
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Invalid/expired OTP, missing fields, or seller already exists.',
+    schema: {
+      example: {
+        status: 'error',
+        statusCode: 400,
+        message: 'Seller already exists with this email!',
+      },
+    },
+  })
+  createSeller(
+    @Body() body: CreateSellerDto,
+    @Query() query: any,
+    @Req() req: { cookies?: Record<string, string> },
+  ) {
+    const payload = { body, query, cookies: req.cookies };
+    return this.appService.createSeller(payload);
   }
 
   @Public()
