@@ -113,8 +113,8 @@ export const handleForgotPassword = async (
 
   const user =
     userType === 'user'
-      ? await prisma.users.findUnique({ where: { email } })
-      : null;
+      ? await prisma.user.findUnique({ where: { email } })
+      : await prisma.seller.findUnique({ where: { email } });
 
   if (!user) {
     throw new ValidationError(`${userType} not found!`);

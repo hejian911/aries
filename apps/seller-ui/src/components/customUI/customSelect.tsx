@@ -15,7 +15,17 @@ import {
 } from '@aries/ui';
 import { cn } from 'cn';
 
-const CustomSelect = BaseSelect;
+function CustomSelect<Value, Multiple extends boolean | undefined = false>({
+  value,
+  ...props
+}: React.ComponentProps<typeof BaseSelect<Value, Multiple>>) {
+  return (
+    <BaseSelect
+      value={value ?? ('value' in props ? (null as any) : undefined)}
+      {...props}
+    />
+  );
+}
 
 function CustomSelectTrigger({
   className,
