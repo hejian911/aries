@@ -19,13 +19,21 @@ jest.mock('@aries/database', () => {
     create: jest.fn(),
     update: jest.fn(),
   };
+  const shop = {
+    findUnique: jest.fn(),
+    findFirst: jest.fn(),
+    create: jest.fn(),
+    update: jest.fn(),
+  };
   return {
     __esModule: true,
     default: {
       user,
       seller,
+      shop,
       users: user,
       sellers: seller,
+      shops: shop,
     },
   };
 });
