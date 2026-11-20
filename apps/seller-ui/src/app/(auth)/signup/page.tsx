@@ -2,8 +2,11 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import SignupForm, { SignupFormData } from '@/components/form/signupForm';
 import OtpVerificationForm from '@/components/form/otpVerificationForm';
+import CreateShopForm from '@/components/form/createShopForm';
+import SetupPaymentForm from '@/components/form/setupPaymentForm';
 import { Check } from 'lucide-react';
 import {
   Breadcrumb,
@@ -29,9 +32,34 @@ const steps = [
 ];
 
 const Signup = () => {
-  const [activeStep] = useState(1);
+  const router = useRouter();
+  const [activeStep, setActiveStep] = useState(1);
   const [showOtp, setShowOtp] = useState(false);
   const [userData, setUserData] = useState<SignupFormData | null>(null);
+  const [sellerData, setSellerData] = useState<any>(null);
+  const [shopData, setShopData] = useState<any>(null);
+
+  const getStepTitle = () => {
+    if (activeStep === 1) {
+      return showOtp ? 'Two-Step Verification' : 'Become a Seller';
+    }
+    if (activeStep === 2) {
+      return 'Setup Your Shop';
+    }
+    return 'Setup Payment & Payouts';
+  };
+
+  const getStepDescription = () => {
+    if (activeStep === 1) {
+      return showOtp
+        ? 'Enter the 6-digit code sent to your email to verify your seller account'
+        : 'Enter your credentials to start selling on Dreircle';
+    }
+    if (activeStep === 2) {
+      return 'Provide your shop name and business information to launch your store';
+    }
+    return 'Connect your payout method to receive earnings from customer purchases';
+  };
 
   return (
     <div className="w-full min-h-screen py-12 px-4 sm:px-6 flex flex-col items-center justify-center bg-radial-[at_top] from-primary/5 via-background to-muted/30">
@@ -105,17 +133,12 @@ const Signup = () => {
       {/* Page-Level Auth & Setup Card */}
       <Card>
         <CardHeader>
-          <CardTitle>
-            {showOtp ? 'Two-Step Verification' : 'Become a Seller'}
-          </CardTitle>
-          <CardDescription>
-            {showOtp
-              ? 'Enter the 6-digit code sent to your email to verify your seller account'
-              : 'Enter your credentials to start selling on Dreircle'}
-          </CardDescription>
+          <CardTitle>{getStepTitle()}</CardTitle>
+          <CardDescription>{getStepDescription()}</CardDescription>
         </CardHeader>
 
         <CardContent className="space-y-4">
+          {/* STEP 1: Account & OTP Verification */}
           {activeStep === 1 && (
             <>
               {!showOtp ? (
@@ -127,7 +150,14 @@ const Signup = () => {
                 />
               ) : (
                 <div className="space-y-4">
-                  <OtpVerificationForm userData={userData} />
+                  <OtpVerificationForm
+                    userData={userData}
+                    onSuccess={(result) => {
+                      setSellerData(result?.seller ?? null);
+                      setShowOtp(false);
+                      setActiveStep(2);
+                    }}
+                  />
 
                   <div className="text-center pt-2">
                     <button
@@ -141,6 +171,34 @@ const Signup = () => {
                 </div>
               )}
             </>
+          )}
+
+          {/* STEP 2: Setup Shop */}
+          {activeStep === 2 && (
+            <CreateShopForm
+              sellerId={sellerData?.id}
+              onSuccess={(createdShop) => {
+                setShopData(createdShop);
+                setActiveStep(3);
+              }}
+              onSkip={() => setActiveStep(3)}
+              onBack={() => {
+                setShowOtp(true);
+                setActiveStep(1);
+              }}
+            />
+          )}
+
+          {/* STEP 3: Setup Payment */}
+          {activeStep === 3 && (
+            <SetupPaymentForm
+              sellerData={sellerData}
+              shopData={shopData}
+              onComplete={() => {
+                router.push('/login');
+              }}
+              onBack={() => setActiveStep(2)}
+            />
           )}
         </CardContent>
 

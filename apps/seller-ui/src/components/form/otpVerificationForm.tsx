@@ -23,6 +23,7 @@ type OtpVerificationFormProps = {
   email?: string;
   onVerifyOtp?: (otp: string) => Promise<void> | void;
   onResendOtp?: () => Promise<void> | void;
+  onSuccess?: (result: any) => void;
 };
 
 type OtpFormValues = {
@@ -34,6 +35,7 @@ const OtpVerificationForm = ({
   email,
   onVerifyOtp,
   onResendOtp,
+  onSuccess,
 }: OtpVerificationFormProps) => {
   const router = useRouter();
   const [canResend, setCanResend] = useState(false);
@@ -80,11 +82,15 @@ const OtpVerificationForm = ({
 
       if (!userData) return;
       try {
-        await verifyOtpMutation.mutateAsync({
+        const result = await verifyOtpMutation.mutateAsync({
           ...userData,
           otp: otpCode,
         });
-        router.push('/login');
+        if (onSuccess) {
+          onSuccess(result);
+        } else {
+          router.push('/login');
+        }
       } catch (error) {
         setServerError(
           getApiErrorMessage(error, 'Invalid or expired verification code.'),
