@@ -1,5 +1,6 @@
 import { Controller, UseGuards } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
+import { AUTH_TCP_ROUTES } from '@aries/contracts';
 import { AppService } from './auth.service';
 import { validationRegistrationData } from '../utils/auth.helper';
 import { OtpRestrictionGuard } from '../guards/otp-restriction.guard';
@@ -9,7 +10,7 @@ import type { IUserRegistration } from '../utils/interface/IUserRegistration';
 export class AppController {
   constructor(private readonly appService: AppService) { }
 
-  @MessagePattern({ cmd: 'handle_data' })
+  @MessagePattern({ cmd: AUTH_TCP_ROUTES.HANDLE_DATA })
   handleData(
     @Payload()
     payload: {
@@ -22,50 +23,56 @@ export class AppController {
   }
 
   @UseGuards(OtpRestrictionGuard)
-  @MessagePattern({ cmd: 'user_registration' })
+  @MessagePattern({ cmd: AUTH_TCP_ROUTES.USER_REGISTRATION })
   userRegistration(@Payload() payload: IUserRegistration) {
     validationRegistrationData(payload?.body ?? payload, 'user');
     return this.appService.sendOtpForUserRegistration(payload);
   }
 
-  @MessagePattern({ cmd: 'create_user' })
+  @MessagePattern({ cmd: AUTH_TCP_ROUTES.CREATE_USER })
   createUser(@Payload() payload: IUserRegistration) {
     return this.appService.createUser(payload);
   }
 
-
+  @MessagePattern({ cmd: AUTH_TCP_ROUTES.CREATE_SELLER })
   @MessagePattern({ cmd: 'create-seller' })
   createSeller(@Payload() payload: IUserRegistration) {
     return this.appService.createSeller(payload);
   }
 
-  @MessagePattern({ cmd: 'login_user' })
+  @MessagePattern({ cmd: AUTH_TCP_ROUTES.CREATE_SHOP })
+  @MessagePattern({ cmd: 'create-shop' })
+  createShop(@Payload() payload: any) {
+    return this.appService.createShop(payload);
+  }
+
+  @MessagePattern({ cmd: AUTH_TCP_ROUTES.LOGIN_USER })
   loginUser(@Payload() payload: IUserRegistration) {
     return this.appService.loginUser(payload);
   }
 
-  @MessagePattern({ cmd: 'verify_login_otp' })
+  @MessagePattern({ cmd: AUTH_TCP_ROUTES.VERIFY_LOGIN_OTP })
   verifyLoginOtp(@Payload() payload: IUserRegistration) {
     return this.appService.verifyLoginOtp(payload);
   }
 
   @UseGuards(OtpRestrictionGuard)
-  @MessagePattern({ cmd: 'forgot_password' })
+  @MessagePattern({ cmd: AUTH_TCP_ROUTES.FORGOT_PASSWORD })
   forgotPassword(@Payload() payload: IUserRegistration) {
     return this.appService.userForgotPassword(payload);
   }
 
-  @MessagePattern({ cmd: 'reset_password' })
+  @MessagePattern({ cmd: AUTH_TCP_ROUTES.RESET_PASSWORD })
   resetPassword(@Payload() payload: IUserRegistration) {
     return this.appService.resetUserPassword(payload);
   }
 
-  @MessagePattern({ cmd: 'refresh_token' })
+  @MessagePattern({ cmd: AUTH_TCP_ROUTES.REFRESH_TOKEN })
   refreshToken(@Payload() payload: IUserRegistration) {
     return this.appService.refreshToken(payload);
   }
 
-  @MessagePattern({ cmd: 'get_current_user' })
+  @MessagePattern({ cmd: AUTH_TCP_ROUTES.GET_CURRENT_USER })
   getCurrentUser(@Payload() payload: any) {
     return this.appService.getCurrentUser(payload);
   }

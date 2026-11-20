@@ -17,7 +17,15 @@ if (!('users' in prisma)) {
 if (!('sellers' in prisma)) {
     Object.defineProperty(prisma, 'sellers', {
         get() {
-            return (prisma as any).user;
+            return (prisma as any).seller;
+        },
+        configurable: true,
+    });
+}
+if (!('shops' in prisma)) {
+    Object.defineProperty(prisma, 'shops', {
+        get() {
+            return (prisma as any).shop;
         },
         configurable: true,
     });

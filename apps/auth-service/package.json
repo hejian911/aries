@@ -84,6 +84,7 @@
     }
   },
   "dependencies": {
+    "@aries/contracts": "workspace:*",
     "@aries/database": "workspace:*",
     "@aries/error-handler": "workspace:*",
     "@aries/redis": "workspace:*",
