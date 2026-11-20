@@ -172,3 +172,28 @@ export const useResetPasswordMutation = () => {
     },
   });
 };
+
+export type CreateShopFormData = {
+  name: string;
+  bio?: string;
+  category?: string;
+  address?: string;
+  opening_hours?: string;
+  website?: string;
+  sellerId?: string;
+};
+
+export const useCreateShopMutation = () => {
+  return useMutation({
+    mutationFn: async (data: CreateShopFormData) => {
+      const response = await apiClient.post('/api/create-shop', data);
+      return response.data;
+    },
+    onSuccess: (data) => {
+      console.log('Shop created successfully:', data);
+    },
+    onError: (error) => {
+      console.error('Failed to create shop:', error);
+    },
+  });
+};
