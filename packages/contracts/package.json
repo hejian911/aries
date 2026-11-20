@@ -1,0 +1,21 @@
+{
+  "name": "@aries/contracts",
+  "version": "0.0.1",
+  "private": true,
+  "main": "./index.ts",
+  "types": "./index.ts",
+  "exports": {
+    ".": {
+      "@aries/source": "./index.ts",
+      "types": "./index.ts",
+      "default": "./index.ts"
+    },
+    "./routes": {
+      "@aries/source": "./routes.ts",
+      "types": "./routes.ts",
+      "default": "./routes.ts"
+    },
+    "./index.ts": "./index.ts",
+    "./routes.ts": "./routes.ts"
+  }
+}

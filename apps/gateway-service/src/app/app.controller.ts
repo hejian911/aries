@@ -26,6 +26,7 @@ import {
   ForgotPasswordDto,
   ResetPasswordDto,
   RefreshTokenDto,
+  CreateShopDto,
 } from '../dto/register.dto';
 import { Public } from '../common/public.decorator';
 import { setCookies } from '../utils/cookies/setCookies';
@@ -201,6 +202,49 @@ export class AppController {
   ) {
     const payload = { body, query, cookies: req.cookies };
     return this.appService.createSeller(payload);
+  }
+
+  @Post('create-shop')
+  @ApiOperation({
+    summary: 'Create Shop for Seller',
+    description:
+      'Creates a new Shop associated with the authenticated seller (or specified sellerId) in MongoDB.',
+  })
+  @ApiBody({ type: CreateShopDto })
+  @ApiResponse({
+    status: 201,
+    description: 'Shop created successfully.',
+    schema: {
+      example: {
+        message: 'Shop created successfully',
+        shop: {
+          id: '663e1a2b3c4d5e6f7a8b9c0d',
+          name: 'Aries Official Store',
+          bio: 'The best products in town',
+          category: 'Electronics',
+          sellerId: '663e1a2b3c4d5e6f7a8b9c0c',
+          createdAt: '2026-11-20T00:00:00.000Z',
+          updatedAt: '2026-11-20T00:00:00.000Z',
+        },
+      },
+    },
+  })
+  @ApiResponse({
+    status: 400,
+    description:
+      'Validation error: Missing shop name, seller account not found, or duplicate shop name.',
+  })
+  createShop(
+    @Body() body: CreateShopDto,
+    @Query() query: any,
+    @Req()
+    req: {
+      cookies?: Record<string, string>;
+      user?: any;
+    },
+  ) {
+    const payload = { body, query, cookies: req.cookies, user: req.user };
+    return this.appService.createShop(payload);
   }
 
   @Public()

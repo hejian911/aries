@@ -475,6 +475,9 @@ importers:
 
   apps/auth-service:
     dependencies:
+      '@aries/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@aries/database':
         specifier: workspace:*
         version: link:../../packages/database/prisma
@@ -580,6 +583,9 @@ importers:
 
   apps/gateway-service:
     dependencies:
+      '@aries/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@base-ui/react':
         specifier: ^1.9.0
         version: 1.9.0(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -714,6 +720,8 @@ importers:
         version: 1.4.0
 
   apps/seller-ui-e2e: {}
+
+  packages/contracts: {}
 
   packages/database/prisma:
     dependencies:

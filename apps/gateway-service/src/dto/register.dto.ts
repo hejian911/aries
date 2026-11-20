@@ -160,3 +160,53 @@ export class RefreshTokenDto {
   })
   refreshToken?: string;
 }
+
+export class CreateShopDto {
+  @ApiProperty({
+    description: 'Name of the shop',
+    example: 'Aries Official Store',
+  })
+  name!: string;
+
+  @ApiPropertyOptional({
+    description: 'Bio or description of the shop',
+    example: 'The best products in town',
+  })
+  bio?: string;
+
+  @ApiPropertyOptional({
+    description: 'Category of the shop',
+    example: 'Electronics',
+  })
+  category?: string;
+
+  @ApiPropertyOptional({
+    description: 'Physical address of the shop',
+    example: '123 Market St, Sydney NSW 2000',
+  })
+  address?: string;
+
+  @ApiPropertyOptional({
+    description: 'Opening hours of the shop',
+    example: 'Mon-Fri 9:00 AM - 5:00 PM',
+  })
+  opening_hours?: string;
+
+  @ApiPropertyOptional({
+    description: 'Website URL of the shop',
+    example: 'https://aries.example.com',
+  })
+  website?: string;
+
+  @ApiPropertyOptional({
+    description: 'Social media links',
+    example: [{ platform: 'instagram', url: 'https://instagram.com/aries' }],
+  })
+  socialLinks?: any[];
+
+  @ApiPropertyOptional({
+    description: 'Specific seller ID (optional if user is authenticated as seller)',
+    example: '663e1a2b3c4d5e6f7a8b9c0d',
+  })
+  sellerId?: string;
+}
