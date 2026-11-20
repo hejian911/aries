@@ -14,6 +14,7 @@ import {
 import { setCookies } from '../utils/cookies/setCookies';
 import { ICookieResponse } from '../utils/interface/ICookieReponse';
 import { IUserRegistration } from '../utils/interface/IUserRegistration';
+import { ICreateShop } from '../utils/interface/ICreateShop';
 
 
 
@@ -193,6 +194,92 @@ export class AppService {
         email: user.email,
         role: user.role,
       },
+    };
+  }
+
+  async createShop(payload: ICreateShop) {
+    const body = (payload.body ?? payload) as Record<string, any>;
+    const {
+      name,
+      bio,
+      category,
+      address,
+      opening_hours,
+      website,
+      socialLinks,
+      avatar,
+      coverBanner,
+    } = body || {};
+
+    if (!name || typeof name !== 'string' || name.trim() === '') {
+      throw new ValidationError('Shop name is required!');
+    }
+
+    const sellerId = body?.sellerId || payload?.sellerId;
+    const userId = body?.userId || payload?.userId || payload?.user?.id;
+    const email = body?.email || payload?.user?.email;
+
+    if (!sellerId && !userId && !email) {
+      throw new ValidationError(
+        'Seller identification (sellerId or authenticated user) is required to create a shop',
+      );
+    }
+
+    let seller = null;
+    if (sellerId) {
+      seller = await prisma.seller.findUnique({
+        where: { id: sellerId },
+      });
+    } else if (userId) {
+      seller = await prisma.seller.findUnique({
+        where: { userId },
+      });
+    } else if (email) {
+      seller = await prisma.seller.findUnique({
+        where: { email },
+      });
+    }
+
+    if (!seller) {
+      throw new ValidationError(
+        'Seller account not found! Only registered sellers can create a shop.',
+      );
+    }
+
+    const existingShop = await prisma.shop.findFirst({
+      where: {
+        sellerId: seller.id,
+        name: name.trim(),
+      },
+    });
+
+    if (existingShop) {
+      throw new ValidationError(
+        'A shop with this name already exists for your seller account!',
+      );
+    }
+
+    const shop = await prisma.shop.create({
+      data: {
+        name: name.trim(),
+        bio: bio ?? null,
+        category: category ?? null,
+        address: address ?? null,
+        opening_hours: opening_hours ?? null,
+        website: website ?? null,
+        socialLinks: Array.isArray(socialLinks) ? socialLinks : [],
+        ...(avatar ? { avatar } : {}),
+        ...(coverBanner ? { coverBanner } : {}),
+        sellerId: seller.id,
+      },
+      include: {
+        seller: true,
+      },
+    });
+
+    return {
+      message: 'Shop created successfully',
+      shop,
     };
   }
 
@@ -465,4 +552,7 @@ export class AppService {
       },
     };
   }
+
+
+  /*TODO [AR-71] */
 }
