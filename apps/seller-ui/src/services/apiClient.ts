@@ -5,8 +5,13 @@ const handleLogout = () => {
     // Remove token from localStorage
     localStorage.removeItem('token');
 
-    // Redirect to login page if not already there
-    if (window.location.pathname !== '/login') {
+    // Only redirect if not already on an auth onboarding page
+    const authPages = ['/login', '/signup', '/forgot-password', '/reset-password'];
+    const isAuthPage = authPages.some((path) =>
+      window.location.pathname.startsWith(path),
+    );
+
+    if (!isAuthPage) {
       window.location.href = '/login';
     }
   }

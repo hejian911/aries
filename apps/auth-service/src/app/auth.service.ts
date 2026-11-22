@@ -223,7 +223,7 @@ export class AppService {
       throw new ValidationError(
         'Seller identification (sellerId or authenticated user) is required to create a shop',
       );
-    }
+    } 
 
     let seller = null;
     if (sellerId) {

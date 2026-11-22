@@ -173,13 +173,13 @@ export class AppController {
         seller: {
           id: '663e1a2b3c4d5e6f7a8b9c0e',
           name: 'Jane Doe',
-          email: 'seller@example.com',
+          email: 'seller@company.com',
           phone_number: '+61412345678',
         },
         user: {
           id: '663e1a2b3c4d5e6f7a8b9c0d',
           name: 'Jane Doe',
-          email: 'seller@example.com',
+          email: 'seller@company.com',
         },
       },
     },
@@ -204,6 +204,7 @@ export class AppController {
     return this.appService.createSeller(payload);
   }
 
+  @Public()
   @Post('create-shop')
   @ApiOperation({
     summary: 'Create Shop for Seller',

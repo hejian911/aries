@@ -33,7 +33,7 @@ const steps = [
 
 const Signup = () => {
   const router = useRouter();
-  const [activeStep, setActiveStep] = useState(1);
+  const [activeStep, setActiveStep] = useState(2);
   const [showOtp, setShowOtp] = useState(false);
   const [userData, setUserData] = useState<SignupFormData | null>(null);
   const [sellerData, setSellerData] = useState<any>(null);
