@@ -145,6 +145,19 @@ describe('ForgotPassword Feature', () => {
       target: { value: 'NewStrongPassword123!' },
     });
 
+    const confirmPasswordInput = screen.getByPlaceholderText('Confirm new password');
+    fireEvent.change(confirmPasswordInput, {
+      target: { value: 'DifferentPassword123!' },
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('Passwords do not match')).toBeTruthy();
+    });
+
+    fireEvent.change(confirmPasswordInput, {
+      target: { value: 'NewStrongPassword123!' },
+    });
+
     const resetButton = screen.getByRole('button', { name: 'Reset Password' });
     fireEvent.click(resetButton);
 
@@ -231,6 +244,9 @@ describe('ForgotPassword Feature', () => {
     });
 
     fireEvent.change(screen.getByPlaceholderText('Enter new password'), {
+      target: { value: 'NewStrongPassword123!' },
+    });
+    fireEvent.change(screen.getByPlaceholderText('Confirm new password'), {
       target: { value: 'NewStrongPassword123!' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Reset Password' }));
