@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import {
   CreditCard,
   Building2,
@@ -31,7 +30,6 @@ const SetupPaymentForm = ({
   onComplete,
   onBack,
 }: SetupPaymentFormProps) => {
-  const router = useRouter();
   const [selectedMethod, setSelectedMethod] = useState<'stripe' | 'bank'>(
     'stripe',
   );
@@ -45,11 +43,7 @@ const SetupPaymentForm = ({
   const handleFinish = async () => {
     setIsSubmitting(true);
     try {
-      if (onComplete) {
-        onComplete();
-      } else {
-        router.push('/login');
-      }
+      await onComplete?.();
     } finally {
       setIsSubmitting(false);
     }
@@ -218,7 +212,7 @@ const SetupPaymentForm = ({
           onClick={handleFinish}
           className="text-xs text-muted-foreground hover:text-foreground font-medium underline underline-offset-4 cursor-pointer"
         >
-          Skip for now & go to login
+          Skip for now
         </button>
 
         {onBack && (
