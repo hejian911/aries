@@ -4,6 +4,9 @@
   "license": "MIT",
   "scripts": {
     "dev": "nx run-many --target=dev,serve --projects=@aries/frontend,@aries/seller-ui,@aries/gateway-service,@aries/auth-service --parallel",
+    "build": "nx run-many --target=build",
+    "build:clean": "nx reset && nx run-many --target=build --skip-nx-cache",
+    "clean": "nx reset",
     "kill-ports": "pnpm dlx kill-port 3000 4200 8080 6001",
     "db:generate": "prisma generate --schema=packages/database/prisma/schema.prisma",
     "db:push": "prisma db push --schema=packages/database/prisma/schema.prisma",
