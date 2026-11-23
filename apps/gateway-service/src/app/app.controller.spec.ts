@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ExecutionContext, UnauthorizedException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import * as jwt from 'jsonwebtoken';
+import { Role } from '@aries/contracts';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { JwtAuthGuard } from '../common/jwt-auth.guard';
@@ -869,7 +870,7 @@ describe('AppController', () => {
   describe('currentUser', () => {
     it('should forward request to appService.currentUser and return user details', (done) => {
       const mockReq = {
-        user: { id: '1', role: 'user' },
+        user: { id: '1', role: Role.User },
         cookies: { access_token: 'valid_token' },
         headers: { authorization: 'Bearer valid_token' },
       };
@@ -898,7 +899,7 @@ describe('AppController', () => {
   describe('currentSeller', () => {
     it('should forward request to appService.currentSeller and return seller details', (done) => {
       const mockReq = {
-        user: { id: '1', role: 'seller' },
+        user: { id: '1', role: Role.Seller },
         cookies: { access_token: 'valid_seller_token' },
         headers: { authorization: 'Bearer valid_seller_token' },
       };
@@ -1018,7 +1019,7 @@ describe('AppController', () => {
       } as unknown as Reflector;
       const guard = new JwtAuthGuard(reflector);
       const token = jwt.sign(
-        { id: 'user-123', role: 'user' },
+        { id: 'user-123', role: Role.User },
         process.env.ACCESS_TOKEN_SECRET || 'access_token_secret',
       );
       const req: Record<string, any> = {
@@ -1026,7 +1027,7 @@ describe('AppController', () => {
       };
 
       expect(guard.canActivate(createMockHttpContext(req))).toBe(true);
-      expect(req.user).toMatchObject({ id: 'user-123', role: 'user' });
+      expect(req.user).toMatchObject({ id: 'user-123', role: Role.User });
     });
 
     it('should allow unauthenticated requests on @Public() routes while leaving req.user undefined', () => {

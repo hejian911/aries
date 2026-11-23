@@ -1,4 +1,5 @@
 import { Test } from '@nestjs/testing';
+import { Role } from '@aries/contracts';
 import prisma from '@aries/database';
 import redis from '@aries/redis';
 import bcrypt from 'bcrypt';
@@ -669,6 +670,101 @@ describe('AppService & Auth Helpers', () => {
         }),
       ).rejects.toThrow(new ValidationError('Invalid OTP! 2 attempts left.'));
     });
+
+    it('should verify OTP and issue role-aware tokens for seller login', async () => {
+      (redis.get as jest.Mock).mockImplementation((key: string) => {
+        if (key === 'login_otp_pending:seller@example.com') {
+          return Promise.resolve('true');
+        }
+        if (key === 'login_otp_role:seller@example.com') {
+          return Promise.resolve('seller');
+        }
+        if (key === 'otp:seller@example.com') {
+          return Promise.resolve('123456');
+        }
+        return Promise.resolve(null);
+      });
+      const mockSeller = {
+        id: 'seller-123',
+        userId: 'user-1',
+        name: 'Seller User',
+        email: 'seller@example.com',
+        phone_number: '+61412345678',
+      };
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({
+        id: 'user-1',
+        name: 'Seller User',
+        email: 'seller@example.com',
+        role: 'SELLER',
+        seller: mockSeller,
+      });
+
+      const mockRes = { cookie: jest.fn() };
+      const result = await service.verifyLoginOtp(
+        {
+          body: {
+            email: 'seller@example.com',
+            otp: '123456',
+          },
+        },
+        mockRes,
+      );
+
+      expect(result).toEqual({
+        message: 'Seller logged in successfully',
+        accessToken: expect.any(String),
+        refreshToken: expect.any(String),
+        user: {
+          id: 'user-1',
+          name: 'Seller User',
+          email: 'seller@example.com',
+          role: 'SELLER',
+        },
+        seller: mockSeller,
+      });
+
+      const decodedAccess: any = jwt.verify(
+        result.accessToken,
+        process.env.ACCESS_TOKEN_SECRET || 'access_token_secret',
+      );
+      const decodedRefresh: any = jwt.verify(
+        result.refreshToken,
+        process.env.REFRESH_TOKEN_SECRET || 'refresh_token_secret',
+      );
+
+      expect(decodedAccess.role).toBe('seller');
+      expect(decodedAccess.sellerId).toBe('seller-123');
+      expect(decodedRefresh.role).toBe('seller');
+      expect(decodedRefresh.sellerId).toBe('seller-123');
+    });
+
+    it('should throw AuthError when seller role is expected but user has no seller account', async () => {
+      (redis.get as jest.Mock).mockImplementation((key: string) => {
+        if (key === 'login_otp_pending:test@example.com') {
+          return Promise.resolve('true');
+        }
+        if (key === 'login_otp_role:test@example.com') {
+          return Promise.resolve('seller');
+        }
+        if (key === 'otp:test@example.com') {
+          return Promise.resolve('123456');
+        }
+        return Promise.resolve(null);
+      });
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({
+        id: 'user-1',
+        name: 'Regular User',
+        email: 'test@example.com',
+        role: 'USER',
+        seller: null,
+      });
+
+      await expect(
+        service.verifyLoginOtp({
+          body: { email: 'test@example.com', otp: '123456' },
+        }),
+      ).rejects.toThrow(new AuthError('Seller does not exist with this email!'));
+    });
   });
 
   describe('userForgotPassword', () => {
@@ -821,9 +917,9 @@ describe('AppService & Auth Helpers', () => {
   });
 
   describe('refreshToken', () => {
-    it('should verify refresh_token cookie, issue new accessToken, and set cookie', async () => {
+    it('should verify refresh_token cookie, issue new accessToken and refreshToken, and set cookies', async () => {
       const validRefreshToken = jwt.sign(
-        { id: 'user-1', role: 'user' },
+        { id: 'user-1', role: Role.User },
         process.env.REFRESH_TOKEN_SECRET || 'refresh_token_secret',
         { expiresIn: '7d' },
       );
@@ -843,10 +939,14 @@ describe('AppService & Auth Helpers', () => {
 
       expect(prisma.user.findUnique).toHaveBeenCalledWith({
         where: { id: 'user-1' },
+        include: {
+          seller: true,
+        },
       });
       expect(result).toEqual({
         message: 'Access token refreshed successfully',
         accessToken: expect.any(String),
+        refreshToken: expect.any(String),
         user: {
           id: 'user-1',
           name: 'Test User',
@@ -862,11 +962,20 @@ describe('AppService & Auth Helpers', () => {
           sameSite: 'none',
         }),
       );
+      expect(mockRes.cookie).toHaveBeenCalledWith(
+        'refresh_token',
+        result.refreshToken,
+        expect.objectContaining({
+          httpOnly: true,
+          secure: true,
+          sameSite: 'none',
+        }),
+      );
     });
 
     it('should accept refreshToken from request body when cookie is absent', async () => {
       const validRefreshToken = jwt.sign(
-        { id: 'user-1', role: 'user' },
+        { id: 'user-1', role: Role.User },
         process.env.REFRESH_TOKEN_SECRET || 'refresh_token_secret',
         { expiresIn: '7d' },
       );
@@ -883,12 +992,69 @@ describe('AppService & Auth Helpers', () => {
       expect(result).toEqual({
         message: 'Access token refreshed successfully',
         accessToken: expect.any(String),
+        refreshToken: expect.any(String),
         user: {
           id: 'user-1',
           name: 'Test User',
           email: 'test@example.com',
         },
       });
+    });
+
+    it('should refresh seller token with role awareness and preserve sellerId', async () => {
+      const validSellerRefreshToken = jwt.sign(
+        { id: 'user-1', role: 'seller', sellerId: 'seller-123' },
+        process.env.REFRESH_TOKEN_SECRET || 'refresh_token_secret',
+        { expiresIn: '7d' },
+      );
+      const mockSeller = {
+        id: 'seller-123',
+        userId: 'user-1',
+        name: 'Seller User',
+        email: 'seller@example.com',
+      };
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({
+        id: 'user-1',
+        name: 'Seller User',
+        email: 'seller@example.com',
+        role: 'SELLER',
+        seller: mockSeller,
+      });
+
+      const mockRes = { cookie: jest.fn() };
+      const result = await service.refreshToken(
+        {
+          cookies: { refresh_token: validSellerRefreshToken },
+        },
+        mockRes,
+      );
+
+      expect(result).toEqual({
+        message: 'Access token refreshed successfully',
+        accessToken: expect.any(String),
+        refreshToken: expect.any(String),
+        user: {
+          id: 'user-1',
+          name: 'Seller User',
+          email: 'seller@example.com',
+          role: 'SELLER',
+        },
+        seller: mockSeller,
+      });
+
+      const decodedAccess: any = jwt.verify(
+        result.accessToken,
+        process.env.ACCESS_TOKEN_SECRET || 'access_token_secret',
+      );
+      const decodedRefresh: any = jwt.verify(
+        result.refreshToken,
+        process.env.REFRESH_TOKEN_SECRET || 'refresh_token_secret',
+      );
+
+      expect(decodedAccess.role).toBe('seller');
+      expect(decodedAccess.sellerId).toBe('seller-123');
+      expect(decodedRefresh.role).toBe('seller');
+      expect(decodedRefresh.sellerId).toBe('seller-123');
     });
 
     it('should throw AuthError when refresh token is missing', async () => {
@@ -920,6 +1086,27 @@ describe('AppService & Auth Helpers', () => {
           cookies: { refresh_token: validRefreshToken },
         }),
       ).rejects.toThrow(new AuthError('Forbidden! User not found.'));
+    });
+
+    it('should throw AuthError when seller refresh token is used but seller profile does not exist', async () => {
+      const validSellerRefreshToken = jwt.sign(
+        { id: 'user-1', role: 'seller', sellerId: 'seller-123' },
+        process.env.REFRESH_TOKEN_SECRET || 'refresh_token_secret',
+        { expiresIn: '7d' },
+      );
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({
+        id: 'user-1',
+        name: 'Regular User',
+        email: 'user@example.com',
+        role: 'USER',
+        seller: null,
+      });
+
+      await expect(
+        service.refreshToken({
+          cookies: { refresh_token: validSellerRefreshToken },
+        }),
+      ).rejects.toThrow(new AuthError('Forbidden! Seller account not found.'));
     });
   });
 

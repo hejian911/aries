@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { HttpException, RequestTimeoutException } from '@nestjs/common';
+import { Role } from '@aries/contracts';
 import { AppService } from './app.service';
 import { of, throwError } from 'rxjs';
 
@@ -443,7 +444,7 @@ describe('AppService', () => {
 
   describe('currentUser', () => {
     const mockPayload = {
-      user: { id: 'user-123', role: 'user' },
+      user: { id: 'user-123', role: Role.User },
       cookies: { access_token: 'mock_token' },
       token: 'mock_token',
     };
@@ -492,7 +493,7 @@ describe('AppService', () => {
 
   describe('currentSeller', () => {
     const mockPayload = {
-      user: { id: 'user-123', role: 'seller' },
+      user: { id: 'user-123', role: Role.Seller },
       cookies: { access_token: 'mock_token' },
       token: 'mock_token',
     };

@@ -8,6 +8,8 @@ import {
   CheckCircle2,
   ExternalLink,
   Sparkles,
+  AlertCircle,
+  Loader2,
 } from 'lucide-react';
 import { Button } from '@/components/customUI/customButton';
 import { Input } from '@/components/customUI/customInput';
@@ -16,6 +18,10 @@ import {
   FieldGroup,
   FieldLabel,
 } from '@/components/customUI/customField';
+import {
+  useCreateStripeConnectAccountLinkMutation,
+  useCurrentUser,
+} from '@/services/tanstackService';
 
 export interface SetupPaymentFormProps {
   sellerData?: any;
@@ -34,11 +40,70 @@ const SetupPaymentForm = ({
     'stripe',
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [stripeError, setStripeError] = useState<string | null>(null);
   const [bankDetails, setBankDetails] = useState({
     accountName: sellerData?.name || '',
     routingNumber: '',
     accountNumber: '',
   });
+
+  const createStripeAccountLinkMutation =
+    useCreateStripeConnectAccountLinkMutation();
+  const { data: currentUser } = useCurrentUser();
+
+  const handleConnectStripe = async () => {
+    setStripeError(null);
+    setIsSubmitting(true);
+    try {
+      const sellerId = sellerData?.id;
+      const userId =
+        sellerData?.userId || (currentUser?.id as string | undefined);
+      const email = sellerData?.email || currentUser?.email;
+      const country = sellerData?.country;
+
+      const refreshUrl =
+        typeof window !== 'undefined'
+          ? `${window.location.origin}/signup?step=3`
+          : undefined;
+      const returnUrl =
+        typeof window !== 'undefined'
+          ? `${window.location.origin}/dashboard`
+          : undefined;
+
+      const response = await createStripeAccountLinkMutation.mutateAsync({
+        sellerId,
+        userId,
+        email,
+        country,
+        refreshUrl,
+        returnUrl,
+      });
+
+      if (response?.url) {
+        if (typeof window !== 'undefined') {
+          try {
+            if (typeof window.location.assign === 'function') {
+              window.location.assign(response.url);
+            } else {
+              window.location.href = response.url;
+            }
+          } catch {
+            // Fallback or ignore in non-browser/jsdom environments
+          }
+        }
+      } else {
+        throw new Error('No redirect URL was returned by Stripe.');
+      }
+    } catch (err: any) {
+      const errorMessage =
+        err?.response?.data?.message ||
+        err?.message ||
+        'Failed to connect with Stripe. Please try again.';
+      setStripeError(errorMessage);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   const handleFinish = async () => {
     setIsSubmitting(true);
@@ -132,14 +197,30 @@ const SetupPaymentForm = ({
             payouts, fraud protection, and tax receipts.
           </p>
 
+          {stripeError && (
+            <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-xs text-destructive flex items-center gap-2">
+              <AlertCircle className="size-4 shrink-0" />
+              <span>{stripeError}</span>
+            </div>
+          )}
+
           <Button
             type="button"
             className="w-full cursor-pointer flex items-center justify-center gap-2"
-            onClick={handleFinish}
-            disabled={isSubmitting}
+            onClick={handleConnectStripe}
+            disabled={isSubmitting || createStripeAccountLinkMutation.isPending}
           >
-            <span>Connect with Stripe</span>
-            <ExternalLink className="size-3.5" />
+            {isSubmitting || createStripeAccountLinkMutation.isPending ? (
+              <>
+                <Loader2 className="size-3.5 animate-spin" />
+                <span>Connecting to Stripe...</span>
+              </>
+            ) : (
+              <>
+                <span>Connect with Stripe</span>
+                <ExternalLink className="size-3.5" />
+              </>
+            )}
           </Button>
         </div>
       )}

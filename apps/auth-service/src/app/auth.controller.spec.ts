@@ -20,7 +20,7 @@ import prisma from '@aries/database';
 import redis from '@aries/redis';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
-import { AUTH_TCP_ROUTES } from '@aries/contracts';
+import { AUTH_TCP_ROUTES, Role } from '@aries/contracts';
 import { AppController } from './auth.controller';
 import { AppService } from './auth.service';
 import { OtpRestrictionGuard } from '../guards/otp-restriction.guard';
@@ -382,9 +382,9 @@ describe('AppController & TcpErrorFilter', () => {
   });
 
   describe('refreshToken', () => {
-    it('should delegate to AppService.refreshToken and return new accessToken', async () => {
+    it('should delegate to AppService.refreshToken and return new accessToken and refreshToken', async () => {
       const validRefreshToken = jwt.sign(
-        { id: '1', role: 'user' },
+        { id: '1', role: Role.User },
         process.env.REFRESH_TOKEN_SECRET || 'refresh_token_secret',
         { expiresIn: '7d' },
       );
@@ -401,6 +401,7 @@ describe('AppController & TcpErrorFilter', () => {
       await expect(appController.refreshToken(validPayload)).resolves.toEqual({
         message: 'Access token refreshed successfully',
         accessToken: expect.any(String),
+        refreshToken: expect.any(String),
         user: {
           id: '1',
           name: 'Test User',
