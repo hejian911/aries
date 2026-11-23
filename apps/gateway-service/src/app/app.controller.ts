@@ -28,6 +28,7 @@ import {
   RefreshTokenDto,
   CreateShopDto,
   CreateStripeConnectAccountLinkDto,
+  LoginSellerDto,
 } from '../dto/register.dto';
 import { Public } from '../common/public.decorator';
 import { setCookies } from '../utils/cookies/setCookies';
@@ -322,6 +323,55 @@ export class AppController {
   ) {
     const payload = { body, query, cookies: req.cookies };
     return this.appService.loginUser(payload).pipe(
+      map((response: any) => {
+        if (response?.refreshToken) {
+          setCookies(res, 'refresh_token', response.refreshToken);
+        }
+        if (response?.accessToken) {
+          setCookies(res, 'access_token', response.accessToken);
+        }
+        const { accessToken, refreshToken, ...rest } = response || {};
+        return rest;
+      }),
+    );
+  }
+
+  @Public()
+  @Post('login-seller')
+  @Post('login_seller')
+  @ApiOperation({
+    summary: 'Seller Login (Send OTP)',
+    description:
+      'Authenticates seller email and password and sends a 6-digit login verification OTP to the seller email.',
+  })
+  @ApiBody({ type: LoginSellerDto })
+  @ApiResponse({
+    status: 201,
+    description: 'Credentials verified and login OTP sent successfully.',
+    schema: {
+      example: {
+        message: 'OTP sent to your email. Please verify your login.',
+        requiresOtp: true,
+        email: 'seller@company.com',
+      },
+    },
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Missing fields, invalid password, or OTP restriction active.',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Seller does not exist with this email.',
+  })
+  loginSeller(
+    @Body() body: LoginSellerDto,
+    @Query() query: any,
+    @Req() req: { cookies?: Record<string, string> },
+    @Res({ passthrough: true }) res: ICookieResponse,
+  ) {
+    const payload = { body, query, cookies: req.cookies };
+    return this.appService.loginSeller(payload).pipe(
       map((response: any) => {
         if (response?.refreshToken) {
           setCookies(res, 'refresh_token', response.refreshToken);

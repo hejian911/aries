@@ -35,13 +35,11 @@ export class AppController {
   }
 
   @MessagePattern({ cmd: AUTH_TCP_ROUTES.CREATE_SELLER })
-  @MessagePattern({ cmd: 'create-seller' })
   createSeller(@Payload() payload: IUserRegistration) {
     return this.appService.createSeller(payload);
   }
 
   @MessagePattern({ cmd: AUTH_TCP_ROUTES.CREATE_SHOP })
-  @MessagePattern({ cmd: 'create-shop' })
   createShop(@Payload() payload: any) {
     return this.appService.createShop(payload);
   }
@@ -54,6 +52,11 @@ export class AppController {
   @MessagePattern({ cmd: AUTH_TCP_ROUTES.LOGIN_USER })
   loginUser(@Payload() payload: IUserRegistration) {
     return this.appService.loginUser(payload);
+  }
+
+  @MessagePattern({ cmd: AUTH_TCP_ROUTES.LOGIN_SELLER })
+  loginSeller(@Payload() payload: IUserRegistration) {
+    return this.appService.loginSeller(payload);
   }
 
   @MessagePattern({ cmd: AUTH_TCP_ROUTES.VERIFY_LOGIN_OTP })

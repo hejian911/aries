@@ -225,7 +225,7 @@ export class AppService {
       throw new ValidationError(
         'Seller identification (sellerId or authenticated user) is required to create a shop',
       );
-    } 
+    }
 
     let seller = null;
     if (sellerId) {
@@ -323,6 +323,52 @@ export class AppService {
     };
   }
 
+  async loginSeller(payload: IUserRegistration) {
+    const { email, password } = (payload.body ?? payload) as {
+      email: string;
+      password: string;
+    };
+    if (!email || !password) {
+      throw new ValidationError('Please provide all the required fields');
+    }
+
+    const existingUser = await prisma.user.findUnique({
+      where: {
+        email,
+      },
+      include: {
+        seller: true,
+      },
+    });
+
+    if (!existingUser || !existingUser.seller || !existingUser.password) {
+      throw new AuthError('Seller does not exist with this email!');
+    }
+
+    const isPasswordValid = await bcrypt.compare(
+      password,
+      existingUser.password,
+    );
+    if (!isPasswordValid) {
+      throw new ValidationError('Invalid password');
+    }
+
+    await checkOtpRestrictions(email);
+    await trackOtpRequests(email);
+    await sendOtp(
+      existingUser.seller.name || existingUser.name || 'Seller',
+      email,
+      'login-verification-mail',
+    );
+    await redis.set(`login_otp_pending:${email}`, 'true', 'EX', 60 * 5);
+
+    return {
+      message: 'OTP sent to your email. Please verify your login.',
+      requiresOtp: true,
+      email: existingUser.email,
+    };
+  }
+
   async verifyLoginOtp(payload: IUserRegistration, res?: ICookieResponse) {
     const { email, otp } = (payload?.body ?? payload ?? {}) as {
       email?: string;
@@ -354,8 +400,10 @@ export class AppService {
     await verifyOtp(email, otp);
     await redis.del(`login_otp_pending:${email}`);
 
+    const role = existingUser.role ? existingUser.role.toLowerCase() : 'user';
+
     const accessToken = jwt.sign(
-      { id: existingUser.id, role: 'user' },
+      { id: existingUser.id, role: role },
       (process.env.ACCESS_TOKEN_SECRET as string) || 'access_token_secret',
       {
         expiresIn: '15m',
@@ -363,7 +411,7 @@ export class AppService {
     );
 
     const refreshToken = jwt.sign(
-      { id: existingUser.id, role: 'user' },
+      { id: existingUser.id, role: role },
       (process.env.REFRESH_TOKEN_SECRET as string) || 'refresh_token_secret',
       {
         expiresIn: '7d',
@@ -475,9 +523,9 @@ export class AppService {
     if (!existingUser) {
       throw new AuthError('Forbidden! User not found.');
     }
-
+    const role = existingUser.role ? existingUser.role.toLowerCase() : 'user';
     const accessToken = jwt.sign(
-      { id: existingUser.id, role: decoded.role || 'user' },
+      { id: existingUser.id, role: decoded.role || role },
       (process.env.ACCESS_TOKEN_SECRET as string) || 'access_token_secret',
       {
         expiresIn: '15m',

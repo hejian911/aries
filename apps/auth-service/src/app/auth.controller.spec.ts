@@ -266,6 +266,30 @@ describe('AppController & TcpErrorFilter', () => {
     });
   });
 
+  describe('loginSeller', () => {
+    it('should authenticate seller and send login OTP via AppService.loginSeller', async () => {
+      const appController = app.get<AppController>(AppController);
+      const service = app.get<AppService>(AppService);
+      const mockResult = {
+        message: 'OTP sent to your email. Please verify your login.',
+        requiresOtp: true,
+        email: 'seller@example.com',
+      };
+      jest.spyOn(service, 'loginSeller').mockResolvedValue(mockResult);
+
+      const validPayload = {
+        body: {
+          email: 'seller@example.com',
+          password: 'password123',
+        },
+      };
+
+      await expect(appController.loginSeller(validPayload)).resolves.toEqual(
+        mockResult,
+      );
+    });
+  });
+
   describe('verifyLoginOtp', () => {
     it('should verify login OTP and return tokens via AppService.verifyLoginOtp', async () => {
       (redis.get as jest.Mock).mockImplementation((key: string) => {
@@ -733,6 +757,28 @@ describe('AppController & TcpErrorFilter', () => {
           {
             body: {
               sellerId: 'seller-123',
+            },
+          },
+        ),
+      ).resolves.toEqual(mockResult);
+    });
+
+    it('should route login_seller to loginSeller', async () => {
+      const service = app.get<AppService>(AppService);
+      const mockResult = {
+        message: 'OTP sent to your email. Please verify your login.',
+        requiresOtp: true,
+        email: 'seller@example.com',
+      };
+      jest.spyOn(service, 'loginSeller').mockResolvedValue(mockResult);
+
+      await expect(
+        invokeTcpPattern(
+          { cmd: AUTH_TCP_ROUTES.LOGIN_SELLER },
+          {
+            body: {
+              email: 'seller@example.com',
+              password: 'password123',
             },
           },
         ),
