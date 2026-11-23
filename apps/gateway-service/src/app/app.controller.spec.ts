@@ -67,6 +67,13 @@ describe('AppController', () => {
           email: payload.body.email,
         });
       }),
+      loginSeller: jest.fn().mockImplementation((payload) => {
+        return of({
+          message: 'OTP sent to your email. Please verify your login.',
+          requiresOtp: true,
+          email: payload.body.email,
+        });
+      }),
       verifyLoginOtp: jest.fn().mockImplementation((payload) => {
         return of({
           message: 'User logged in successfully',
@@ -401,6 +408,45 @@ describe('AppController', () => {
             message: 'OTP sent to your email. Please verify your login.',
             requiresOtp: true,
             email: 'test@example.com',
+          });
+          done();
+        },
+      });
+    });
+  });
+
+  describe('loginSeller', () => {
+    it('should construct the payload and call appService.loginSeller', (done) => {
+      const mockBody = {
+        email: 'seller@example.com',
+        password: 'password123',
+      };
+      const mockQuery = {};
+      const mockReq = { cookies: {} };
+      const mockRes = { cookie: jest.fn() };
+      const expectedPayload = {
+        body: mockBody,
+        query: mockQuery,
+        cookies: mockReq.cookies,
+      };
+
+      const result = appController.loginSeller(
+        mockBody,
+        mockQuery,
+        mockReq,
+        mockRes,
+      );
+
+      expect(appService.loginSeller).toHaveBeenCalledWith(expectedPayload);
+      expect(appService.loginSeller).toHaveBeenCalledTimes(1);
+
+      result.subscribe({
+        next: (value) => {
+          expect(mockRes.cookie).not.toHaveBeenCalled();
+          expect(value).toEqual({
+            message: 'OTP sent to your email. Please verify your login.',
+            requiresOtp: true,
+            email: 'seller@example.com',
           });
           done();
         },

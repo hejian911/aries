@@ -232,6 +232,54 @@ describe('AppService', () => {
     });
   });
 
+  describe('loginSeller', () => {
+    const mockPayload = {
+      body: {
+        email: 'seller@example.com',
+        password: 'password123',
+      },
+      query: {},
+    };
+
+    it('should send login_seller command and return the response', (done) => {
+      const expectedResponse = {
+        message: 'OTP sent to your email. Please verify your login.',
+        requiresOtp: true,
+        email: 'seller@example.com',
+      };
+      mockClientProxy.send.mockReturnValue(of(expectedResponse));
+
+      service.loginSeller(mockPayload).subscribe({
+        next: (result) => {
+          expect(result).toEqual(expectedResponse);
+          expect(mockClientProxy.send).toHaveBeenCalledWith(
+            { cmd: 'login_seller' },
+            mockPayload,
+          );
+          done();
+        },
+      });
+    });
+
+    it('should forward structured TCP AuthError as HttpException', (done) => {
+      const tcpError = {
+        status: 'error',
+        statusCode: 401,
+        message: 'Seller does not exist with this email!',
+      };
+      mockClientProxy.send.mockReturnValue(throwError(() => tcpError));
+
+      service.loginSeller(mockPayload).subscribe({
+        error: (error) => {
+          expect(error).toBeInstanceOf(HttpException);
+          expect(error.getStatus()).toBe(401);
+          expect(error.getResponse()).toEqual(tcpError);
+          done();
+        },
+      });
+    });
+  });
+
   describe('verifyLoginOtp', () => {
     const mockPayload = {
       body: {

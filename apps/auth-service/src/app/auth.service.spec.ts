@@ -476,6 +476,106 @@ describe('AppService & Auth Helpers', () => {
     });
   });
 
+  describe('loginSeller', () => {
+    it('should authenticate seller and send login OTP', async () => {
+      const hashedPassword = await bcrypt.hash('password123', 10);
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({
+        id: 'user-seller-1',
+        name: 'Seller User',
+        email: 'seller@example.com',
+        password: hashedPassword,
+        seller: {
+          id: 'seller-1',
+          name: 'Jane Store',
+          email: 'seller@example.com',
+        },
+      });
+
+      const result = await service.loginSeller({
+        body: {
+          email: 'seller@example.com',
+          password: 'password123',
+        },
+      });
+
+      expect(result).toEqual({
+        message: 'OTP sent to your email. Please verify your login.',
+        requiresOtp: true,
+        email: 'seller@example.com',
+      });
+      expect(sendMailModule.sendEmail).toHaveBeenCalledWith(
+        'seller@example.com',
+        'Verify your email',
+        'login-verification-mail',
+        expect.objectContaining({
+          name: 'Jane Store',
+          otp: expect.stringMatching(/^\d{6}$/),
+        }),
+      );
+      expect(redis.set).toHaveBeenCalledWith(
+        'login_otp_pending:seller@example.com',
+        'true',
+        'EX',
+        300,
+      );
+    });
+
+    it('should throw ValidationError when email or password is missing', async () => {
+      await expect(
+        service.loginSeller({
+          body: { email: 'seller@example.com' },
+        } as any),
+      ).rejects.toThrow(new ValidationError('Please provide all the required fields'));
+    });
+
+    it('should throw AuthError when user does not exist with email', async () => {
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue(null);
+
+      await expect(
+        service.loginSeller({
+          body: { email: 'missing@example.com', password: 'password123' },
+        }),
+      ).rejects.toThrow(new AuthError('Seller does not exist with this email!'));
+    });
+
+    it('should throw AuthError when user exists but has no seller record', async () => {
+      const hashedPassword = await bcrypt.hash('password123', 10);
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({
+        id: 'user-regular-1',
+        name: 'Regular User',
+        email: 'regular@example.com',
+        password: hashedPassword,
+        seller: null,
+      });
+
+      await expect(
+        service.loginSeller({
+          body: { email: 'regular@example.com', password: 'password123' },
+        }),
+      ).rejects.toThrow(new AuthError('Seller does not exist with this email!'));
+    });
+
+    it('should throw ValidationError when password is invalid', async () => {
+      const hashedPassword = await bcrypt.hash('password123', 10);
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({
+        id: 'user-seller-1',
+        name: 'Seller User',
+        email: 'seller@example.com',
+        password: hashedPassword,
+        seller: {
+          id: 'seller-1',
+          name: 'Jane Store',
+        },
+      });
+
+      await expect(
+        service.loginSeller({
+          body: { email: 'seller@example.com', password: 'wrongpassword' },
+        }),
+      ).rejects.toThrow(new ValidationError('Invalid password'));
+    });
+  });
+
   describe('verifyLoginOtp', () => {
     it('should verify OTP, issue access_token and refresh_token, and set cookies', async () => {
       (redis.get as jest.Mock).mockImplementation((key: string) => {

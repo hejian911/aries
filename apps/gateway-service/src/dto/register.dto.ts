@@ -110,6 +110,20 @@ export class LoginUserDto {
   password!: string;
 }
 
+export class LoginSellerDto {
+  @ApiProperty({
+    description: 'Email address of the seller',
+    example: 'seller@company.com',
+  })
+  email!: string;
+
+  @ApiProperty({
+    description: 'Password for the seller account',
+    example: 'StrongPassword123!',
+  })
+  password!: string;
+}
+
 export class VerifyLoginOtpDto {
   @ApiProperty({
     description: 'Email address of the user',

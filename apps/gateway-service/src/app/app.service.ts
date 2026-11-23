@@ -152,6 +152,24 @@ export class AppService {
     );
   }
 
+  loginSeller(payload: {
+    body: any;
+    query?: any;
+    cookies?: Record<string, string>;
+  }) {
+    return this.client.send({ cmd: AUTH_TCP_ROUTES.LOGIN_SELLER }, payload).pipe(
+      timeout(MICROSERVICE_TIMEOUT_MS),
+      catchError((err) => {
+        if (err?.statusCode) {
+          return throwError(() => new HttpException(err, err.statusCode));
+        }
+        return throwError(
+          () => new RequestTimeoutException('Service unavailable'),
+        );
+      }),
+    );
+  }
+
   verifyLoginOtp(payload: {
     body: any;
     query?: any;
