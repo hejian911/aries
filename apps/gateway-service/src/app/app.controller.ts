@@ -27,6 +27,7 @@ import {
   ResetPasswordDto,
   RefreshTokenDto,
   CreateShopDto,
+  CreateStripeConnectAccountLinkDto,
 } from '../dto/register.dto';
 import { Public } from '../common/public.decorator';
 import { setCookies } from '../utils/cookies/setCookies';
@@ -246,6 +247,44 @@ export class AppController {
   ) {
     const payload = { body, query, cookies: req.cookies, user: req.user };
     return this.appService.createShop(payload);
+  }
+
+  @Public()
+  @Post('create-stripe-connect-account-link')
+  @ApiOperation({
+    summary: 'Create Stripe Connect Account Onboarding Link',
+    description:
+      'Generates a Stripe Connect Account Link URL for seller onboarding/payout setup.',
+  })
+  @ApiBody({ type: CreateStripeConnectAccountLinkDto })
+  @ApiResponse({
+    status: 201,
+    description: 'Stripe Connect account link generated successfully.',
+    schema: {
+      example: {
+        message: 'Stripe connect account link created successfully',
+        url: 'https://connect.stripe.com/setup/s/sample_link',
+        stripeAccountId: 'acct_1234567890',
+        expiresAt: 1700000300,
+      },
+    },
+  })
+  @ApiResponse({
+    status: 400,
+    description:
+      'Validation error: Missing seller identification, seller not found, or Stripe API error.',
+  })
+  createStripeConnectAccountLink(
+    @Body() body: CreateStripeConnectAccountLinkDto,
+    @Query() query: any,
+    @Req()
+    req: {
+      cookies?: Record<string, string>;
+      user?: any;
+    },
+  ) {
+    const payload = { body, query, cookies: req.cookies, user: req.user };
+    return this.appService.createStripeConnectAccountLink(payload);
   }
 
   @Public()

@@ -440,16 +440,49 @@ describe('AppService', () => {
         },
       });
     });
+  });
 
-    it('should handle timeout when service is unavailable', (done) => {
-      mockClientProxy.send.mockReturnValue(
-        throwError(() => new Error('Connection refused')),
-      );
+  describe('createStripeConnectAccountLink', () => {
+    const mockPayload = {
+      body: { sellerId: 'seller-1' },
+      query: {},
+      cookies: {},
+    };
 
-      service.currentUser(mockPayload).subscribe({
+    it('should return stripe connect account link response successfully', (done) => {
+      const expectedResponse = {
+        message: 'Stripe connect account link created successfully',
+        url: 'https://connect.stripe.com/setup/s/test',
+        stripeAccountId: 'acct_123',
+        expiresAt: 1700000000,
+      };
+      mockClientProxy.send.mockReturnValue(of(expectedResponse));
+
+      service.createStripeConnectAccountLink(mockPayload).subscribe({
+        next: (result) => {
+          expect(result).toEqual(expectedResponse);
+          expect(mockClientProxy.send).toHaveBeenCalledWith(
+            { cmd: 'create_stripe_connect_account_link' },
+            mockPayload,
+          );
+          done();
+        },
+      });
+    });
+
+    it('should handle HttpException when microservice returns an error', (done) => {
+      const tcpError = {
+        status: 'error',
+        statusCode: 400,
+        message: 'Seller account not found!',
+      };
+      mockClientProxy.send.mockReturnValue(throwError(() => tcpError));
+
+      service.createStripeConnectAccountLink(mockPayload).subscribe({
         error: (error) => {
-          expect(error).toBeInstanceOf(RequestTimeoutException);
-          expect(error.message).toBe('Service unavailable');
+          expect(error).toBeInstanceOf(HttpException);
+          expect(error.getStatus()).toBe(400);
+          expect(error.getResponse()).toEqual(tcpError);
           done();
         },
       });

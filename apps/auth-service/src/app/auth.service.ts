@@ -15,6 +15,8 @@ import { setCookies } from '../utils/cookies/setCookies';
 import { ICookieResponse } from '../utils/interface/ICookieReponse';
 import { IUserRegistration } from '../utils/interface/IUserRegistration';
 import { ICreateShop } from '../utils/interface/ICreateShop';
+import { ICreateStripeAccountLink } from '../utils/interface/ICreateStripeAccountLink';
+import { stripe } from '../utils/stripe';
 
 
 
@@ -554,5 +556,99 @@ export class AppService {
   }
 
 
-  /*TODO [AR-71] */
+  async createStripeConnectAccountLink(payload: ICreateStripeAccountLink) {
+    const body = (payload?.body ?? payload ?? {}) as Record<string, any>;
+    const sellerId = body?.sellerId || payload?.sellerId;
+    const userId = body?.userId || payload?.userId || payload?.user?.id;
+    const email = body?.email || payload?.email || payload?.user?.email;
+    const refreshUrl = body?.refreshUrl || payload?.refreshUrl;
+    const returnUrl = body?.returnUrl || payload?.returnUrl;
+    const country = body?.country || payload?.country;
+
+    if (!sellerId && !userId && !email) {
+      throw new ValidationError(
+        'Seller identification (sellerId, userId, or email) is required to create a Stripe Connect account link',
+      );
+    }
+
+    let seller = null;
+    if (sellerId) {
+      seller = await prisma.seller.findUnique({
+        where: { id: sellerId },
+      });
+    } else if (userId) {
+      seller = await prisma.seller.findUnique({
+        where: { userId },
+      });
+    } else if (email) {
+      seller = await prisma.seller.findUnique({
+        where: { email },
+      });
+    }
+
+    if (!seller) {
+      throw new ValidationError(
+        'Seller account not found! Only registered sellers can connect a Stripe account.',
+      );
+    }
+
+    let stripeAccountId = seller.stripeId;
+
+    try {
+      if (!stripeAccountId) {
+        const accountParams: any = {
+          type: 'express',
+          email: seller.email,
+          capabilities: {
+            card_payments: { requested: true },
+            transfers: { requested: true },
+          },
+          metadata: {
+            sellerId: seller.id,
+            userId: seller.userId,
+          },
+        };
+
+        if (country) {
+          accountParams.country = country;
+        }
+
+        const account = await stripe.accounts.create(accountParams);
+        stripeAccountId = account.id;
+
+        await prisma.seller.update({
+          where: { id: seller.id },
+          data: { stripeId: stripeAccountId },
+        });
+      }
+
+      const defaultRefreshUrl =
+        process.env.STRIPE_REFRESH_URL ||
+        `${process.env.FRONTEND_URL || 'http://localhost:4200'}/signup?step=3`;
+      const defaultReturnUrl =
+        process.env.STRIPE_RETURN_URL ||
+        `${process.env.FRONTEND_URL || 'http://localhost:4200'}/dashboard`;
+
+      const accountLink = await stripe.accountLinks.create({
+        account: stripeAccountId,
+        refresh_url: refreshUrl || defaultRefreshUrl,
+        return_url: returnUrl || defaultReturnUrl,
+        type: 'account_onboarding',
+      });
+
+      return {
+        message: 'Stripe connect account link created successfully',
+        url: accountLink.url,
+        stripeAccountId,
+        expiresAt: accountLink.expires_at,
+      };
+    } catch (error: any) {
+      if (error instanceof ValidationError || error instanceof AuthError) {
+        throw error;
+      }
+      throw new ValidationError(
+        error?.message || 'Failed to create Stripe Connect account link',
+      );
+    }
+  }
 }
