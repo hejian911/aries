@@ -110,12 +110,54 @@ export class AppService {
     );
   }
 
+  createStripeConnectAccountLink(payload: {
+    body: any;
+    query?: any;
+    cookies?: Record<string, string>;
+    user?: any;
+  }) {
+    return this.client
+      .send(
+        { cmd: AUTH_TCP_ROUTES.CREATE_STRIPE_CONNECT_ACCOUNT_LINK },
+        payload,
+      )
+      .pipe(
+        timeout(MICROSERVICE_TIMEOUT_MS),
+        catchError((err) => {
+          if (err?.statusCode) {
+            return throwError(() => new HttpException(err, err.statusCode));
+          }
+          return throwError(
+            () => new RequestTimeoutException('Service unavailable'),
+          );
+        }),
+      );
+  }
+
   loginUser(payload: {
     body: any;
     query?: any;
     cookies?: Record<string, string>;
   }) {
     return this.client.send({ cmd: AUTH_TCP_ROUTES.LOGIN_USER }, payload).pipe(
+      timeout(MICROSERVICE_TIMEOUT_MS),
+      catchError((err) => {
+        if (err?.statusCode) {
+          return throwError(() => new HttpException(err, err.statusCode));
+        }
+        return throwError(
+          () => new RequestTimeoutException('Service unavailable'),
+        );
+      }),
+    );
+  }
+
+  loginSeller(payload: {
+    body: any;
+    query?: any;
+    cookies?: Record<string, string>;
+  }) {
+    return this.client.send({ cmd: AUTH_TCP_ROUTES.LOGIN_SELLER }, payload).pipe(
       timeout(MICROSERVICE_TIMEOUT_MS),
       catchError((err) => {
         if (err?.statusCode) {

@@ -27,6 +27,8 @@ import {
   ResetPasswordDto,
   RefreshTokenDto,
   CreateShopDto,
+  CreateStripeConnectAccountLinkDto,
+  LoginSellerDto,
 } from '../dto/register.dto';
 import { Public } from '../common/public.decorator';
 import { setCookies } from '../utils/cookies/setCookies';
@@ -249,6 +251,44 @@ export class AppController {
   }
 
   @Public()
+  @Post('create-stripe-connect-account-link')
+  @ApiOperation({
+    summary: 'Create Stripe Connect Account Onboarding Link',
+    description:
+      'Generates a Stripe Connect Account Link URL for seller onboarding/payout setup.',
+  })
+  @ApiBody({ type: CreateStripeConnectAccountLinkDto })
+  @ApiResponse({
+    status: 201,
+    description: 'Stripe Connect account link generated successfully.',
+    schema: {
+      example: {
+        message: 'Stripe connect account link created successfully',
+        url: 'https://connect.stripe.com/setup/s/sample_link',
+        stripeAccountId: 'acct_1234567890',
+        expiresAt: 1700000300,
+      },
+    },
+  })
+  @ApiResponse({
+    status: 400,
+    description:
+      'Validation error: Missing seller identification, seller not found, or Stripe API error.',
+  })
+  createStripeConnectAccountLink(
+    @Body() body: CreateStripeConnectAccountLinkDto,
+    @Query() query: any,
+    @Req()
+    req: {
+      cookies?: Record<string, string>;
+      user?: any;
+    },
+  ) {
+    const payload = { body, query, cookies: req.cookies, user: req.user };
+    return this.appService.createStripeConnectAccountLink(payload);
+  }
+
+  @Public()
   @Post('login')
   @ApiOperation({
     summary: 'User Login (Send OTP)',
@@ -283,6 +323,55 @@ export class AppController {
   ) {
     const payload = { body, query, cookies: req.cookies };
     return this.appService.loginUser(payload).pipe(
+      map((response: any) => {
+        if (response?.refreshToken) {
+          setCookies(res, 'refresh_token', response.refreshToken);
+        }
+        if (response?.accessToken) {
+          setCookies(res, 'access_token', response.accessToken);
+        }
+        const { accessToken, refreshToken, ...rest } = response || {};
+        return rest;
+      }),
+    );
+  }
+
+  @Public()
+  @Post('login-seller')
+  @Post('login_seller')
+  @ApiOperation({
+    summary: 'Seller Login (Send OTP)',
+    description:
+      'Authenticates seller email and password and sends a 6-digit login verification OTP to the seller email.',
+  })
+  @ApiBody({ type: LoginSellerDto })
+  @ApiResponse({
+    status: 201,
+    description: 'Credentials verified and login OTP sent successfully.',
+    schema: {
+      example: {
+        message: 'OTP sent to your email. Please verify your login.',
+        requiresOtp: true,
+        email: 'seller@company.com',
+      },
+    },
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Missing fields, invalid password, or OTP restriction active.',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Seller does not exist with this email.',
+  })
+  loginSeller(
+    @Body() body: LoginSellerDto,
+    @Query() query: any,
+    @Req() req: { cookies?: Record<string, string> },
+    @Res({ passthrough: true }) res: ICookieResponse,
+  ) {
+    const payload = { body, query, cookies: req.cookies };
+    return this.appService.loginSeller(payload).pipe(
       map((response: any) => {
         if (response?.refreshToken) {
           setCookies(res, 'refresh_token', response.refreshToken);

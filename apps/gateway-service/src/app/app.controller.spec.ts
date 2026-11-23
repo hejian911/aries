@@ -52,7 +52,22 @@ describe('AppController', () => {
           },
         });
       }),
+      createStripeConnectAccountLink: jest.fn().mockImplementation((payload) => {
+        return of({
+          message: 'Stripe connect account link created successfully',
+          url: 'https://connect.stripe.com/setup/s/sample_link',
+          stripeAccountId: 'acct_123',
+          expiresAt: 1700000000,
+        });
+      }),
       loginUser: jest.fn().mockImplementation((payload) => {
+        return of({
+          message: 'OTP sent to your email. Please verify your login.',
+          requiresOtp: true,
+          email: payload.body.email,
+        });
+      }),
+      loginSeller: jest.fn().mockImplementation((payload) => {
         return of({
           message: 'OTP sent to your email. Please verify your login.',
           requiresOtp: true,
@@ -244,6 +259,39 @@ describe('AppController', () => {
     });
   });
 
+  describe('createStripeConnectAccountLink', () => {
+    it('should construct the payload and call appService.createStripeConnectAccountLink', (done) => {
+      const mockBody = {
+        sellerId: 'seller-1',
+      };
+      const mockQuery = {};
+      const mockReq = { cookies: {}, user: { id: 'user-1' } };
+      const expectedPayload = {
+        body: mockBody,
+        query: mockQuery,
+        cookies: mockReq.cookies,
+        user: mockReq.user,
+      };
+
+      appController
+        .createStripeConnectAccountLink(mockBody, mockQuery, mockReq)
+        .subscribe({
+          next: (response) => {
+            expect(
+              appService.createStripeConnectAccountLink,
+            ).toHaveBeenCalledWith(expectedPayload);
+            expect(response).toEqual({
+              message: 'Stripe connect account link created successfully',
+              url: 'https://connect.stripe.com/setup/s/sample_link',
+              stripeAccountId: 'acct_123',
+              expiresAt: 1700000000,
+            });
+            done();
+          },
+        });
+    });
+  });
+
   describe('createUser', () => {
     it('should construct the payload and call appService.createUser', (done) => {
       const mockBody = {
@@ -360,6 +408,45 @@ describe('AppController', () => {
             message: 'OTP sent to your email. Please verify your login.',
             requiresOtp: true,
             email: 'test@example.com',
+          });
+          done();
+        },
+      });
+    });
+  });
+
+  describe('loginSeller', () => {
+    it('should construct the payload and call appService.loginSeller', (done) => {
+      const mockBody = {
+        email: 'seller@example.com',
+        password: 'password123',
+      };
+      const mockQuery = {};
+      const mockReq = { cookies: {} };
+      const mockRes = { cookie: jest.fn() };
+      const expectedPayload = {
+        body: mockBody,
+        query: mockQuery,
+        cookies: mockReq.cookies,
+      };
+
+      const result = appController.loginSeller(
+        mockBody,
+        mockQuery,
+        mockReq,
+        mockRes,
+      );
+
+      expect(appService.loginSeller).toHaveBeenCalledWith(expectedPayload);
+      expect(appService.loginSeller).toHaveBeenCalledTimes(1);
+
+      result.subscribe({
+        next: (value) => {
+          expect(mockRes.cookie).not.toHaveBeenCalled();
+          expect(value).toEqual({
+            message: 'OTP sent to your email. Please verify your login.',
+            requiresOtp: true,
+            email: 'seller@example.com',
           });
           done();
         },

@@ -15,6 +15,8 @@ import { setCookies } from '../utils/cookies/setCookies';
 import { ICookieResponse } from '../utils/interface/ICookieReponse';
 import { IUserRegistration } from '../utils/interface/IUserRegistration';
 import { ICreateShop } from '../utils/interface/ICreateShop';
+import { ICreateStripeAccountLink } from '../utils/interface/ICreateStripeAccountLink';
+import { stripe } from '../utils/stripe';
 
 
 
@@ -223,7 +225,7 @@ export class AppService {
       throw new ValidationError(
         'Seller identification (sellerId or authenticated user) is required to create a shop',
       );
-    } 
+    }
 
     let seller = null;
     if (sellerId) {
@@ -321,6 +323,52 @@ export class AppService {
     };
   }
 
+  async loginSeller(payload: IUserRegistration) {
+    const { email, password } = (payload.body ?? payload) as {
+      email: string;
+      password: string;
+    };
+    if (!email || !password) {
+      throw new ValidationError('Please provide all the required fields');
+    }
+
+    const existingUser = await prisma.user.findUnique({
+      where: {
+        email,
+      },
+      include: {
+        seller: true,
+      },
+    });
+
+    if (!existingUser || !existingUser.seller || !existingUser.password) {
+      throw new AuthError('Seller does not exist with this email!');
+    }
+
+    const isPasswordValid = await bcrypt.compare(
+      password,
+      existingUser.password,
+    );
+    if (!isPasswordValid) {
+      throw new ValidationError('Invalid password');
+    }
+
+    await checkOtpRestrictions(email);
+    await trackOtpRequests(email);
+    await sendOtp(
+      existingUser.seller.name || existingUser.name || 'Seller',
+      email,
+      'login-verification-mail',
+    );
+    await redis.set(`login_otp_pending:${email}`, 'true', 'EX', 60 * 5);
+
+    return {
+      message: 'OTP sent to your email. Please verify your login.',
+      requiresOtp: true,
+      email: existingUser.email,
+    };
+  }
+
   async verifyLoginOtp(payload: IUserRegistration, res?: ICookieResponse) {
     const { email, otp } = (payload?.body ?? payload ?? {}) as {
       email?: string;
@@ -352,8 +400,10 @@ export class AppService {
     await verifyOtp(email, otp);
     await redis.del(`login_otp_pending:${email}`);
 
+    const role = existingUser.role ? existingUser.role.toLowerCase() : 'user';
+
     const accessToken = jwt.sign(
-      { id: existingUser.id, role: 'user' },
+      { id: existingUser.id, role: role },
       (process.env.ACCESS_TOKEN_SECRET as string) || 'access_token_secret',
       {
         expiresIn: '15m',
@@ -361,7 +411,7 @@ export class AppService {
     );
 
     const refreshToken = jwt.sign(
-      { id: existingUser.id, role: 'user' },
+      { id: existingUser.id, role: role },
       (process.env.REFRESH_TOKEN_SECRET as string) || 'refresh_token_secret',
       {
         expiresIn: '7d',
@@ -473,9 +523,9 @@ export class AppService {
     if (!existingUser) {
       throw new AuthError('Forbidden! User not found.');
     }
-
+    const role = existingUser.role ? existingUser.role.toLowerCase() : 'user';
     const accessToken = jwt.sign(
-      { id: existingUser.id, role: decoded.role || 'user' },
+      { id: existingUser.id, role: decoded.role || role },
       (process.env.ACCESS_TOKEN_SECRET as string) || 'access_token_secret',
       {
         expiresIn: '15m',
@@ -554,5 +604,99 @@ export class AppService {
   }
 
 
-  /*TODO [AR-71] */
+  async createStripeConnectAccountLink(payload: ICreateStripeAccountLink) {
+    const body = (payload?.body ?? payload ?? {}) as Record<string, any>;
+    const sellerId = body?.sellerId || payload?.sellerId;
+    const userId = body?.userId || payload?.userId || payload?.user?.id;
+    const email = body?.email || payload?.email || payload?.user?.email;
+    const refreshUrl = body?.refreshUrl || payload?.refreshUrl;
+    const returnUrl = body?.returnUrl || payload?.returnUrl;
+    const country = body?.country || payload?.country;
+
+    if (!sellerId && !userId && !email) {
+      throw new ValidationError(
+        'Seller identification (sellerId, userId, or email) is required to create a Stripe Connect account link',
+      );
+    }
+
+    let seller = null;
+    if (sellerId) {
+      seller = await prisma.seller.findUnique({
+        where: { id: sellerId },
+      });
+    } else if (userId) {
+      seller = await prisma.seller.findUnique({
+        where: { userId },
+      });
+    } else if (email) {
+      seller = await prisma.seller.findUnique({
+        where: { email },
+      });
+    }
+
+    if (!seller) {
+      throw new ValidationError(
+        'Seller account not found! Only registered sellers can connect a Stripe account.',
+      );
+    }
+
+    let stripeAccountId = seller.stripeId;
+
+    try {
+      if (!stripeAccountId) {
+        const accountParams: any = {
+          type: 'express',
+          email: seller.email,
+          capabilities: {
+            card_payments: { requested: true },
+            transfers: { requested: true },
+          },
+          metadata: {
+            sellerId: seller.id,
+            userId: seller.userId,
+          },
+        };
+
+        if (country) {
+          accountParams.country = country;
+        }
+
+        const account = await stripe.accounts.create(accountParams);
+        stripeAccountId = account.id;
+
+        await prisma.seller.update({
+          where: { id: seller.id },
+          data: { stripeId: stripeAccountId },
+        });
+      }
+
+      const defaultRefreshUrl =
+        process.env.STRIPE_REFRESH_URL ||
+        `${process.env.FRONTEND_URL || 'http://localhost:4200'}/signup?step=3`;
+      const defaultReturnUrl =
+        process.env.STRIPE_RETURN_URL ||
+        `${process.env.FRONTEND_URL || 'http://localhost:4200'}/dashboard`;
+
+      const accountLink = await stripe.accountLinks.create({
+        account: stripeAccountId,
+        refresh_url: refreshUrl || defaultRefreshUrl,
+        return_url: returnUrl || defaultReturnUrl,
+        type: 'account_onboarding',
+      });
+
+      return {
+        message: 'Stripe connect account link created successfully',
+        url: accountLink.url,
+        stripeAccountId,
+        expiresAt: accountLink.expires_at,
+      };
+    } catch (error: any) {
+      if (error instanceof ValidationError || error instanceof AuthError) {
+        throw error;
+      }
+      throw new ValidationError(
+        error?.message || 'Failed to create Stripe Connect account link',
+      );
+    }
+  }
 }
