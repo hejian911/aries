@@ -210,3 +210,44 @@ export class CreateShopDto {
   })
   sellerId?: string;
 }
+
+export class CreateStripeConnectAccountLinkDto {
+  @ApiPropertyOptional({
+    description:
+      'Seller ID to link (optional if authenticated or if email/userId is provided)',
+    example: '663e1a2b3c4d5e6f7a8b9c0d',
+  })
+  sellerId?: string;
+
+  @ApiPropertyOptional({
+    description: 'User ID associated with the seller',
+    example: '663e1a2b3c4d5e6f7a8b9c0e',
+  })
+  userId?: string;
+
+  @ApiPropertyOptional({
+    description: 'Email address of the seller',
+    example: 'seller@example.com',
+  })
+  email?: string;
+
+  @ApiPropertyOptional({
+    description: 'Country of the seller (ISO two-letter code, e.g. AU or US)',
+    example: 'AU',
+  })
+  country?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'URL where Stripe redirects the seller if the link expires or onboarding needs to be refreshed',
+    example: 'http://localhost:4200/signup?step=3',
+  })
+  refreshUrl?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'URL where Stripe redirects the seller after completing onboarding flow',
+    example: 'http://localhost:4200/dashboard',
+  })
+  returnUrl?: string;
+}

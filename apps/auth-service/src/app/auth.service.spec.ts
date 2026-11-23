@@ -7,6 +7,20 @@ import { AuthError, ValidationError } from '@aries/error-handler';
 import { AppService } from './auth.service';
 import { trackOtpRequests, verifyOtp } from '../utils/auth.helper';
 import * as sendMailModule from '../utils/sendMail';
+import { stripe } from '../utils/stripe';
+
+jest.mock('../utils/stripe', () => ({
+  __esModule: true,
+  stripe: {
+    accounts: {
+      create: jest.fn(),
+    },
+    accountLinks: {
+      create: jest.fn(),
+    },
+  },
+  getStripeClient: jest.fn(),
+}));
 
 jest.mock('@aries/database', () => {
   const user = {
@@ -122,7 +136,7 @@ describe('AppService & Auth Helpers', () => {
     });
 
     it('should throw ValidationError if user already exists', async () => {
-      (prisma.users.findUnique as jest.Mock).mockResolvedValue({
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({
         id: '1',
         email: 'test@example.com',
       });
@@ -144,11 +158,11 @@ describe('AppService & Auth Helpers', () => {
 
   describe('createUser', () => {
     it('should verify OTP, hash password, and create user in database', async () => {
-      (prisma.users.findUnique as jest.Mock).mockResolvedValue(null);
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue(null);
       (redis.get as jest.Mock).mockImplementation((key: string) =>
         Promise.resolve(key === 'otp:test@example.com' ? '123456' : null),
       );
-      (prisma.users.create as jest.Mock).mockResolvedValue({
+      (prisma.user.create as jest.Mock).mockResolvedValue({
         id: 'user-1',
         name: 'Test User',
         email: 'test@example.com',
@@ -173,7 +187,7 @@ describe('AppService & Auth Helpers', () => {
           email: 'test@example.com',
         },
       });
-      expect(prisma.users.create).toHaveBeenCalledWith({
+      expect(prisma.user.create).toHaveBeenCalledWith({
         data: {
           name: 'Test User',
           email: 'test@example.com',
@@ -192,7 +206,7 @@ describe('AppService & Auth Helpers', () => {
       );
     });
 
-    it('should reject locked accounts before querying prisma.users.findUnique', async () => {
+    it('should reject locked accounts before querying prisma.user.findUnique', async () => {
       (redis.get as jest.Mock).mockImplementation((key: string) =>
         Promise.resolve(key === 'otp_lock:test@example.com' ? 'locked' : null),
       );
@@ -211,11 +225,11 @@ describe('AppService & Auth Helpers', () => {
           'Account locked due to multiple failed attempts! Try again after 30 minutes',
         ),
       );
-      expect(prisma.users.findUnique).not.toHaveBeenCalled();
+      expect(prisma.user.findUnique).not.toHaveBeenCalled();
     });
 
     it('should throw ValidationError if OTP is invalid', async () => {
-      (prisma.users.findUnique as jest.Mock).mockResolvedValue(null);
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue(null);
       (redis.get as jest.Mock).mockImplementation((key: string) =>
         Promise.resolve(key === 'otp:test@example.com' ? '123456' : null),
       );
@@ -399,7 +413,7 @@ describe('AppService & Auth Helpers', () => {
   describe('loginUser', () => {
     it('should validate credentials, send login OTP, and set pending login flag', async () => {
       const hashedPassword = await bcrypt.hash('password123', 10);
-      (prisma.users.findUnique as jest.Mock).mockResolvedValue({
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({
         id: 'user-1',
         name: 'Test User',
         email: 'test@example.com',
@@ -436,7 +450,7 @@ describe('AppService & Auth Helpers', () => {
     });
 
     it('should throw AuthError when user does not exist', async () => {
-      (prisma.users.findUnique as jest.Mock).mockResolvedValue(null);
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue(null);
 
       await expect(
         service.loginUser({
@@ -447,7 +461,7 @@ describe('AppService & Auth Helpers', () => {
 
     it('should throw ValidationError when password is invalid', async () => {
       const hashedPassword = await bcrypt.hash('password123', 10);
-      (prisma.users.findUnique as jest.Mock).mockResolvedValue({
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({
         id: 'user-1',
         name: 'Test User',
         email: 'test@example.com',
@@ -473,7 +487,7 @@ describe('AppService & Auth Helpers', () => {
         }
         return Promise.resolve(null);
       });
-      (prisma.users.findUnique as jest.Mock).mockResolvedValue({
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({
         id: 'user-1',
         name: 'Test User',
         email: 'test@example.com',
@@ -543,7 +557,7 @@ describe('AppService & Auth Helpers', () => {
         }
         return Promise.resolve(null);
       });
-      (prisma.users.findUnique as jest.Mock).mockResolvedValue({
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({
         id: 'user-1',
         name: 'Test User',
         email: 'test@example.com',
@@ -559,7 +573,7 @@ describe('AppService & Auth Helpers', () => {
 
   describe('userForgotPassword', () => {
     it('should verify user exists, track OTP requests, and send forgot-password OTP email', async () => {
-      (prisma.users.findUnique as jest.Mock).mockResolvedValue({
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({
         id: 'user-1',
         name: 'Test User',
         email: 'test@example.com',
@@ -572,7 +586,7 @@ describe('AppService & Auth Helpers', () => {
       expect(result).toEqual({
         message: 'OTP sent to your email. Please verify your account.',
       });
-      expect(prisma.users.findUnique).toHaveBeenCalledWith({
+      expect(prisma.user.findUnique).toHaveBeenCalledWith({
         where: { email: 'test@example.com' },
       });
       expect(sendMailModule.sendEmail).toHaveBeenCalledWith(
@@ -591,7 +605,7 @@ describe('AppService & Auth Helpers', () => {
         new ValidationError('Email is required!'),
       );
 
-      (prisma.users.findUnique as jest.Mock).mockResolvedValue(null);
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue(null);
       await expect(
         service.userForgotPassword({ body: { email: 'missing@example.com' } }),
       ).rejects.toThrow(new ValidationError('user not found!'));
@@ -601,7 +615,7 @@ describe('AppService & Auth Helpers', () => {
   describe('resetUserPassword', () => {
     it('should verify OTP, hash new password, and update user password', async () => {
       const oldHashedPassword = await bcrypt.hash('oldPassword123', 10);
-      (prisma.users.findUnique as jest.Mock).mockResolvedValue({
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({
         id: 'user-1',
         name: 'Test User',
         email: 'test@example.com',
@@ -610,7 +624,7 @@ describe('AppService & Auth Helpers', () => {
       (redis.get as jest.Mock).mockImplementation((key: string) =>
         Promise.resolve(key === 'otp:test@example.com' ? '123456' : null),
       );
-      (prisma.users.update as jest.Mock).mockResolvedValue({
+      (prisma.user.update as jest.Mock).mockResolvedValue({
         id: 'user-1',
         name: 'Test User',
         email: 'test@example.com',
@@ -627,7 +641,7 @@ describe('AppService & Auth Helpers', () => {
       expect(result).toEqual({
         message: 'Password reset successfully!',
       });
-      expect(prisma.users.update).toHaveBeenCalledWith({
+      expect(prisma.user.update).toHaveBeenCalledWith({
         where: { email: 'test@example.com' },
         data: { password: expect.any(String) },
       });
@@ -664,7 +678,7 @@ describe('AppService & Auth Helpers', () => {
     });
 
     it('should throw ValidationError if user does not exist', async () => {
-      (prisma.users.findUnique as jest.Mock).mockResolvedValue(null);
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue(null);
 
       await expect(
         service.resetUserPassword({
@@ -679,7 +693,7 @@ describe('AppService & Auth Helpers', () => {
 
     it('should throw ValidationError if new password matches the old password', async () => {
       const oldHashedPassword = await bcrypt.hash('samePassword123', 10);
-      (prisma.users.findUnique as jest.Mock).mockResolvedValue({
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({
         id: 'user-1',
         name: 'Test User',
         email: 'test@example.com',
@@ -702,7 +716,7 @@ describe('AppService & Auth Helpers', () => {
           'New password cannot be the same as the old password!',
         ),
       );
-      expect(prisma.users.update).not.toHaveBeenCalled();
+      expect(prisma.user.update).not.toHaveBeenCalled();
     });
   });
 
@@ -713,7 +727,7 @@ describe('AppService & Auth Helpers', () => {
         process.env.REFRESH_TOKEN_SECRET || 'refresh_token_secret',
         { expiresIn: '7d' },
       );
-      (prisma.users.findUnique as jest.Mock).mockResolvedValue({
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({
         id: 'user-1',
         name: 'Test User',
         email: 'test@example.com',
@@ -727,7 +741,7 @@ describe('AppService & Auth Helpers', () => {
         mockRes,
       );
 
-      expect(prisma.users.findUnique).toHaveBeenCalledWith({
+      expect(prisma.user.findUnique).toHaveBeenCalledWith({
         where: { id: 'user-1' },
       });
       expect(result).toEqual({
@@ -756,7 +770,7 @@ describe('AppService & Auth Helpers', () => {
         process.env.REFRESH_TOKEN_SECRET || 'refresh_token_secret',
         { expiresIn: '7d' },
       );
-      (prisma.users.findUnique as jest.Mock).mockResolvedValue({
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({
         id: 'user-1',
         name: 'Test User',
         email: 'test@example.com',
@@ -799,7 +813,7 @@ describe('AppService & Auth Helpers', () => {
         process.env.REFRESH_TOKEN_SECRET || 'refresh_token_secret',
         { expiresIn: '7d' },
       );
-      (prisma.users.findUnique as jest.Mock).mockResolvedValue(null);
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue(null);
 
       await expect(
         service.refreshToken({
@@ -820,11 +834,11 @@ describe('AppService & Auth Helpers', () => {
         createdAt: new Date('2026-01-01'),
         updatedAt: new Date('2026-01-02'),
       };
-      (prisma.users.findUnique as jest.Mock).mockResolvedValue(mockUser);
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue(mockUser);
 
       const result = await service.getCurrentUser({ user: { id: 'user-123' } });
 
-      expect(prisma.users.findUnique).toHaveBeenCalledWith({
+      expect(prisma.user.findUnique).toHaveBeenCalledWith({
         where: { id: 'user-123' },
       });
       expect(result).toEqual({
@@ -856,7 +870,7 @@ describe('AppService & Auth Helpers', () => {
         createdAt: new Date('2026-01-01'),
         updatedAt: new Date('2026-01-02'),
       };
-      (prisma.users.findUnique as jest.Mock).mockResolvedValue(mockUser);
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue(mockUser);
 
       const result = await service.getCurrentUser({
         cookies: { access_token: validAccessToken },
@@ -881,11 +895,142 @@ describe('AppService & Auth Helpers', () => {
     });
 
     it('should throw AuthError when user is not found in database', async () => {
-      (prisma.users.findUnique as jest.Mock).mockResolvedValue(null);
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue(null);
 
       await expect(
         service.getCurrentUser({ user: { id: 'non-existent-user' } }),
       ).rejects.toThrow(new AuthError('User not found!'));
+    });
+  });
+
+  describe('createStripeConnectAccountLink', () => {
+    it('should throw ValidationError when seller identification is missing', async () => {
+      await expect(
+        service.createStripeConnectAccountLink({}),
+      ).rejects.toThrow(
+        new ValidationError(
+          'Seller identification (sellerId, userId, or email) is required to create a Stripe Connect account link',
+        ),
+      );
+    });
+
+    it('should throw ValidationError when seller is not found', async () => {
+      (prisma.seller.findUnique as jest.Mock).mockResolvedValue(null);
+
+      await expect(
+        service.createStripeConnectAccountLink({ sellerId: 'non-existent' }),
+      ).rejects.toThrow(
+        new ValidationError(
+          'Seller account not found! Only registered sellers can connect a Stripe account.',
+        ),
+      );
+    });
+
+    it('should create Stripe account and onboarding account link when seller has no stripeId', async () => {
+      const mockSeller = {
+        id: 'seller-123',
+        userId: 'user-123',
+        name: 'Jane Seller',
+        email: 'seller@example.com',
+        phone_number: '+61412345678',
+        stripeId: null,
+      };
+      (prisma.seller.findUnique as jest.Mock).mockResolvedValue(mockSeller);
+      (stripe.accounts.create as jest.Mock).mockResolvedValue({
+        id: 'acct_new123',
+      });
+      (prisma.seller.update as jest.Mock).mockResolvedValue({
+        ...mockSeller,
+        stripeId: 'acct_new123',
+      });
+      (stripe.accountLinks.create as jest.Mock).mockResolvedValue({
+        url: 'https://connect.stripe.com/setup/s/test_link',
+        expires_at: 1700000000,
+      });
+
+      const result = await service.createStripeConnectAccountLink({
+        sellerId: 'seller-123',
+        country: 'AU',
+      });
+
+      expect(stripe.accounts.create).toHaveBeenCalledWith({
+        type: 'express',
+        email: 'seller@example.com',
+        capabilities: {
+          card_payments: { requested: true },
+          transfers: { requested: true },
+        },
+        metadata: {
+          sellerId: 'seller-123',
+          userId: 'user-123',
+        },
+        country: 'AU',
+      });
+      expect(prisma.seller.update).toHaveBeenCalledWith({
+        where: { id: 'seller-123' },
+        data: { stripeId: 'acct_new123' },
+      });
+      expect(stripe.accountLinks.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          account: 'acct_new123',
+          type: 'account_onboarding',
+        }),
+      );
+      expect(result).toEqual({
+        message: 'Stripe connect account link created successfully',
+        url: 'https://connect.stripe.com/setup/s/test_link',
+        stripeAccountId: 'acct_new123',
+        expiresAt: 1700000000,
+      });
+    });
+
+    it('should reuse existing stripeId when seller already has a stripeId', async () => {
+      const mockSeller = {
+        id: 'seller-456',
+        userId: 'user-456',
+        name: 'Existing Seller',
+        email: 'existing@example.com',
+        stripeId: 'acct_existing999',
+      };
+      (prisma.seller.findUnique as jest.Mock).mockResolvedValue(mockSeller);
+      (stripe.accountLinks.create as jest.Mock).mockResolvedValue({
+        url: 'https://connect.stripe.com/setup/s/existing_link',
+        expires_at: 1700000500,
+      });
+
+      const result = await service.createStripeConnectAccountLink({
+        userId: 'user-456',
+      });
+
+      expect(stripe.accounts.create).not.toHaveBeenCalled();
+      expect(prisma.seller.update).not.toHaveBeenCalled();
+      expect(stripe.accountLinks.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          account: 'acct_existing999',
+          type: 'account_onboarding',
+        }),
+      );
+      expect(result.stripeAccountId).toBe('acct_existing999');
+      expect(result.url).toBe('https://connect.stripe.com/setup/s/existing_link');
+    });
+
+    it('should handle Stripe API error and throw ValidationError', async () => {
+      const mockSeller = {
+        id: 'seller-789',
+        userId: 'user-789',
+        email: 'error@example.com',
+        stripeId: 'acct_err',
+      };
+      (prisma.seller.findUnique as jest.Mock).mockResolvedValue(mockSeller);
+      (stripe.accountLinks.create as jest.Mock).mockRejectedValue(
+        new Error('Stripe API network timeout'),
+      );
+
+      await expect(
+        service.createStripeConnectAccountLink({ email: 'error@example.com' }),
+      ).rejects.toThrow(
+        new ValidationError('Stripe API network timeout'),
+      );
     });
   });
 });

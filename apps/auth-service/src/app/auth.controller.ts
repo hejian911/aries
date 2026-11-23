@@ -46,6 +46,11 @@ export class AppController {
     return this.appService.createShop(payload);
   }
 
+  @MessagePattern({ cmd: AUTH_TCP_ROUTES.CREATE_STRIPE_CONNECT_ACCOUNT_LINK })
+  createStripeConnectAccountLink(@Payload() payload: any) {
+    return this.appService.createStripeConnectAccountLink(payload);
+  }
+
   @MessagePattern({ cmd: AUTH_TCP_ROUTES.LOGIN_USER })
   loginUser(@Payload() payload: IUserRegistration) {
     return this.appService.loginUser(payload);
