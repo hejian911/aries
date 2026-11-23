@@ -523,6 +523,9 @@ importers:
 
   apps/frontend:
     dependencies:
+      '@aries/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@aries/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -676,6 +679,9 @@ importers:
 
   apps/seller-ui:
     dependencies:
+      '@aries/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@aries/ui':
         specifier: workspace:*
         version: link:../../packages/ui

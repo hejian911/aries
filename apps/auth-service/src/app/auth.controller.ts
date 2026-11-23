@@ -1,6 +1,6 @@
 import { Controller, UseGuards } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
-import { AUTH_TCP_ROUTES } from '@aries/contracts';
+import { AUTH_TCP_ROUTES, Role } from '@aries/contracts';
 import { AppService } from './auth.service';
 import { validationRegistrationData } from '../utils/auth.helper';
 import { OtpRestrictionGuard } from '../guards/otp-restriction.guard';
@@ -25,7 +25,7 @@ export class AppController {
   @UseGuards(OtpRestrictionGuard)
   @MessagePattern({ cmd: AUTH_TCP_ROUTES.USER_REGISTRATION })
   userRegistration(@Payload() payload: IUserRegistration) {
-    validationRegistrationData(payload?.body ?? payload, 'user');
+    validationRegistrationData(payload?.body ?? payload, Role.User);
     return this.appService.sendOtpForUserRegistration(payload);
   }
 

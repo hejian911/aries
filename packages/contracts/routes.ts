@@ -26,3 +26,29 @@ export const AUTH_TCP_ROUTES = {
 } as const;
 
 export type AuthTcpRoute = (typeof AUTH_TCP_ROUTES)[keyof typeof AUTH_TCP_ROUTES];
+
+/**
+ * Centralized HTTP API endpoint routes exposed by the API Gateway.
+ * Used by frontends (seller-ui, frontend) and API clients.
+ */
+export const AUTH_HTTP_ROUTES = {
+  HEALTH: '/api/health',
+  DATA: '/api/data',
+  REGISTER: '/api/register',
+  CREATE_USER: '/api/create-user',
+  CREATE_SELLER: '/api/create-seller',
+  LOGIN: '/api/login',
+  LOGIN_SELLER: '/api/login-seller',
+  VERIFY_LOGIN_OTP: '/api/verify-login-otp',
+  FORGOT_PASSWORD: '/api/forgot-password',
+  RESET_PASSWORD: '/api/reset-password',
+  REFRESH_TOKEN: '/api/refresh-token',
+  LOGOUT: '/api/logout',
+  CURRENT_USER: '/api/current-user',
+  CURRENT_SELLER: '/api/current-seller',
+  CREATE_SHOP: '/api/create-shop',
+  CREATE_STRIPE_CONNECT_ACCOUNT_LINK: '/api/create-stripe-connect-account-link',
+} as const;
+
+export type AuthHttpRoute = (typeof AUTH_HTTP_ROUTES)[keyof typeof AUTH_HTTP_ROUTES];
+
