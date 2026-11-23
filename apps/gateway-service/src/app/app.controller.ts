@@ -604,6 +604,57 @@ export class AppController {
     return this.appService.currentUser(payload);
   }
 
+  @Get('current-seller')
+  @ApiOperation({
+    summary: 'Get Current Logged In Seller',
+    description:
+      'Retrieves details of the currently authenticated seller from access token cookie or bearer token.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Current seller details retrieved successfully.',
+    schema: {
+      example: {
+        message: 'Current seller fetched successfully',
+        seller: {
+          id: '663e1a2b3c4d5e6f7a8b9c0e',
+          userId: '663e1a2b3c4d5e6f7a8b9c0d',
+          name: 'Jane Doe',
+          email: 'seller@company.com',
+          phone_number: '+61412345678',
+          isVerified: false,
+          stripeId: null,
+          shop: [],
+        },
+      },
+    },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized! Missing or invalid access token, or user is not a registered seller.',
+  })
+  currentSeller(
+    @Req()
+    req: {
+      user?: any;
+      cookies?: Record<string, string>;
+      headers?: Record<string, any>;
+    },
+  ) {
+    const token =
+      req.cookies?.access_token ||
+      (typeof req.headers?.authorization === 'string' &&
+      req.headers.authorization.startsWith('Bearer ')
+        ? req.headers.authorization.slice(7)
+        : undefined);
+    const payload = {
+      user: req.user,
+      cookies: req.cookies,
+      token,
+    };
+    return this.appService.currentSeller(payload);
+  }
+
   @Public()
   @Post('logout')
   @ApiOperation({

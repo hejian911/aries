@@ -84,4 +84,9 @@ export class AppController {
   getCurrentUser(@Payload() payload: any) {
     return this.appService.getCurrentUser(payload);
   }
+
+  @MessagePattern({ cmd: AUTH_TCP_ROUTES.GET_CURRENT_SELLER })
+  getCurrentSeller(@Payload() payload: any) {
+    return this.appService.getCurrentSeller(payload);
+  }
 }

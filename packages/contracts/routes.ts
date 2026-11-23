@@ -20,6 +20,7 @@ export const AUTH_TCP_ROUTES = {
   // Sellers & Shops
   CREATE_SELLER: 'create_seller',
   LOGIN_SELLER: 'login_seller',
+  GET_CURRENT_SELLER: 'get_current_seller',
   CREATE_SHOP: 'create_shop',
   CREATE_STRIPE_CONNECT_ACCOUNT_LINK: 'create_stripe_connect_account_link',
 } as const;

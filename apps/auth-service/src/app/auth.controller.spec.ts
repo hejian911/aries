@@ -443,6 +443,36 @@ describe('AppController & TcpErrorFilter', () => {
     });
   });
 
+  describe('getCurrentSeller', () => {
+    it('should delegate to AppService.getCurrentSeller and return seller details', async () => {
+      const mockSeller = {
+        id: 'seller-1',
+        userId: '1',
+        name: 'Seller User',
+        email: 'seller@example.com',
+        phone_number: '+61412345678',
+        isVerified: true,
+        stripeId: null,
+        shop: [],
+      };
+      const appController = app.get<AppController>(AppController);
+      const service = app.get<AppService>(AppService);
+      jest.spyOn(service, 'getCurrentSeller').mockResolvedValue({
+        message: 'Current seller fetched successfully',
+        seller: mockSeller as any,
+      });
+
+      const validPayload = { user: { id: '1' } };
+
+      await expect(
+        appController.getCurrentSeller(validPayload),
+      ).resolves.toEqual({
+        message: 'Current seller fetched successfully',
+        seller: mockSeller,
+      });
+    });
+  });
+
   describe('OtpRestrictionGuard', () => {
     const createMockRpcContext = (payload: unknown): ExecutionContext =>
       ({
@@ -780,6 +810,29 @@ describe('AppController & TcpErrorFilter', () => {
               email: 'seller@example.com',
               password: 'password123',
             },
+          },
+        ),
+      ).resolves.toEqual(mockResult);
+    });
+
+    it('should route get_current_seller to getCurrentSeller', async () => {
+      const service = app.get<AppService>(AppService);
+      const mockResult = {
+        message: 'Current seller fetched successfully',
+        seller: {
+          id: 'seller-1',
+          name: 'Seller User',
+        },
+      };
+      jest
+        .spyOn(service, 'getCurrentSeller')
+        .mockResolvedValue(mockResult as any);
+
+      await expect(
+        invokeTcpPattern(
+          { cmd: AUTH_TCP_ROUTES.GET_CURRENT_SELLER },
+          {
+            user: { id: 'user-1' },
           },
         ),
       ).resolves.toEqual(mockResult);

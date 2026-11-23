@@ -117,6 +117,17 @@ describe('AppController', () => {
           },
         });
       }),
+      currentSeller: jest.fn().mockImplementation(() => {
+        return of({
+          message: 'Current seller fetched successfully',
+          seller: {
+            id: 'seller-1',
+            userId: '1',
+            name: 'Test Seller',
+            email: 'seller@example.com',
+          },
+        });
+      }),
     };
 
     const app: TestingModule = await Test.createTestingModule({
@@ -876,6 +887,36 @@ describe('AppController', () => {
               id: '1',
               name: 'Test User',
               email: 'test@example.com',
+            },
+          });
+          done();
+        },
+      });
+    });
+  });
+
+  describe('currentSeller', () => {
+    it('should forward request to appService.currentSeller and return seller details', (done) => {
+      const mockReq = {
+        user: { id: '1', role: 'seller' },
+        cookies: { access_token: 'valid_seller_token' },
+        headers: { authorization: 'Bearer valid_seller_token' },
+      };
+
+      appController.currentSeller(mockReq).subscribe({
+        next: (value) => {
+          expect(appService.currentSeller).toHaveBeenCalledWith({
+            user: mockReq.user,
+            cookies: mockReq.cookies,
+            token: 'valid_seller_token',
+          });
+          expect(value).toEqual({
+            message: 'Current seller fetched successfully',
+            seller: {
+              id: 'seller-1',
+              userId: '1',
+              name: 'Test Seller',
+              email: 'seller@example.com',
             },
           });
           done();

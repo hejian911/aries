@@ -1003,6 +1003,125 @@ describe('AppService & Auth Helpers', () => {
     });
   });
 
+  describe('getCurrentSeller', () => {
+    const mockSeller = {
+      id: 'seller-123',
+      userId: 'user-123',
+      name: 'Seller Name',
+      email: 'seller@example.com',
+      phone_number: '+61412345678',
+      stripeId: 'acct_123',
+      isVerified: true,
+      shop: [],
+      createdAt: new Date('2026-01-01'),
+      updatedAt: new Date('2026-01-02'),
+    };
+
+    it('should return seller details when user is authenticated as seller', async () => {
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({
+        id: 'user-123',
+        seller: mockSeller,
+      });
+
+      const result = await service.getCurrentSeller({
+        user: { id: 'user-123' },
+      });
+
+      expect(result).toEqual({
+        message: 'Current seller fetched successfully',
+        seller: mockSeller,
+      });
+      expect(prisma.user.findUnique).toHaveBeenCalledWith({
+        where: { id: 'user-123' },
+        include: {
+          seller: {
+            include: {
+              shop: true,
+            },
+          },
+        },
+      });
+    });
+
+    it('should return seller details when sellerId is provided directly', async () => {
+      (prisma.seller.findUnique as jest.Mock).mockResolvedValue(mockSeller);
+
+      const result = await service.getCurrentSeller({
+        sellerId: 'seller-123',
+      });
+
+      expect(result).toEqual({
+        message: 'Current seller fetched successfully',
+        seller: mockSeller,
+      });
+      expect(prisma.seller.findUnique).toHaveBeenCalledWith({
+        where: { id: 'seller-123' },
+        include: {
+          shop: true,
+        },
+      });
+    });
+
+    it('should return seller details when valid token is in cookies', async () => {
+      const validAccessToken = jwt.sign(
+        { id: 'user-123', role: 'seller' },
+        process.env.ACCESS_TOKEN_SECRET || 'access_token_secret',
+        { expiresIn: '15m' },
+      );
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({
+        id: 'user-123',
+        seller: mockSeller,
+      });
+
+      const result = await service.getCurrentSeller({
+        cookies: { access_token: validAccessToken },
+      });
+
+      expect(result.seller.id).toBe('seller-123');
+    });
+
+    it('should throw AuthError when token and user are missing', async () => {
+      await expect(service.getCurrentSeller({})).rejects.toThrow(
+        new AuthError('Unauthorized! Access token is required.'),
+      );
+    });
+
+    it('should throw AuthError when access token is invalid or expired', async () => {
+      await expect(
+        service.getCurrentSeller({ cookies: { access_token: 'invalid_token' } }),
+      ).rejects.toThrow(
+        new AuthError('Forbidden! Invalid or expired access token.'),
+      );
+    });
+
+    it('should throw AuthError when user is not found in database', async () => {
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue(null);
+
+      await expect(
+        service.getCurrentSeller({ user: { id: 'non-existent-user' } }),
+      ).rejects.toThrow(new AuthError('User not found!'));
+    });
+
+    it('should throw AuthError when user exists but has no seller record', async () => {
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({
+        id: 'user-123',
+        seller: null,
+      });
+
+      await expect(
+        service.getCurrentSeller({ user: { id: 'user-123' } }),
+      ).rejects.toThrow(new AuthError('Seller account not found!'));
+    });
+
+    it('should throw AuthError when sellerId is provided but seller not found', async () => {
+      (prisma.seller.findUnique as jest.Mock).mockResolvedValue(null);
+
+      await expect(
+        service.getCurrentSeller({ sellerId: 'non-existent-seller' }),
+      ).rejects.toThrow(new AuthError('Seller not found!'));
+    });
+  });
+
   describe('createStripeConnectAccountLink', () => {
     it('should throw ValidationError when seller identification is missing', async () => {
       await expect(

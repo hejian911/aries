@@ -603,6 +603,84 @@ export class AppService {
     };
   }
 
+  async getCurrentSeller(payload: {
+    user?: { id?: string };
+    userId?: string;
+    sellerId?: string;
+    cookies?: Record<string, string>;
+    token?: string;
+  }) {
+    let userId = payload?.user?.id || payload?.userId;
+    const sellerId = payload?.sellerId;
+
+    if (sellerId) {
+      const seller = await prisma.seller.findUnique({
+        where: { id: sellerId },
+        include: {
+          shop: true,
+        },
+      });
+
+      if (!seller) {
+        throw new AuthError('Seller not found!');
+      }
+
+      return {
+        message: 'Current seller fetched successfully',
+        seller,
+      };
+    }
+
+    if (!userId) {
+      const token =
+        payload?.cookies?.access_token ||
+        payload?.token;
+
+      if (!token) {
+        throw new AuthError('Unauthorized! Access token is required.');
+      }
+
+      try {
+        const secret =
+          (process.env.ACCESS_TOKEN_SECRET as string) || 'access_token_secret';
+        const verified = jwt.verify(token, secret);
+        if (typeof verified === 'string' || !verified?.id) {
+          throw new AuthError('Forbidden! Invalid access token.');
+        }
+        userId = verified.id;
+      } catch (error) {
+        if (error instanceof AuthError) {
+          throw error;
+        }
+        throw new AuthError('Forbidden! Invalid or expired access token.');
+      }
+    }
+
+    const existingUser = await prisma.user.findUnique({
+      where: { id: userId },
+      include: {
+        seller: {
+          include: {
+            shop: true,
+          },
+        },
+      },
+    });
+
+    if (!existingUser) {
+      throw new AuthError('User not found!');
+    }
+
+    if (!existingUser.seller) {
+      throw new AuthError('Seller account not found!');
+    }
+
+    return {
+      message: 'Current seller fetched successfully',
+      seller: existingUser.seller,
+    };
+  }
+
 
   async createStripeConnectAccountLink(payload: ICreateStripeAccountLink) {
     const body = (payload?.body ?? payload ?? {}) as Record<string, any>;
