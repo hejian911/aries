@@ -147,7 +147,7 @@ export class AppService {
     let seller;
 
     if (user) {
-      await prisma.user.update({
+      user = await prisma.user.update({
         where: { id: user.id },
         data: { role: Role.Seller.toUpperCase() as any },
       });
