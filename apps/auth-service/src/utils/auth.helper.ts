@@ -1,4 +1,5 @@
 import { ValidationError } from '@aries/error-handler';
+import { Role } from '@aries/contracts';
 import prisma from '@aries/database';
 import redis from '@aries/redis';
 import crypto from 'crypto';
@@ -9,14 +10,14 @@ const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 
 export const validationRegistrationData = (
   data: any,
-  userType: 'user' | 'seller',
+  userType: Role | 'user' | 'seller',
 ) => {
   const { name, email, password, phone_number, country } = data || {};
   if (
     !name ||
     !email ||
     !password ||
-    (userType === 'seller' && (!phone_number || !country))
+    (userType === Role.Seller && (!phone_number || !country))
   )
     throw new ValidationError(
       `Missing required fields for user type: ${userType}`,
@@ -99,7 +100,7 @@ export const verifyOtp = async (email: string, otp: string) => {
 
 export const handleForgotPassword = async (
   payload: IUserRegistration,
-  userType: 'user' | 'seller' = 'user',
+  userType: Role | 'user' | 'seller' = Role.User,
 ) => {
   const { email } = (payload?.body ?? payload ?? {}) as { email?: string };
 
@@ -112,7 +113,7 @@ export const handleForgotPassword = async (
   }
 
   const user =
-    userType === 'user'
+    userType === Role.User
       ? await prisma.user.findUnique({ where: { email } })
       : await prisma.seller.findUnique({ where: { email } });
 

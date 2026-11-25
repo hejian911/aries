@@ -1,12 +1,15 @@
 import type { LoginFormData } from '@/components/form/loginForm';
 import type { SignupFormData } from '@/components/form/signupForm';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Role } from '@aries/contracts';
+
 import { apiClient } from './apiClient';
 
 export type CurrentUserData = {
   id: string;
   name: string | null;
   email: string;
+  role?: Role | string;
   avatar?: {
     id: string;
     url: string;

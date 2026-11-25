@@ -19,7 +19,9 @@
       }
     ],
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@aries/contracts": ["../../packages/contracts/index.ts"],
+      "@aries/contracts/*": ["../../packages/contracts/*"]
     },
     "types": ["jest", "node"],
     "outDir": "dist",
@@ -51,6 +53,9 @@
     "eslint.config.mjs"
   ],
   "references": [
+    {
+      "path": "../../packages/contracts"
+    },
     {
       "path": "../../packages/ui"
     }

@@ -1,12 +1,14 @@
 import type { LoginFormData } from '@/components/form/loginForm';
 import type { SignupFormData } from '@/components/form/signupForm';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { AUTH_HTTP_ROUTES, Role } from '@aries/contracts';
 import { apiClient } from './apiClient';
 
 export type CurrentUserData = {
   id: string;
   name: string | null;
   email: string;
+  role?: Role | string;
   avatar?: {
     id: string;
     url: string;
@@ -194,6 +196,42 @@ export const useCreateShopMutation = () => {
     },
     onError: (error) => {
       console.error('Failed to create shop:', error);
+    },
+  });
+};
+
+export type CreateStripeConnectAccountLinkData = {
+  sellerId?: string;
+  userId?: string;
+  email?: string;
+  country?: string;
+  refreshUrl?: string;
+  returnUrl?: string;
+};
+
+export type CreateStripeConnectAccountLinkResponse = {
+  message: string;
+  url: string;
+  stripeAccountId: string;
+  expiresAt?: number;
+};
+
+export const useCreateStripeConnectAccountLinkMutation = () => {
+  return useMutation({
+    mutationFn: async (
+      data: CreateStripeConnectAccountLinkData,
+    ): Promise<CreateStripeConnectAccountLinkResponse> => {
+      const response = await apiClient.post(
+        AUTH_HTTP_ROUTES.CREATE_STRIPE_CONNECT_ACCOUNT_LINK,
+        data,
+      );
+      return response.data;
+    },
+    onSuccess: (data) => {
+      console.log('Stripe connect account link created successfully:', data);
+    },
+    onError: (error) => {
+      console.error('Failed to create Stripe connect account link:', error);
     },
   });
 };
