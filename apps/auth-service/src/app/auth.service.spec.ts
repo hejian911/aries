@@ -315,6 +315,50 @@ describe('AppService & Auth Helpers', () => {
       );
     });
 
+    it('should assign the SELLER role to an existing user', async () => {
+      (prisma.seller.findUnique as jest.Mock).mockResolvedValue(null);
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({
+        id: 'existing-user',
+        name: 'Seller User',
+        email: 'seller@example.com',
+        role: 'USER',
+        seller: null,
+      });
+      (redis.get as jest.Mock).mockImplementation((key: string) =>
+        Promise.resolve(key === 'otp:seller@example.com' ? '123456' : null),
+      );
+      (prisma.user.update as jest.Mock).mockResolvedValue({
+        id: 'existing-user',
+        name: 'Seller User',
+        email: 'seller@example.com',
+        role: 'SELLER',
+        seller: null,
+      });
+      (prisma.seller.create as jest.Mock).mockResolvedValue({
+        id: 'seller-rec-1',
+        name: 'Seller User',
+        email: 'seller@example.com',
+        phone_number: '+61412345678',
+      });
+
+      const result = await service.createSeller({
+        body: {
+          name: 'Seller User',
+          email: 'seller@example.com',
+          password: 'Password123!',
+          phone_number: '+61412345678',
+          otp: '123456',
+        },
+      });
+
+      expect(prisma.user.update).toHaveBeenCalledWith({
+        where: { id: 'existing-user' },
+        data: { role: 'SELLER' },
+        include: { seller: true },
+      });
+      expect(result.user.role).toBe('SELLER');
+    });
+
     it('should throw ValidationError if seller fields are missing', async () => {
       await expect(
         service.createSeller({
