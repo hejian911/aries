@@ -354,7 +354,6 @@ describe('AppService & Auth Helpers', () => {
       expect(prisma.user.update).toHaveBeenCalledWith({
         where: { id: 'existing-user' },
         data: { role: 'SELLER' },
-        include: { seller: true },
       });
       expect(result.user.role).toBe('SELLER');
     });
