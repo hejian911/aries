@@ -76,15 +76,19 @@ describe('AppController', () => {
         });
       }),
       verifyLoginOtp: jest.fn().mockImplementation((payload) => {
+        const isSeller =
+          payload?.body?.role === 'seller' ||
+          payload?.body?.role === Role.Seller;
         return of({
-          message: 'User logged in successfully',
+          message: `${isSeller ? 'Seller' : 'User'} logged in successfully`,
           accessToken: 'mock_access_token',
           refreshToken: 'mock_refresh_token',
           user: {
             id: '1',
-            name: 'Test User',
+            name: isSeller ? 'Seller User' : 'Test User',
             email: payload.body.email,
           },
+          ...(isSeller ? { seller: { id: 'seller-1' } } : {}),
         });
       }),
       forgotPassword: jest.fn().mockImplementation(() => {
@@ -514,7 +518,7 @@ describe('AppController', () => {
   });
 
   describe('verifyLoginOtp', () => {
-    it('should call appService.verifyLoginOtp and set refresh_token and access_token cookies', (done) => {
+    it('should call appService.verifyLoginOtp and set user-refresh-token and user-access-token cookies for user', (done) => {
       const mockBody = {
         email: 'test@example.com',
         otp: '123456',
@@ -541,7 +545,7 @@ describe('AppController', () => {
       result.subscribe({
         next: (value) => {
           expect(mockRes.cookie).toHaveBeenCalledWith(
-            'refresh_token',
+            'user-refresh-token',
             'mock_refresh_token',
             expect.objectContaining({
               httpOnly: true,
@@ -550,7 +554,7 @@ describe('AppController', () => {
             }),
           );
           expect(mockRes.cookie).toHaveBeenCalledWith(
-            'access_token',
+            'user-access-token',
             'mock_access_token',
             expect.objectContaining({
               httpOnly: true,
@@ -564,6 +568,64 @@ describe('AppController', () => {
               id: '1',
               name: 'Test User',
               email: 'test@example.com',
+            },
+          });
+          done();
+        },
+      });
+    });
+
+    it('should call appService.verifyLoginOtp and set seller-refresh-token and seller-access-token cookies for seller', (done) => {
+      const mockBody = {
+        email: 'seller@example.com',
+        otp: '123456',
+        role: 'seller',
+      };
+      const mockQuery = {};
+      const mockReq = { cookies: {} };
+      const mockRes = { cookie: jest.fn() };
+      const expectedPayload = {
+        body: mockBody,
+        query: mockQuery,
+        cookies: mockReq.cookies,
+      };
+
+      const result = appController.verifyLoginOtp(
+        mockBody,
+        mockQuery,
+        mockReq,
+        mockRes,
+      );
+
+      expect(appService.verifyLoginOtp).toHaveBeenCalledWith(expectedPayload);
+
+      result.subscribe({
+        next: (value) => {
+          expect(mockRes.cookie).toHaveBeenCalledWith(
+            'seller-refresh-token',
+            'mock_refresh_token',
+            expect.objectContaining({
+              httpOnly: true,
+              secure: true,
+              sameSite: 'none',
+            }),
+          );
+          expect(mockRes.cookie).toHaveBeenCalledWith(
+            'seller-access-token',
+            'mock_access_token',
+            expect.objectContaining({
+              httpOnly: true,
+              secure: true,
+              sameSite: 'none',
+            }),
+          );
+          expect(value).toEqual({
+            message: 'Seller logged in successfully',
+            seller: { id: 'seller-1' },
+            user: {
+              id: '1',
+              name: 'Seller User',
+              email: 'seller@example.com',
             },
           });
           done();
@@ -774,10 +836,10 @@ describe('AppController', () => {
   });
 
   describe('refreshToken', () => {
-    it('should call appService.refreshToken and set access_token cookie', (done) => {
+    it('should call appService.refreshToken and set user-access-token cookie for user', (done) => {
       const mockBody = {};
       const mockQuery = {};
-      const mockReq = { cookies: { refresh_token: 'mock_refresh_token' } };
+      const mockReq = { cookies: { 'user-refresh-token': 'mock_refresh_token' } };
       const mockRes = { cookie: jest.fn() };
       const expectedPayload = {
         body: mockBody,
@@ -798,7 +860,7 @@ describe('AppController', () => {
       result.subscribe({
         next: (value) => {
           expect(mockRes.cookie).toHaveBeenCalledWith(
-            'access_token',
+            'user-access-token',
             'new_mock_access_token',
             expect.objectContaining({
               httpOnly: true,
@@ -814,6 +876,42 @@ describe('AppController', () => {
               email: 'test@example.com',
             },
           });
+          done();
+        },
+      });
+    });
+
+    it('should call appService.refreshToken and set seller-access-token cookie for seller', (done) => {
+      const mockBody = {};
+      const mockQuery = {};
+      const mockReq = { cookies: { 'seller-refresh-token': 'mock_seller_refresh_token' } };
+      const mockRes = { cookie: jest.fn() };
+      const expectedPayload = {
+        body: mockBody,
+        query: mockQuery,
+        cookies: mockReq.cookies,
+      };
+
+      const result = appController.refreshToken(
+        mockBody,
+        mockQuery,
+        mockReq,
+        mockRes,
+      );
+
+      expect(appService.refreshToken).toHaveBeenCalledWith(expectedPayload);
+
+      result.subscribe({
+        next: (value) => {
+          expect(mockRes.cookie).toHaveBeenCalledWith(
+            'seller-access-token',
+            'new_mock_access_token',
+            expect.objectContaining({
+              httpOnly: true,
+              secure: true,
+              sameSite: 'none',
+            }),
+          );
           done();
         },
       });
@@ -982,6 +1080,38 @@ describe('AppController', () => {
       const result = appController.logout(mockRes);
 
       expect(mockRes.cookie).toHaveBeenCalledWith(
+        'user-access-token',
+        '',
+        expect.objectContaining({
+          httpOnly: true,
+          expires: expect.any(Date),
+        }),
+      );
+      expect(mockRes.cookie).toHaveBeenCalledWith(
+        'user-refresh-token',
+        '',
+        expect.objectContaining({
+          httpOnly: true,
+          expires: expect.any(Date),
+        }),
+      );
+      expect(mockRes.cookie).toHaveBeenCalledWith(
+        'seller-access-token',
+        '',
+        expect.objectContaining({
+          httpOnly: true,
+          expires: expect.any(Date),
+        }),
+      );
+      expect(mockRes.cookie).toHaveBeenCalledWith(
+        'seller-refresh-token',
+        '',
+        expect.objectContaining({
+          httpOnly: true,
+          expires: expect.any(Date),
+        }),
+      );
+      expect(mockRes.cookie).toHaveBeenCalledWith(
         'access_token',
         '',
         expect.objectContaining({
@@ -1023,11 +1153,29 @@ describe('AppController', () => {
         process.env.ACCESS_TOKEN_SECRET || 'access_token_secret',
       );
       const req: Record<string, any> = {
-        cookies: { access_token: token },
+        cookies: { 'user-access-token': token },
       };
 
       expect(guard.canActivate(createMockHttpContext(req))).toBe(true);
       expect(req.user).toMatchObject({ id: 'user-123', role: Role.User });
+    });
+
+    it('should populate req.user when seller-access-token is present', () => {
+      const reflector = {
+        getAllAndOverride: jest.fn().mockReturnValue(false),
+      } as unknown as Reflector;
+      const guard = new JwtAuthGuard(reflector);
+      const token = jwt.sign(
+        { id: 'seller-123', role: Role.Seller, sellerId: 's-1' },
+        process.env.ACCESS_TOKEN_SECRET || 'access_token_secret',
+      );
+      const req: Record<string, any> = {
+        url: '/current-seller',
+        cookies: { 'seller-access-token': token },
+      };
+
+      expect(guard.canActivate(createMockHttpContext(req))).toBe(true);
+      expect(req.user).toMatchObject({ id: 'seller-123', role: Role.Seller });
     });
 
     it('should allow unauthenticated requests on @Public() routes while leaving req.user undefined', () => {

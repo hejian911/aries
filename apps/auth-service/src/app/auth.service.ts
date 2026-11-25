@@ -149,7 +149,7 @@ export class AppService {
     if (user) {
       await prisma.user.update({
         where: { id: user.id },
-        data: { role: Role.SELLER.toUpperCase() as any },
+        data: { role: Role.Seller.toUpperCase() as any },
       });
 
       seller = await prisma.seller.create({
@@ -166,7 +166,7 @@ export class AppService {
           name,
           email,
           password: hashedPassword,
-          role: Role.SELLER.toUpperCase() as any,
+          role: Role.Seller.toUpperCase() as any,
           seller: {
             create: {
               name,
@@ -456,10 +456,18 @@ export class AppService {
       },
     );
 
+    const isSeller = role === Role.Seller;
+    const accessCookieName = isSeller
+      ? 'seller-access-token'
+      : 'user-access-token';
+    const refreshCookieName = isSeller
+      ? 'seller-refresh-token'
+      : 'user-refresh-token';
+
     const responseObj = res ?? payload.res;
     if (responseObj && typeof responseObj.cookie === 'function') {
-      setCookies(responseObj, 'refresh_token', refreshToken);
-      setCookies(responseObj, 'access_token', accessToken);
+      setCookies(responseObj, refreshCookieName, refreshToken);
+      setCookies(responseObj, accessCookieName, accessToken);
     }
 
     return {
@@ -535,6 +543,8 @@ export class AppService {
 
   async refreshToken(payload: IUserRegistration, res?: ICookieResponse) {
     const token =
+      payload?.cookies?.['seller-refresh-token'] ||
+      payload?.cookies?.['user-refresh-token'] ||
       payload?.cookies?.refresh_token ||
       payload?.cookies?.seller_refresh_token ||
       (payload?.body as { refreshToken?: string } | undefined)?.refreshToken;
@@ -609,10 +619,18 @@ export class AppService {
       },
     );
 
+    const isSeller = role === Role.Seller;
+    const accessCookieName = isSeller
+      ? 'seller-access-token'
+      : 'user-access-token';
+    const refreshCookieName = isSeller
+      ? 'seller-refresh-token'
+      : 'user-refresh-token';
+
     const responseObj = res ?? payload?.res;
     if (responseObj && typeof responseObj.cookie === 'function') {
-      setCookies(responseObj, 'access_token', accessToken);
-      setCookies(responseObj, 'refresh_token', refreshToken);
+      setCookies(responseObj, accessCookieName, accessToken);
+      setCookies(responseObj, refreshCookieName, refreshToken);
     }
 
     return {
@@ -641,7 +659,9 @@ export class AppService {
 
     if (!userId) {
       const token =
+        payload?.cookies?.['user-access-token'] ||
         payload?.cookies?.access_token ||
+        payload?.cookies?.['seller-access-token'] ||
         payload?.token;
 
       if (!token) {
@@ -716,7 +736,9 @@ export class AppService {
 
     if (!userId) {
       const token =
+        payload?.cookies?.['seller-access-token'] ||
         payload?.cookies?.access_token ||
+        payload?.cookies?.['user-access-token'] ||
         payload?.token;
 
       if (!token) {
