@@ -147,9 +147,10 @@ export class AppService {
     let seller;
 
     if (user) {
-      await prisma.user.update({
+      user = await prisma.user.update({
         where: { id: user.id },
-        data: { role: Role.SELLER.toUpperCase() as any },
+        data: { role: 'SELLER' },
+        include: { seller: true },
       });
 
       seller = await prisma.seller.create({
@@ -166,7 +167,7 @@ export class AppService {
           name,
           email,
           password: hashedPassword,
-          role: Role.SELLER.toUpperCase() as any,
+          role: 'SELLER',
           seller: {
             create: {
               name,
