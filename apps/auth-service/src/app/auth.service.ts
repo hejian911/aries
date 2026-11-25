@@ -143,12 +143,12 @@ export class AppService {
     await verifyOtp(email, otp);
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    let user = existingUser;
+    let user;
     let seller;
 
-    if (user) {
+    if (existingUser) {
       user = await prisma.user.update({
-        where: { id: user.id },
+        where: { id: existingUser.id },
         data: { role: Role.Seller.toUpperCase() as any },
       });
 
@@ -157,11 +157,11 @@ export class AppService {
           name,
           email,
           phone_number,
-          userId: user.id,
+          userId: existingUser.id,
         },
       });
     } else {
-      user = await prisma.user.create({
+      const createdUser = await prisma.user.create({
         data: {
           name,
           email,
@@ -179,7 +179,8 @@ export class AppService {
           seller: true,
         },
       });
-      seller = user.seller!;
+      user = createdUser;
+      seller = createdUser.seller!;
     }
 
     return {
