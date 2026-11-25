@@ -617,7 +617,7 @@ describe('AppService & Auth Helpers', () => {
       });
       expect(redis.del).toHaveBeenCalledWith('login_otp_pending:test@example.com');
       expect(mockRes.cookie).toHaveBeenCalledWith(
-        'refresh_token',
+        'user-refresh-token',
         result.refreshToken,
         expect.objectContaining({
           httpOnly: true,
@@ -626,7 +626,7 @@ describe('AppService & Auth Helpers', () => {
         }),
       );
       expect(mockRes.cookie).toHaveBeenCalledWith(
-        'access_token',
+        'user-access-token',
         result.accessToken,
         expect.objectContaining({
           httpOnly: true,
@@ -722,6 +722,25 @@ describe('AppService & Auth Helpers', () => {
         },
         seller: mockSeller,
       });
+
+      expect(mockRes.cookie).toHaveBeenCalledWith(
+        'seller-refresh-token',
+        result.refreshToken,
+        expect.objectContaining({
+          httpOnly: true,
+          secure: true,
+          sameSite: 'none',
+        }),
+      );
+      expect(mockRes.cookie).toHaveBeenCalledWith(
+        'seller-access-token',
+        result.accessToken,
+        expect.objectContaining({
+          httpOnly: true,
+          secure: true,
+          sameSite: 'none',
+        }),
+      );
 
       const decodedAccess: any = jwt.verify(
         result.accessToken,
@@ -954,7 +973,7 @@ describe('AppService & Auth Helpers', () => {
         },
       });
       expect(mockRes.cookie).toHaveBeenCalledWith(
-        'access_token',
+        'user-access-token',
         result.accessToken,
         expect.objectContaining({
           httpOnly: true,
@@ -963,7 +982,7 @@ describe('AppService & Auth Helpers', () => {
         }),
       );
       expect(mockRes.cookie).toHaveBeenCalledWith(
-        'refresh_token',
+        'user-refresh-token',
         result.refreshToken,
         expect.objectContaining({
           httpOnly: true,
@@ -1041,6 +1060,25 @@ describe('AppService & Auth Helpers', () => {
         },
         seller: mockSeller,
       });
+
+      expect(mockRes.cookie).toHaveBeenCalledWith(
+        'seller-access-token',
+        result.accessToken,
+        expect.objectContaining({
+          httpOnly: true,
+          secure: true,
+          sameSite: 'none',
+        }),
+      );
+      expect(mockRes.cookie).toHaveBeenCalledWith(
+        'seller-refresh-token',
+        result.refreshToken,
+        expect.objectContaining({
+          httpOnly: true,
+          secure: true,
+          sameSite: 'none',
+        }),
+      );
 
       const decodedAccess: any = jwt.verify(
         result.accessToken,

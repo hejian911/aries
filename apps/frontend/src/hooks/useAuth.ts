@@ -26,8 +26,8 @@ export const useAuth = (): UseAuthReturn => {
   const logoutMutation = useLogoutMutation();
 
   const role = (user?.role as Role | string) ?? null;
-  const isSeller = role === Role.Seller || role === Role.SELLER;
-  const isAdmin = role === Role.Admin || role === Role.ADMIN;
+  const isSeller = role === Role.Seller || role === 'seller';
+  const isAdmin = role === Role.Admin || role === 'admin';
 
   return {
     user: user ?? null,
