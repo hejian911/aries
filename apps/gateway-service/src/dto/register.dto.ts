@@ -136,6 +136,12 @@ export class VerifyLoginOtpDto {
     example: '123456',
   })
   otp!: string;
+
+  @ApiPropertyOptional({
+    description: 'Role of the account logging in',
+    example: 'seller',
+  })
+  role?: string;
 }
 
 export class ForgotPasswordDto {
@@ -219,7 +225,8 @@ export class CreateShopDto {
   socialLinks?: any[];
 
   @ApiPropertyOptional({
-    description: 'Specific seller ID (optional if user is authenticated as seller)',
+    description:
+      'Specific seller ID (optional if user is authenticated as seller)',
     example: '663e1a2b3c4d5e6f7a8b9c0d',
   })
   sellerId?: string;

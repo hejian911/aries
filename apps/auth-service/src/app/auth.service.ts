@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { Role } from '@aries/contracts';
 import prisma from '@aries/database';
 import redis from '@aries/redis';
 import bcrypt from 'bcrypt';
@@ -142,13 +143,13 @@ export class AppService {
     await verifyOtp(email, otp);
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    let user = existingUser;
+    let user;
     let seller;
 
-    if (user) {
-      await prisma.user.update({
-        where: { id: user.id },
-        data: { role: 'SELLER' },
+    if (existingUser) {
+      user = await prisma.user.update({
+        where: { id: existingUser.id },
+        data: { role: Role.Seller.toUpperCase() as any },
       });
 
       seller = await prisma.seller.create({
@@ -156,16 +157,16 @@ export class AppService {
           name,
           email,
           phone_number,
-          userId: user.id,
+          userId: existingUser.id,
         },
       });
     } else {
-      user = await prisma.user.create({
+      const createdUser = await prisma.user.create({
         data: {
           name,
           email,
           password: hashedPassword,
-          role: 'SELLER',
+          role: Role.Seller.toUpperCase() as any,
           seller: {
             create: {
               name,
@@ -178,7 +179,8 @@ export class AppService {
           seller: true,
         },
       });
-      seller = user.seller!;
+      user = createdUser;
+      seller = createdUser.seller!;
     }
 
     return {
@@ -315,6 +317,7 @@ export class AppService {
     await trackOtpRequests(email);
     await sendOtp(existingUser.name || 'User', email, 'login-verification-mail');
     await redis.set(`login_otp_pending:${email}`, 'true', 'EX', 60 * 5);
+    await redis.set(`login_otp_role:${email}`, Role.User, 'EX', 60 * 5);
 
     return {
       message: 'OTP sent to your email. Please verify your login.',
@@ -361,6 +364,7 @@ export class AppService {
       'login-verification-mail',
     );
     await redis.set(`login_otp_pending:${email}`, 'true', 'EX', 60 * 5);
+    await redis.set(`login_otp_role:${email}`, Role.Seller, 'EX', 60 * 5);
 
     return {
       message: 'OTP sent to your email. Please verify your login.',
@@ -373,6 +377,7 @@ export class AppService {
     const { email, otp } = (payload?.body ?? payload ?? {}) as {
       email?: string;
       otp?: string;
+      role?: string;
     };
 
     if (!email || !otp) {
@@ -390,8 +395,13 @@ export class AppService {
       throw new AuthError('Login session expired. Please login again.');
     }
 
+    const pendingRole = await redis.get(`login_otp_role:${email}`);
+
     const existingUser = await prisma.user.findUnique({
       where: { email },
+      include: {
+        seller: true,
+      },
     });
     if (!existingUser) {
       throw new AuthError('User does not exist with this email!');
@@ -399,11 +409,40 @@ export class AppService {
 
     await verifyOtp(email, otp);
     await redis.del(`login_otp_pending:${email}`);
+    await redis.del(`login_otp_role:${email}`);
 
-    const role = existingUser.role ? existingUser.role.toLowerCase() : 'user';
+    const payloadRole =
+      (payload?.body as { role?: string } | undefined)?.role ||
+      (payload as { role?: string } | undefined)?.role;
+
+    let role: Role | string = Role.User;
+    if (payloadRole && typeof payloadRole === 'string') {
+      role = payloadRole.toLowerCase();
+    } else if (pendingRole && typeof pendingRole === 'string') {
+      role = pendingRole.toLowerCase();
+    } else if (isLoginPending && isLoginPending !== 'true') {
+      role = isLoginPending.toLowerCase();
+    } else if (existingUser.role) {
+      role = existingUser.role.toLowerCase();
+    } else if (existingUser.seller) {
+      role = Role.Seller;
+    }
+
+    if (role === Role.Seller && !existingUser.seller && existingUser.role?.toLowerCase() !== Role.Seller) {
+      throw new AuthError('Seller does not exist with this email!');
+    }
+
+    const sellerId =
+      role === Role.Seller ? existingUser.seller?.id : undefined;
+
+    const tokenPayload = {
+      id: existingUser.id,
+      role,
+      ...(sellerId ? { sellerId } : {}),
+    };
 
     const accessToken = jwt.sign(
-      { id: existingUser.id, role: role },
+      tokenPayload,
       (process.env.ACCESS_TOKEN_SECRET as string) || 'access_token_secret',
       {
         expiresIn: '15m',
@@ -411,33 +450,45 @@ export class AppService {
     );
 
     const refreshToken = jwt.sign(
-      { id: existingUser.id, role: role },
+      tokenPayload,
       (process.env.REFRESH_TOKEN_SECRET as string) || 'refresh_token_secret',
       {
         expiresIn: '7d',
       },
     );
 
+    const isSeller = role === Role.Seller;
+    const accessCookieName = isSeller
+      ? 'seller-access-token'
+      : 'user-access-token';
+    const refreshCookieName = isSeller
+      ? 'seller-refresh-token'
+      : 'user-refresh-token';
+
     const responseObj = res ?? payload.res;
     if (responseObj && typeof responseObj.cookie === 'function') {
-      setCookies(responseObj, 'refresh_token', refreshToken);
-      setCookies(responseObj, 'access_token', accessToken);
+      setCookies(responseObj, refreshCookieName, refreshToken);
+      setCookies(responseObj, accessCookieName, accessToken);
     }
 
     return {
-      message: 'User logged in successfully',
+      message: `${role === Role.Seller ? 'Seller' : 'User'} logged in successfully`,
       accessToken,
       refreshToken,
       user: {
         id: existingUser.id,
         name: existingUser.name,
         email: existingUser.email,
+        ...(existingUser.role ? { role: existingUser.role } : {}),
       },
+      ...(role === Role.Seller && existingUser.seller
+        ? { seller: existingUser.seller }
+        : {}),
     };
   }
 
   async userForgotPassword(payload: IUserRegistration) {
-    return await handleForgotPassword(payload, 'user');
+    return await handleForgotPassword(payload, Role.User);
   }
 
   async resetUserPassword(payload: IUserRegistration) {
@@ -493,14 +544,17 @@ export class AppService {
 
   async refreshToken(payload: IUserRegistration, res?: ICookieResponse) {
     const token =
+      payload?.cookies?.['seller-refresh-token'] ||
+      payload?.cookies?.['user-refresh-token'] ||
       payload?.cookies?.refresh_token ||
+      payload?.cookies?.seller_refresh_token ||
       (payload?.body as { refreshToken?: string } | undefined)?.refreshToken;
 
     if (!token) {
       throw new AuthError('Unauthorized! Refresh token is required.');
     }
 
-    let decoded: { id?: string; role?: string };
+    let decoded: { id?: string; role?: string; sellerId?: string };
     try {
       const secret =
         (process.env.REFRESH_TOKEN_SECRET as string) || 'refresh_token_secret';
@@ -508,7 +562,7 @@ export class AppService {
       if (typeof verified === 'string' || !verified?.id) {
         throw new AuthError('Forbidden! Invalid refresh token.');
       }
-      decoded = verified as { id: string; role?: string };
+      decoded = verified as { id: string; role?: string; sellerId?: string };
     } catch (error) {
       if (error instanceof AuthError) {
         throw error;
@@ -518,33 +572,81 @@ export class AppService {
 
     const existingUser = await prisma.user.findUnique({
       where: { id: decoded.id },
+      include: {
+        seller: true,
+      },
     });
 
     if (!existingUser) {
       throw new AuthError('Forbidden! User not found.');
     }
-    const role = existingUser.role ? existingUser.role.toLowerCase() : 'user';
+
+    const role = (
+      decoded.role ||
+      (existingUser.role
+        ? existingUser.role.toLowerCase()
+        : existingUser.seller
+          ? Role.Seller
+          : Role.User)
+    ).toLowerCase();
+
+    const sellerId =
+      decoded.sellerId ||
+      (role === Role.Seller ? existingUser.seller?.id : undefined);
+
+    if (role === Role.Seller && !existingUser.seller && existingUser.role?.toLowerCase() !== Role.Seller) {
+      throw new AuthError('Forbidden! Seller account not found.');
+    }
+
+    const tokenPayload = {
+      id: existingUser.id,
+      role,
+      ...(sellerId ? { sellerId } : {}),
+    };
+
     const accessToken = jwt.sign(
-      { id: existingUser.id, role: decoded.role || role },
+      tokenPayload,
       (process.env.ACCESS_TOKEN_SECRET as string) || 'access_token_secret',
       {
         expiresIn: '15m',
       },
     );
 
+    const refreshToken = jwt.sign(
+      tokenPayload,
+      (process.env.REFRESH_TOKEN_SECRET as string) || 'refresh_token_secret',
+      {
+        expiresIn: '7d',
+      },
+    );
+
+    const isSeller = role === Role.Seller;
+    const accessCookieName = isSeller
+      ? 'seller-access-token'
+      : 'user-access-token';
+    const refreshCookieName = isSeller
+      ? 'seller-refresh-token'
+      : 'user-refresh-token';
+
     const responseObj = res ?? payload?.res;
     if (responseObj && typeof responseObj.cookie === 'function') {
-      setCookies(responseObj, 'access_token', accessToken);
+      setCookies(responseObj, accessCookieName, accessToken);
+      setCookies(responseObj, refreshCookieName, refreshToken);
     }
 
     return {
       message: 'Access token refreshed successfully',
       accessToken,
+      refreshToken,
       user: {
         id: existingUser.id,
         name: existingUser.name,
         email: existingUser.email,
+        ...(existingUser.role ? { role: existingUser.role } : {}),
       },
+      ...(role === Role.Seller && (existingUser.seller || sellerId)
+        ? { seller: existingUser.seller }
+        : {}),
     };
   }
 
@@ -558,7 +660,9 @@ export class AppService {
 
     if (!userId) {
       const token =
+        payload?.cookies?.['user-access-token'] ||
         payload?.cookies?.access_token ||
+        payload?.cookies?.['seller-access-token'] ||
         payload?.token;
 
       if (!token) {
@@ -600,6 +704,86 @@ export class AppService {
         createdAt: existingUser.createdAt,
         updatedAt: existingUser.updatedAt,
       },
+    };
+  }
+
+  async getCurrentSeller(payload: {
+    user?: { id?: string };
+    userId?: string;
+    sellerId?: string;
+    cookies?: Record<string, string>;
+    token?: string;
+  }) {
+    let userId = payload?.user?.id || payload?.userId;
+    const sellerId = payload?.sellerId;
+
+    if (sellerId) {
+      const seller = await prisma.seller.findUnique({
+        where: { id: sellerId },
+        include: {
+          shop: true,
+        },
+      });
+
+      if (!seller) {
+        throw new AuthError('Seller not found!');
+      }
+
+      return {
+        message: 'Current seller fetched successfully',
+        seller,
+      };
+    }
+
+    if (!userId) {
+      const token =
+        payload?.cookies?.['seller-access-token'] ||
+        payload?.cookies?.access_token ||
+        payload?.cookies?.['user-access-token'] ||
+        payload?.token;
+
+      if (!token) {
+        throw new AuthError('Unauthorized! Access token is required.');
+      }
+
+      try {
+        const secret =
+          (process.env.ACCESS_TOKEN_SECRET as string) || 'access_token_secret';
+        const verified = jwt.verify(token, secret);
+        if (typeof verified === 'string' || !verified?.id) {
+          throw new AuthError('Forbidden! Invalid access token.');
+        }
+        userId = verified.id;
+      } catch (error) {
+        if (error instanceof AuthError) {
+          throw error;
+        }
+        throw new AuthError('Forbidden! Invalid or expired access token.');
+      }
+    }
+
+    const existingUser = await prisma.user.findUnique({
+      where: { id: userId },
+      include: {
+        seller: {
+          include: {
+            shop: true,
+          },
+        },
+      },
+    });
+
+    if (!existingUser) {
+      throw new AuthError('User not found!');
+    }
+
+    if (!existingUser.seller) {
+      throw new AuthError('Seller account not found!');
+    }
+
+    return {
+      message: 'Current seller fetched successfully',
+      seller: existingUser.seller,
     };
   }
 

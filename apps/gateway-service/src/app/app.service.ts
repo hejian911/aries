@@ -259,4 +259,22 @@ export class AppService {
       }),
     );
   }
+
+  currentSeller(payload: {
+    user?: any;
+    cookies?: Record<string, string>;
+    token?: string;
+  }) {
+    return this.client.send({ cmd: AUTH_TCP_ROUTES.GET_CURRENT_SELLER }, payload).pipe(
+      timeout(MICROSERVICE_TIMEOUT_MS),
+      catchError((err) => {
+        if (err?.statusCode) {
+          return throwError(() => new HttpException(err, err.statusCode));
+        }
+        return throwError(
+          () => new RequestTimeoutException('Service unavailable'),
+        );
+      }),
+    );
+  }
 }

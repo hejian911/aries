@@ -33,6 +33,7 @@ import {
 import { Public } from '../common/public.decorator';
 import { setCookies } from '../utils/cookies/setCookies';
 import type { ICookieResponse } from '../utils/interface/ICookieReponse';
+import { Role } from '@aries/contracts';
 
 @ApiTags('Gateway')
 @Controller()
@@ -325,10 +326,10 @@ export class AppController {
     return this.appService.loginUser(payload).pipe(
       map((response: any) => {
         if (response?.refreshToken) {
-          setCookies(res, 'refresh_token', response.refreshToken);
+          setCookies(res, 'user-refresh-token', response.refreshToken);
         }
         if (response?.accessToken) {
-          setCookies(res, 'access_token', response.accessToken);
+          setCookies(res, 'user-access-token', response.accessToken);
         }
         const { accessToken, refreshToken, ...rest } = response || {};
         return rest;
@@ -374,10 +375,10 @@ export class AppController {
     return this.appService.loginSeller(payload).pipe(
       map((response: any) => {
         if (response?.refreshToken) {
-          setCookies(res, 'refresh_token', response.refreshToken);
+          setCookies(res, 'seller-refresh-token', response.refreshToken);
         }
         if (response?.accessToken) {
-          setCookies(res, 'access_token', response.accessToken);
+          setCookies(res, 'seller-access-token', response.accessToken);
         }
         const { accessToken, refreshToken, ...rest } = response || {};
         return rest;
@@ -390,7 +391,7 @@ export class AppController {
   @ApiOperation({
     summary: 'Verify Login OTP',
     description:
-      'Verifies the 6-digit login OTP and sets HTTP-only access_token and refresh_token cookies.',
+      'Verifies the 6-digit login OTP and sets role-based HTTP-only access-token and refresh-token cookies.',
   })
   @ApiBody({ type: VerifyLoginOtpDto })
   @ApiResponse({
@@ -424,11 +425,25 @@ export class AppController {
     const payload = { body, query, cookies: req.cookies };
     return this.appService.verifyLoginOtp(payload).pipe(
       map((response: any) => {
+        const isSeller =
+          response?.role?.toLowerCase() === Role.Seller.toLowerCase() ||
+          response?.role?.toLowerCase() === 'seller' ||
+          body?.role?.toLowerCase() === Role.Seller.toLowerCase() ||
+          body?.role?.toLowerCase() === 'seller' ||
+          Boolean(response?.seller);
+
+        const accessCookieName = isSeller
+          ? 'seller-access-token'
+          : 'user-access-token';
+        const refreshCookieName = isSeller
+          ? 'seller-refresh-token'
+          : 'user-refresh-token';
+
         if (response?.refreshToken) {
-          setCookies(res, 'refresh_token', response.refreshToken);
+          setCookies(res, refreshCookieName, response.refreshToken);
         }
         if (response?.accessToken) {
-          setCookies(res, 'access_token', response.accessToken);
+          setCookies(res, accessCookieName, response.accessToken);
         }
         const { accessToken, refreshToken, ...rest } = response || {};
         return rest;
@@ -517,7 +532,7 @@ export class AppController {
   @ApiOperation({
     summary: 'Refresh Access Token',
     description:
-      'Verifies the refresh_token cookie (or body.refreshToken) and issue [AR-43]s a new HTTP-only access_token cookie.',
+      'Verifies the refresh token cookie (or body.refreshToken) and issues a new role-based HTTP-only access token cookie.',
   })
   @ApiBody({ type: RefreshTokenDto, required: false })
   @ApiResponse({
@@ -547,10 +562,26 @@ export class AppController {
     const payload = { body, query, cookies: req.cookies };
     return this.appService.refreshToken(payload).pipe(
       map((response: any) => {
-        if (response?.accessToken) {
-          setCookies(res, 'access_token', response.accessToken);
+        const isSeller =
+          response?.role?.toLowerCase() === Role.Seller.toLowerCase() ||
+          response?.role?.toLowerCase() === 'seller' ||
+          Boolean(response?.seller) ||
+          Boolean(req.cookies?.['seller-refresh-token']);
+
+        const accessCookieName = isSeller
+          ? 'seller-access-token'
+          : 'user-access-token';
+        const refreshCookieName = isSeller
+          ? 'seller-refresh-token'
+          : 'user-refresh-token';
+
+        if (response?.refreshToken) {
+          setCookies(res, refreshCookieName, response.refreshToken);
         }
-        const { accessToken, ...rest } = response || {};
+        if (response?.accessToken) {
+          setCookies(res, accessCookieName, response.accessToken);
+        }
+        const { accessToken, refreshToken, ...rest } = response || {};
         return rest;
       }),
     );
@@ -591,7 +622,9 @@ export class AppController {
     },
   ) {
     const token =
+      req.cookies?.['user-access-token'] ||
       req.cookies?.access_token ||
+      req.cookies?.['seller-access-token'] ||
       (typeof req.headers?.authorization === 'string' &&
       req.headers.authorization.startsWith('Bearer ')
         ? req.headers.authorization.slice(7)
@@ -602,6 +635,59 @@ export class AppController {
       token,
     };
     return this.appService.currentUser(payload);
+  }
+
+  @Get('current-seller')
+  @ApiOperation({
+    summary: 'Get Current Logged In Seller',
+    description:
+      'Retrieves details of the currently authenticated seller from access token cookie or bearer token.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Current seller details retrieved successfully.',
+    schema: {
+      example: {
+        message: 'Current seller fetched successfully',
+        seller: {
+          id: '663e1a2b3c4d5e6f7a8b9c0e',
+          userId: '663e1a2b3c4d5e6f7a8b9c0d',
+          name: 'Jane Doe',
+          email: 'seller@company.com',
+          phone_number: '+61412345678',
+          isVerified: false,
+          stripeId: null,
+          shop: [],
+        },
+      },
+    },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized! Missing or invalid access token, or user is not a registered seller.',
+  })
+  currentSeller(
+    @Req()
+    req: {
+      user?: any;
+      cookies?: Record<string, string>;
+      headers?: Record<string, any>;
+    },
+  ) {
+    const token =
+      req.cookies?.['seller-access-token'] ||
+      req.cookies?.access_token ||
+      req.cookies?.['user-access-token'] ||
+      (typeof req.headers?.authorization === 'string' &&
+      req.headers.authorization.startsWith('Bearer ')
+        ? req.headers.authorization.slice(7)
+        : undefined);
+    const payload = {
+      user: req.user,
+      cookies: req.cookies,
+      token,
+    };
+    return this.appService.currentSeller(payload);
   }
 
   @Public()
@@ -621,18 +707,18 @@ export class AppController {
   })
   logout(@Res({ passthrough: true }) res: any) {
     if (res && typeof res.cookie === 'function') {
-      res.cookie('access_token', '', {
+      const cookieOptions = {
         httpOnly: true,
         secure: true,
-        sameSite: 'none',
+        sameSite: 'none' as const,
         expires: new Date(0),
-      });
-      res.cookie('refresh_token', '', {
-        httpOnly: true,
-        secure: true,
-        sameSite: 'none',
-        expires: new Date(0),
-      });
+      };
+      res.cookie('user-access-token', '', cookieOptions);
+      res.cookie('user-refresh-token', '', cookieOptions);
+      res.cookie('seller-access-token', '', cookieOptions);
+      res.cookie('seller-refresh-token', '', cookieOptions);
+      res.cookie('access_token', '', cookieOptions);
+      res.cookie('refresh_token', '', cookieOptions);
     }
     return { message: 'User logged out successfully' };
   }

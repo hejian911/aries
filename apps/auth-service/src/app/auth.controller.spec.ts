@@ -20,7 +20,7 @@ import prisma from '@aries/database';
 import redis from '@aries/redis';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
-import { AUTH_TCP_ROUTES } from '@aries/contracts';
+import { AUTH_TCP_ROUTES, Role } from '@aries/contracts';
 import { AppController } from './auth.controller';
 import { AppService } from './auth.service';
 import { OtpRestrictionGuard } from '../guards/otp-restriction.guard';
@@ -382,9 +382,9 @@ describe('AppController & TcpErrorFilter', () => {
   });
 
   describe('refreshToken', () => {
-    it('should delegate to AppService.refreshToken and return new accessToken', async () => {
+    it('should delegate to AppService.refreshToken and return new accessToken and refreshToken', async () => {
       const validRefreshToken = jwt.sign(
-        { id: '1', role: 'user' },
+        { id: '1', role: Role.User },
         process.env.REFRESH_TOKEN_SECRET || 'refresh_token_secret',
         { expiresIn: '7d' },
       );
@@ -401,6 +401,7 @@ describe('AppController & TcpErrorFilter', () => {
       await expect(appController.refreshToken(validPayload)).resolves.toEqual({
         message: 'Access token refreshed successfully',
         accessToken: expect.any(String),
+        refreshToken: expect.any(String),
         user: {
           id: '1',
           name: 'Test User',
@@ -439,6 +440,36 @@ describe('AppController & TcpErrorFilter', () => {
           createdAt: mockUser.createdAt,
           updatedAt: mockUser.updatedAt,
         },
+      });
+    });
+  });
+
+  describe('getCurrentSeller', () => {
+    it('should delegate to AppService.getCurrentSeller and return seller details', async () => {
+      const mockSeller = {
+        id: 'seller-1',
+        userId: '1',
+        name: 'Seller User',
+        email: 'seller@example.com',
+        phone_number: '+61412345678',
+        isVerified: true,
+        stripeId: null,
+        shop: [],
+      };
+      const appController = app.get<AppController>(AppController);
+      const service = app.get<AppService>(AppService);
+      jest.spyOn(service, 'getCurrentSeller').mockResolvedValue({
+        message: 'Current seller fetched successfully',
+        seller: mockSeller as any,
+      });
+
+      const validPayload = { user: { id: '1' } };
+
+      await expect(
+        appController.getCurrentSeller(validPayload),
+      ).resolves.toEqual({
+        message: 'Current seller fetched successfully',
+        seller: mockSeller,
       });
     });
   });
@@ -780,6 +811,29 @@ describe('AppController & TcpErrorFilter', () => {
               email: 'seller@example.com',
               password: 'password123',
             },
+          },
+        ),
+      ).resolves.toEqual(mockResult);
+    });
+
+    it('should route get_current_seller to getCurrentSeller', async () => {
+      const service = app.get<AppService>(AppService);
+      const mockResult = {
+        message: 'Current seller fetched successfully',
+        seller: {
+          id: 'seller-1',
+          name: 'Seller User',
+        },
+      };
+      jest
+        .spyOn(service, 'getCurrentSeller')
+        .mockResolvedValue(mockResult as any);
+
+      await expect(
+        invokeTcpPattern(
+          { cmd: AUTH_TCP_ROUTES.GET_CURRENT_SELLER },
+          {
+            user: { id: 'user-1' },
           },
         ),
       ).resolves.toEqual(mockResult);

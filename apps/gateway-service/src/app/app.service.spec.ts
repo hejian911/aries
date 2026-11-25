@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { HttpException, RequestTimeoutException } from '@nestjs/common';
+import { Role } from '@aries/contracts';
 import { AppService } from './app.service';
 import { of, throwError } from 'rxjs';
 
@@ -443,7 +444,7 @@ describe('AppService', () => {
 
   describe('currentUser', () => {
     const mockPayload = {
-      user: { id: 'user-123', role: 'user' },
+      user: { id: 'user-123', role: Role.User },
       cookies: { access_token: 'mock_token' },
       token: 'mock_token',
     };
@@ -480,6 +481,56 @@ describe('AppService', () => {
       mockClientProxy.send.mockReturnValue(throwError(() => tcpError));
 
       service.currentUser(mockPayload).subscribe({
+        error: (error) => {
+          expect(error).toBeInstanceOf(HttpException);
+          expect(error.getStatus()).toBe(401);
+          expect(error.getResponse()).toEqual(tcpError);
+          done();
+        },
+      });
+    });
+  });
+
+  describe('currentSeller', () => {
+    const mockPayload = {
+      user: { id: 'user-123', role: Role.Seller },
+      cookies: { access_token: 'mock_token' },
+      token: 'mock_token',
+    };
+
+    it('should return current seller response from microservice', (done) => {
+      const expectedResponse = {
+        message: 'Current seller fetched successfully',
+        seller: {
+          id: 'seller-123',
+          userId: 'user-123',
+          name: 'Jane Doe',
+          email: 'seller@example.com',
+        },
+      };
+      mockClientProxy.send.mockReturnValue(of(expectedResponse));
+
+      service.currentSeller(mockPayload).subscribe({
+        next: (result) => {
+          expect(result).toEqual(expectedResponse);
+          expect(mockClientProxy.send).toHaveBeenCalledWith(
+            { cmd: 'get_current_seller' },
+            mockPayload,
+          );
+          done();
+        },
+      });
+    });
+
+    it('should forward structured TCP error as HttpException', (done) => {
+      const tcpError = {
+        status: 'error',
+        statusCode: 401,
+        message: 'Seller account not found!',
+      };
+      mockClientProxy.send.mockReturnValue(throwError(() => tcpError));
+
+      service.currentSeller(mockPayload).subscribe({
         error: (error) => {
           expect(error).toBeInstanceOf(HttpException);
           expect(error.getStatus()).toBe(401);
