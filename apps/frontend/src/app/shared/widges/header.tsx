@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import React from 'react';
-import { CircleUserRound, HeartIcon, Search, ShoppingCart } from 'lucide-react';
+import { CircleUserRound, HeartIcon, Search, ShoppingCart, UserRound } from 'lucide-react';
 import HeaderBottom from './herder-bottom';
 
 const Header = () => {
