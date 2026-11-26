@@ -243,10 +243,19 @@ const applyAuthCookies = (
   const otherAccessCookieName = isSeller
     ? 'user-access-token'
     : 'seller-access-token';
+  const otherRefreshCookieName = isSeller
+    ? 'user-refresh-token'
+    : 'seller-refresh-token';
 
+  // Always re-issue both role-specific names with the current token. When an
+  // identity switches (e.g. a user elevated to seller), a leftover cookie from
+  // the previous role would still be sent by the browser and could be used to
+  // mint an access token for the stale identity. Access cookies below follow
+  // the same rule.
   if (refreshToken) {
     const names = new Set<string>([
       refreshCookieName,
+      otherRefreshCookieName,
       STANDARD_REFRESH_COOKIE_NAME,
       ...refreshCookieNames,
     ]);
