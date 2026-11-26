@@ -16,6 +16,7 @@ import {
   ApiBody,
 } from '@nestjs/swagger';
 import { map } from 'rxjs/operators';
+import * as jwt from 'jsonwebtoken';
 import { AppService } from './app.service';
 import {
   RegisterUserDto,
@@ -34,6 +35,242 @@ import { Public } from '../common/public.decorator';
 import { setCookies } from '../utils/cookies/setCookies';
 import type { ICookieResponse } from '../utils/interface/ICookieReponse';
 import { Role } from '@aries/contracts';
+
+type TokenClaims = { role?: unknown; sellerId?: unknown };
+
+/**
+ * Reads claims from a refresh token without verifying it. Verification stays in
+ * the auth service; here we only need the role/sellerId to pick the right cookie
+ * names, even when the microservice response omits that metadata.
+ */
+const decodeTokenClaims = (token?: string): TokenClaims | null => {
+  if (!token || typeof token !== 'string') {
+    return null;
+  }
+  try {
+    const decoded = jwt.decode(token);
+    if (!decoded || typeof decoded === 'string') {
+      return null;
+    }
+    return decoded as TokenClaims;
+  } catch {
+    return null;
+  }
+};
+
+const normalizeRole = (value: unknown): string | undefined =>
+  typeof value === 'string' ? value.toLowerCase() : undefined;
+
+/**
+ * Canonical cookie names. Role-based cookies keep the hyphenated user-/
+ * seller- prefix; the standard pair uses underscores. No other alias is issued.
+ */
+const ROLE_REFRESH_COOKIE_NAMES = [
+  'seller-refresh-token',
+  'user-refresh-token',
+] as const;
+const ROLE_ACCESS_COOKIE_NAMES = [
+  'seller-access-token',
+  'user-access-token',
+] as const;
+const STANDARD_REFRESH_COOKIE_NAME = 'refresh_token';
+const STANDARD_ACCESS_COOKIE_NAME = 'access_token';
+
+const ACTIVE_REFRESH_COOKIE_NAMES = [
+  ...ROLE_REFRESH_COOKIE_NAMES,
+  STANDARD_REFRESH_COOKIE_NAME,
+] as const;
+const ACTIVE_AUTH_COOKIE_NAMES = [
+  ...ROLE_ACCESS_COOKIE_NAMES,
+  STANDARD_ACCESS_COOKIE_NAME,
+  ...ACTIVE_REFRESH_COOKIE_NAMES,
+] as const;
+
+/**
+ * Aliases retired from the protocol. They are never issued again, but an old
+ * client may still present one; accepting its value lets us migrate it onto a
+ * canonical cookie in the same response that expires the alias.
+ */
+const DEPRECATED_REFRESH_COOKIE_NAMES = [
+  'refresh-token',
+  'seller_refresh_token',
+  'user_refresh_token',
+] as const;
+const DEPRECATED_AUTH_COOKIE_NAMES = [
+  'access-token',
+  ...DEPRECATED_REFRESH_COOKIE_NAMES,
+] as const;
+
+const SELLER_ROLES = new Set<string>([Role.Seller.toLowerCase(), 'seller']);
+
+/**
+ * Collects the refresh tokens presented by the client. Older auth-service
+ * revisions (and stubs) answer a refresh without rotating the token, so the
+ * presented value is the only way to keep the refresh cookie alive.
+ */
+const getPresentedRefreshToken = (
+  cookies: Record<string, string>,
+  body?: any,
+) => {
+  const presentedNames = [
+    ...ACTIVE_REFRESH_COOKIE_NAMES,
+    ...DEPRECATED_REFRESH_COOKIE_NAMES,
+  ];
+  const firstPresented = presentedNames.find((name) => Boolean(cookies[name]));
+  const bodyToken =
+    typeof body?.refreshToken === 'string' ? body.refreshToken : undefined;
+  return {
+    // Legacy aliases are read for migration but never re-issued.
+    names: ACTIVE_REFRESH_COOKIE_NAMES.filter((name) => Boolean(cookies[name])),
+    token: (firstPresented && cookies[firstPresented]) || bodyToken,
+  };
+};
+
+/**
+ * auth-service only reads canonical refresh cookies. Mirror a legacy alias
+ * into `refresh_token` so a client that has not migrated yet can still finish
+ * this refresh instead of getting a 401 on its first post-deploy request.
+ */
+const normalizeCookiesForAuthService = (cookies: Record<string, string>) => {
+  const normalized = { ...cookies };
+  const hasActiveRefresh = ACTIVE_REFRESH_COOKIE_NAMES.some((name) =>
+    Boolean(cookies[name]),
+  );
+  if (!hasActiveRefresh) {
+    const legacy = DEPRECATED_REFRESH_COOKIE_NAMES.find((name) =>
+      Boolean(cookies[name]),
+    );
+    if (legacy) {
+      normalized[STANDARD_REFRESH_COOKIE_NAME] = cookies[legacy];
+    }
+  }
+  return normalized;
+};
+
+/** Expire cookies with the same attributes used when they were issued. */
+const clearCookies = (res: ICookieResponse, names: readonly string[]) => {
+  const options = {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'none' as const,
+    path: '/',
+    expires: new Date(0),
+  };
+  names.forEach((name) => res.cookie(name, '', options));
+};
+
+const hasSellerClaims = (token?: string): boolean => {
+  const claims = decodeTokenClaims(token);
+  return (
+    SELLER_ROLES.has(normalizeRole(claims?.role) ?? '') ||
+    Boolean(claims?.sellerId)
+  );
+};
+
+const hasUserClaims = (token?: string): boolean => {
+  const claims = decodeTokenClaims(token);
+  const role = normalizeRole(claims?.role);
+  return role !== undefined && !SELLER_ROLES.has(role) && !claims?.sellerId;
+};
+
+/**
+ * Role metadata can be missing from a microservice response (older revisions,
+ * stubs, or a user elevated to seller during refresh). Fall back to the token
+ * claims and to the cookies the client presented so the right role-specific
+ * cookie names are always chosen.
+ */
+const resolveIsSeller = (
+  response: any,
+  body: any,
+  cookies: Record<string, string>,
+  accessToken?: string,
+  refreshToken?: string,
+  fallbackIsSeller = false,
+): boolean => {
+  const roles = [
+    normalizeRole(response?.role),
+    normalizeRole(response?.user?.role),
+    normalizeRole(body?.role),
+  ];
+  if (
+    roles.some((role) => role && SELLER_ROLES.has(role)) ||
+    Boolean(response?.seller) ||
+    hasSellerClaims(accessToken) ||
+    hasSellerClaims(refreshToken) ||
+    Boolean(cookies['seller-refresh-token']) ||
+    Boolean(cookies['seller-access-token'])
+  ) {
+    return true;
+  }
+  // Explicit user evidence outranks a route-level fallback (e.g. /login-seller
+  // being hit with a token that actually carries the user role).
+  if (
+    roles.some((role) => role && !SELLER_ROLES.has(role)) ||
+    hasUserClaims(accessToken) ||
+    hasUserClaims(refreshToken) ||
+    Boolean(cookies['user-refresh-token']) ||
+    Boolean(cookies['user-access-token'])
+  ) {
+    return false;
+  }
+  return fallbackIsSeller;
+};
+
+/**
+ * Single place that writes auth cookies. Every route that can issue tokens
+ * goes through here, so none of them can silently drop the refresh cookie.
+ */
+const applyAuthCookies = (
+  res: ICookieResponse,
+  {
+    accessToken,
+    refreshToken,
+    isSeller,
+    refreshCookieNames = [],
+  }: {
+    accessToken?: string;
+    refreshToken?: string;
+    isSeller: boolean;
+    refreshCookieNames?: readonly string[];
+  },
+) => {
+  const refreshCookieName = isSeller
+    ? 'seller-refresh-token'
+    : 'user-refresh-token';
+  const accessCookieName = isSeller
+    ? 'seller-access-token'
+    : 'user-access-token';
+  const otherAccessCookieName = isSeller
+    ? 'user-access-token'
+    : 'seller-access-token';
+
+  if (refreshToken) {
+    const names = new Set<string>([
+      refreshCookieName,
+      STANDARD_REFRESH_COOKIE_NAME,
+      ...refreshCookieNames,
+    ]);
+    names.forEach((name) => setCookies(res, name, refreshToken));
+  }
+  if (accessToken) {
+    setCookies(res, accessCookieName, accessToken);
+    setCookies(res, STANDARD_ACCESS_COOKIE_NAME, accessToken);
+    // Overwrite the other role's cookie too. When a user is elevated to seller
+    // (or a different account signs in), leaving the previous access token in
+    // place would let the auth guard keep using a stale identity.
+    setCookies(res, otherAccessCookieName, accessToken);
+  }
+  // Any response that issues tokens also retires the legacy aliases, so an
+  // old cookie cannot keep a retired name alive in the browser.
+  if (refreshToken || accessToken) {
+    clearCookies(res, DEPRECATED_AUTH_COOKIE_NAMES);
+  }
+};
+
+const stripTokens = (response: any) => {
+  const { accessToken, refreshToken, ...rest } = response || {};
+  return rest;
+};
 
 @ApiTags('Gateway')
 @Controller()
@@ -322,17 +559,28 @@ export class AppController {
     @Req() req: { cookies?: Record<string, string> },
     @Res({ passthrough: true }) res: ICookieResponse,
   ) {
-    const payload = { body, query, cookies: req.cookies };
+    const cookies = req.cookies ?? {};
+    const payload = { body, query, cookies };
     return this.appService.loginUser(payload).pipe(
       map((response: any) => {
-        if (response?.refreshToken) {
-          setCookies(res, 'user-refresh-token', response.refreshToken);
-        }
-        if (response?.accessToken) {
-          setCookies(res, 'user-access-token', response.accessToken);
-        }
-        const { accessToken, refreshToken, ...rest } = response || {};
-        return rest;
+        const presented = getPresentedRefreshToken(cookies, body);
+        const accessToken = response?.accessToken;
+        const refreshToken = response?.refreshToken || presented.token;
+        const isSeller = resolveIsSeller(
+          response,
+          body,
+          cookies,
+          accessToken,
+          refreshToken,
+          false,
+        );
+        applyAuthCookies(res, {
+          accessToken,
+          refreshToken,
+          isSeller,
+          refreshCookieNames: presented.names,
+        });
+        return stripTokens(response);
       }),
     );
   }
@@ -371,17 +619,28 @@ export class AppController {
     @Req() req: { cookies?: Record<string, string> },
     @Res({ passthrough: true }) res: ICookieResponse,
   ) {
-    const payload = { body, query, cookies: req.cookies };
+    const cookies = req.cookies ?? {};
+    const payload = { body, query, cookies };
     return this.appService.loginSeller(payload).pipe(
       map((response: any) => {
-        if (response?.refreshToken) {
-          setCookies(res, 'seller-refresh-token', response.refreshToken);
-        }
-        if (response?.accessToken) {
-          setCookies(res, 'seller-access-token', response.accessToken);
-        }
-        const { accessToken, refreshToken, ...rest } = response || {};
-        return rest;
+        const presented = getPresentedRefreshToken(cookies, body);
+        const accessToken = response?.accessToken;
+        const refreshToken = response?.refreshToken || presented.token;
+        const isSeller = resolveIsSeller(
+          response,
+          body,
+          cookies,
+          accessToken,
+          refreshToken,
+          true,
+        );
+        applyAuthCookies(res, {
+          accessToken,
+          refreshToken,
+          isSeller,
+          refreshCookieNames: presented.names,
+        });
+        return stripTokens(response);
       }),
     );
   }
@@ -422,31 +681,27 @@ export class AppController {
     @Req() req: { cookies?: Record<string, string> },
     @Res({ passthrough: true }) res: ICookieResponse,
   ) {
-    const payload = { body, query, cookies: req.cookies };
+    const cookies = req.cookies ?? {};
+    const payload = { body, query, cookies };
     return this.appService.verifyLoginOtp(payload).pipe(
       map((response: any) => {
-        const isSeller =
-          response?.role?.toLowerCase() === Role.Seller.toLowerCase() ||
-          response?.role?.toLowerCase() === 'seller' ||
-          body?.role?.toLowerCase() === Role.Seller.toLowerCase() ||
-          body?.role?.toLowerCase() === 'seller' ||
-          Boolean(response?.seller);
-
-        const accessCookieName = isSeller
-          ? 'seller-access-token'
-          : 'user-access-token';
-        const refreshCookieName = isSeller
-          ? 'seller-refresh-token'
-          : 'user-refresh-token';
-
-        if (response?.refreshToken) {
-          setCookies(res, refreshCookieName, response.refreshToken);
-        }
-        if (response?.accessToken) {
-          setCookies(res, accessCookieName, response.accessToken);
-        }
-        const { accessToken, refreshToken, ...rest } = response || {};
-        return rest;
+        const presented = getPresentedRefreshToken(cookies, body);
+        const accessToken = response?.accessToken;
+        const refreshToken = response?.refreshToken || presented.token;
+        const isSeller = resolveIsSeller(
+          response,
+          body,
+          cookies,
+          accessToken,
+          refreshToken,
+        );
+        applyAuthCookies(res, {
+          accessToken,
+          refreshToken,
+          isSeller,
+          refreshCookieNames: presented.names,
+        });
+        return stripTokens(response);
       }),
     );
   }
@@ -559,30 +814,34 @@ export class AppController {
     @Req() req: { cookies?: Record<string, string> },
     @Res({ passthrough: true }) res: ICookieResponse,
   ) {
-    const payload = { body, query, cookies: req.cookies };
+    const cookies = req.cookies ?? {};
+    const payload = {
+      body,
+      query,
+      cookies: normalizeCookiesForAuthService(cookies),
+    };
+    const presented = getPresentedRefreshToken(cookies, body);
+
     return this.appService.refreshToken(payload).pipe(
       map((response: any) => {
-        const isSeller =
-          response?.role?.toLowerCase() === Role.Seller.toLowerCase() ||
-          response?.role?.toLowerCase() === 'seller' ||
-          Boolean(response?.seller) ||
-          Boolean(req.cookies?.['seller-refresh-token']);
-
-        const accessCookieName = isSeller
-          ? 'seller-access-token'
-          : 'user-access-token';
-        const refreshCookieName = isSeller
-          ? 'seller-refresh-token'
-          : 'user-refresh-token';
-
-        if (response?.refreshToken) {
-          setCookies(res, refreshCookieName, response.refreshToken);
-        }
-        if (response?.accessToken) {
-          setCookies(res, accessCookieName, response.accessToken);
-        }
-        const { accessToken, refreshToken, ...rest } = response || {};
-        return rest;
+        const accessToken = response?.accessToken;
+        // Prefer a rotated token, but keep the presented one when the service
+        // does not return a refresh token: the session must never lose it.
+        const refreshToken = response?.refreshToken || presented.token;
+        const isSeller = resolveIsSeller(
+          response,
+          body,
+          cookies,
+          accessToken,
+          refreshToken,
+        );
+        applyAuthCookies(res, {
+          accessToken,
+          refreshToken,
+          isSeller,
+          refreshCookieNames: presented.names,
+        });
+        return stripTokens(response);
       }),
     );
   }
@@ -707,18 +966,10 @@ export class AppController {
   })
   logout(@Res({ passthrough: true }) res: any) {
     if (res && typeof res.cookie === 'function') {
-      const cookieOptions = {
-        httpOnly: true,
-        secure: true,
-        sameSite: 'none' as const,
-        expires: new Date(0),
-      };
-      res.cookie('user-access-token', '', cookieOptions);
-      res.cookie('user-refresh-token', '', cookieOptions);
-      res.cookie('seller-access-token', '', cookieOptions);
-      res.cookie('seller-refresh-token', '', cookieOptions);
-      res.cookie('access_token', '', cookieOptions);
-      res.cookie('refresh_token', '', cookieOptions);
+      clearCookies(res, [
+        ...ACTIVE_AUTH_COOKIE_NAMES,
+        ...DEPRECATED_AUTH_COOKIE_NAMES,
+      ]);
     }
     return { message: 'User logged out successfully' };
   }

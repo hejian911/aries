@@ -468,7 +468,9 @@ export class AppService {
     const responseObj = res ?? payload.res;
     if (responseObj && typeof responseObj.cookie === 'function') {
       setCookies(responseObj, refreshCookieName, refreshToken);
+      setCookies(responseObj, 'refresh_token', refreshToken);
       setCookies(responseObj, accessCookieName, accessToken);
+      setCookies(responseObj, 'access_token', accessToken);
     }
 
     return {
@@ -547,14 +549,13 @@ export class AppService {
       payload?.cookies?.['seller-refresh-token'] ||
       payload?.cookies?.['user-refresh-token'] ||
       payload?.cookies?.refresh_token ||
-      payload?.cookies?.seller_refresh_token ||
       (payload?.body as { refreshToken?: string } | undefined)?.refreshToken;
 
     if (!token) {
       throw new AuthError('Unauthorized! Refresh token is required.');
     }
 
-    let decoded: { id?: string; role?: string; sellerId?: string };
+    let decoded: any;
     try {
       const secret =
         (process.env.REFRESH_TOKEN_SECRET as string) || 'refresh_token_secret';
@@ -562,7 +563,7 @@ export class AppService {
       if (typeof verified === 'string' || !verified?.id) {
         throw new AuthError('Forbidden! Invalid refresh token.');
       }
-      decoded = verified as { id: string; role?: string; sellerId?: string };
+      decoded = verified;
     } catch (error) {
       if (error instanceof AuthError) {
         throw error;
@@ -581,13 +582,15 @@ export class AppService {
       throw new AuthError('Forbidden! User not found.');
     }
 
+    const isSellerUser =
+      existingUser.role?.toLowerCase() === Role.Seller.toLowerCase() ||
+      Boolean(existingUser.seller);
+
     const role = (
-      decoded.role ||
-      (existingUser.role
-        ? existingUser.role.toLowerCase()
-        : existingUser.seller
-          ? Role.Seller
-          : Role.User)
+      isSellerUser
+        ? Role.Seller
+        : decoded.role ||
+          (existingUser.role ? existingUser.role.toLowerCase() : Role.User)
     ).toLowerCase();
 
     const sellerId =
@@ -599,10 +602,14 @@ export class AppService {
     }
 
     const tokenPayload = {
+      ...decoded,
       id: existingUser.id,
       role,
       ...(sellerId ? { sellerId } : {}),
     };
+    delete (tokenPayload as any).iat;
+    delete (tokenPayload as any).exp;
+    delete (tokenPayload as any).nbf;
 
     const accessToken = jwt.sign(
       tokenPayload,
@@ -631,7 +638,9 @@ export class AppService {
     const responseObj = res ?? payload?.res;
     if (responseObj && typeof responseObj.cookie === 'function') {
       setCookies(responseObj, accessCookieName, accessToken);
+      setCookies(responseObj, 'access_token', accessToken);
       setCookies(responseObj, refreshCookieName, refreshToken);
+      setCookies(responseObj, 'refresh_token', refreshToken);
     }
 
     return {

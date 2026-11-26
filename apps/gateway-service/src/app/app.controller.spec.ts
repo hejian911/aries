@@ -429,6 +429,47 @@ describe('AppController', () => {
         },
       });
     });
+
+    it('should still set refresh cookies when the service signs in directly', (done) => {
+      const spy = jest.spyOn(appService, 'loginUser').mockReturnValue(
+        of({
+          message: 'User logged in successfully',
+          accessToken: 'direct_access_token',
+          refreshToken: 'direct_refresh_token',
+        }),
+      );
+      const mockRes = { cookie: jest.fn() };
+
+      appController
+        .loginUser(
+          { email: 'test@example.com', password: 'password123' } as any,
+          {},
+          { cookies: {} },
+          mockRes,
+        )
+        .subscribe({
+          next: () => {
+            expect(mockRes.cookie).toHaveBeenCalledWith(
+              'user-refresh-token',
+              'direct_refresh_token',
+              expect.objectContaining({ httpOnly: true }),
+            );
+            expect(mockRes.cookie).toHaveBeenCalledWith(
+              'refresh_token',
+              'direct_refresh_token',
+              expect.any(Object),
+            );
+            // The retired hyphenated alias is actively expired, not issued.
+            expect(mockRes.cookie).toHaveBeenCalledWith(
+              'refresh-token',
+              '',
+              expect.objectContaining({ expires: expect.any(Date) }),
+            );
+            spy.mockRestore();
+            done();
+          },
+        });
+    });
   });
 
   describe('loginSeller', () => {
@@ -467,6 +508,36 @@ describe('AppController', () => {
           done();
         },
       });
+    });
+
+    it('should use seller cookie names when the service signs in directly', (done) => {
+      const spy = jest.spyOn(appService, 'loginSeller').mockReturnValue(
+        of({
+          message: 'Seller logged in successfully',
+          accessToken: 'direct_access_token',
+          refreshToken: 'direct_refresh_token',
+        }),
+      );
+      const mockRes = { cookie: jest.fn() };
+
+      appController
+        .loginSeller(
+          { email: 'seller@example.com', password: 'password123' } as any,
+          {},
+          { cookies: {} },
+          mockRes,
+        )
+        .subscribe({
+          next: () => {
+            expect(mockRes.cookie).toHaveBeenCalledWith(
+              'seller-refresh-token',
+              'direct_refresh_token',
+              expect.any(Object),
+            );
+            spy.mockRestore();
+            done();
+          },
+        });
     });
   });
 
@@ -631,6 +702,79 @@ describe('AppController', () => {
           done();
         },
       });
+    });
+
+    it('should keep the refresh cookie when the service omits the refresh token', (done) => {
+      const spy = jest.spyOn(appService, 'verifyLoginOtp').mockReturnValue(
+        of({
+          message: 'User logged in successfully',
+          accessToken: 'mock_access_token',
+          user: { id: '1', name: 'Test User', email: 'test@example.com' },
+        }),
+      );
+      const mockReq = {
+        cookies: { 'user-refresh-token': 'existing_refresh_token' },
+      };
+      const mockRes = { cookie: jest.fn() };
+
+      appController
+        .verifyLoginOtp(
+          { email: 'test@example.com', otp: '123456' } as any,
+          {},
+          mockReq,
+          mockRes,
+        )
+        .subscribe({
+          next: () => {
+            expect(mockRes.cookie).toHaveBeenCalledWith(
+              'user-refresh-token',
+              'existing_refresh_token',
+              expect.objectContaining({ httpOnly: true }),
+            );
+            expect(mockRes.cookie).toHaveBeenCalledWith(
+              'refresh_token',
+              'existing_refresh_token',
+              expect.any(Object),
+            );
+            spy.mockRestore();
+            done();
+          },
+        });
+    });
+
+    it('should pick seller cookies from token claims when the response has no role', (done) => {
+      const sellerAccessToken = jwt.sign(
+        { id: '1', role: Role.Seller, sellerId: 'seller-1' },
+        process.env.ACCESS_TOKEN_SECRET || 'access_token_secret',
+      );
+      const spy = jest.spyOn(appService, 'verifyLoginOtp').mockReturnValue(
+        of({
+          message: 'User logged in successfully',
+          accessToken: sellerAccessToken,
+          refreshToken: 'mock_refresh_token',
+          user: { id: '1' },
+        }),
+      );
+      const mockRes = { cookie: jest.fn() };
+
+      appController
+        .verifyLoginOtp({} as any, {}, { cookies: {} }, mockRes)
+        .subscribe({
+          next: () => {
+            expect(mockRes.cookie).toHaveBeenCalledWith(
+              'seller-refresh-token',
+              'mock_refresh_token',
+              expect.any(Object),
+            );
+            expect(mockRes.cookie).toHaveBeenCalledWith(
+              'seller-access-token',
+              sellerAccessToken,
+              expect.any(Object),
+            );
+            spy.mockRestore();
+            done();
+          },
+        });
     });
   });
 
@@ -916,6 +1060,244 @@ describe('AppController', () => {
         },
       });
     });
+
+    it('should re-issue the presented refresh token cookie when the service does not rotate it', (done) => {
+      const mockReq = {
+        cookies: { 'user-refresh-token': 'presented_refresh_token' },
+      };
+      const mockRes = { cookie: jest.fn() };
+
+      appController.refreshToken({}, {}, mockReq, mockRes).subscribe({
+        next: (value) => {
+          expect(mockRes.cookie).toHaveBeenCalledWith(
+            'user-refresh-token',
+            'presented_refresh_token',
+            expect.objectContaining({
+              httpOnly: true,
+              secure: true,
+              sameSite: 'none',
+            }),
+          );
+          expect(mockRes.cookie).toHaveBeenCalledWith(
+            'refresh_token',
+            'presented_refresh_token',
+            expect.any(Object),
+          );
+          expect(value).toEqual({
+            message: 'Access token refreshed successfully',
+            user: {
+              id: '1',
+              name: 'Test User',
+              email: 'test@example.com',
+            },
+          });
+          done();
+        },
+      });
+    });
+
+    it('should re-issue the seller refresh token cookie when the service does not rotate it', (done) => {
+      const mockReq = {
+        cookies: { 'seller-refresh-token': 'presented_seller_refresh_token' },
+      };
+      const mockRes = { cookie: jest.fn() };
+
+      appController.refreshToken({}, {}, mockReq, mockRes).subscribe({
+        next: () => {
+          expect(mockRes.cookie).toHaveBeenCalledWith(
+            'seller-refresh-token',
+            'presented_seller_refresh_token',
+            expect.objectContaining({
+              httpOnly: true,
+              secure: true,
+              sameSite: 'none',
+            }),
+          );
+          expect(mockRes.cookie).toHaveBeenCalledWith(
+            'refresh_token',
+            'presented_seller_refresh_token',
+            expect.any(Object),
+          );
+          done();
+        },
+      });
+    });
+
+    it('should keep the legacy refresh cookie name alive alongside the role-based name', (done) => {
+      const mockReq = {
+        cookies: { refresh_token: 'legacy_refresh_token' },
+      };
+      const mockRes = { cookie: jest.fn() };
+
+      appController.refreshToken({}, {}, mockReq, mockRes).subscribe({
+        next: () => {
+          expect(mockRes.cookie).toHaveBeenCalledWith(
+            'user-refresh-token',
+            'legacy_refresh_token',
+            expect.objectContaining({ httpOnly: true }),
+          );
+          expect(mockRes.cookie).toHaveBeenCalledWith(
+            'refresh_token',
+            'legacy_refresh_token',
+            expect.objectContaining({ httpOnly: true }),
+          );
+          done();
+        },
+      });
+    });
+
+    it('should migrate a retired hyphenated refresh cookie and expire the alias', (done) => {
+      const mockReq = {
+        cookies: { 'refresh-token': 'legacy_hyphen_token' },
+      };
+      const mockRes = { cookie: jest.fn() };
+
+      appController.refreshToken({}, {}, mockReq, mockRes).subscribe({
+        next: () => {
+          // auth-service reads canonical cookies only, so the legacy value is
+          // mirrored into refresh_token for this one in-flight request.
+          expect(appService.refreshToken).toHaveBeenCalledWith({
+            body: {},
+            query: {},
+            cookies: {
+              'refresh-token': 'legacy_hyphen_token',
+              refresh_token: 'legacy_hyphen_token',
+            },
+          });
+          expect(mockRes.cookie).toHaveBeenCalledWith(
+            'user-refresh-token',
+            'legacy_hyphen_token',
+            expect.objectContaining({ httpOnly: true }),
+          );
+          expect(mockRes.cookie).toHaveBeenCalledWith(
+            'refresh_token',
+            'legacy_hyphen_token',
+            expect.any(Object),
+          );
+          expect(mockRes.cookie).not.toHaveBeenCalledWith(
+            'refresh-token',
+            'legacy_hyphen_token',
+            expect.anything(),
+          );
+          expect(mockRes.cookie).toHaveBeenCalledWith(
+            'refresh-token',
+            '',
+            expect.objectContaining({ expires: expect.any(Date) }),
+          );
+          done();
+        },
+      });
+    });
+
+    it('should prefer the rotated refresh token returned by the auth service', (done) => {
+      const spy = jest.spyOn(appService, 'refreshToken').mockReturnValue(
+        of({
+          message: 'Access token refreshed successfully',
+          accessToken: 'rotated_access_token',
+          refreshToken: 'rotated_refresh_token',
+          user: {
+            id: '1',
+            name: 'Test User',
+            email: 'test@example.com',
+          },
+        }),
+      );
+      const mockReq = {
+        cookies: { 'user-refresh-token': 'presented_refresh_token' },
+      };
+      const mockRes = { cookie: jest.fn() };
+
+      appController.refreshToken({}, {}, mockReq, mockRes).subscribe({
+        next: (value) => {
+          expect(mockRes.cookie).toHaveBeenCalledWith(
+            'user-refresh-token',
+            'rotated_refresh_token',
+            expect.objectContaining({ httpOnly: true }),
+          );
+          expect(mockRes.cookie).not.toHaveBeenCalledWith(
+            'user-refresh-token',
+            'presented_refresh_token',
+            expect.anything(),
+          );
+          expect(value).toEqual({
+            message: 'Access token refreshed successfully',
+            user: {
+              id: '1',
+              name: 'Test User',
+              email: 'test@example.com',
+            },
+          });
+          spy.mockRestore();
+          done();
+        },
+      });
+    });
+
+    it('should use refresh token claims to select seller cookies when the response has no role', (done) => {
+      const sellerRefreshToken = jwt.sign(
+        { id: 'seller-1', role: Role.Seller, sellerId: 'shop-owner-1' },
+        process.env.REFRESH_TOKEN_SECRET || 'refresh_token_secret',
+      );
+      const mockReq = { cookies: {} };
+      const mockRes = { cookie: jest.fn() };
+
+      appController
+        .refreshToken({ refreshToken: sellerRefreshToken }, {}, mockReq, mockRes)
+        .subscribe({
+          next: () => {
+            expect(mockRes.cookie).toHaveBeenCalledWith(
+              'seller-refresh-token',
+              sellerRefreshToken,
+              expect.objectContaining({ httpOnly: true }),
+            );
+            expect(mockRes.cookie).toHaveBeenCalledWith(
+              'seller-access-token',
+              'new_mock_access_token',
+              expect.objectContaining({ httpOnly: true }),
+            );
+            done();
+          },
+        });
+    });
+
+    it('should overwrite the stale other-role access cookie when the role is elevated', (done) => {
+      const elevatedAccessToken = jwt.sign(
+        { id: '1', role: Role.Seller, sellerId: 'seller-1' },
+        process.env.ACCESS_TOKEN_SECRET || 'access_token_secret',
+      );
+      const spy = jest.spyOn(appService, 'refreshToken').mockReturnValue(
+        of({
+          message: 'Access token refreshed successfully',
+          accessToken: elevatedAccessToken,
+        }),
+      );
+      const mockReq = {
+        cookies: { 'user-refresh-token': 'presented_refresh_token' },
+      };
+      const mockRes = { cookie: jest.fn() };
+
+      appController.refreshToken({}, {}, mockReq, mockRes).subscribe({
+        next: () => {
+          expect(mockRes.cookie).toHaveBeenCalledWith(
+            'seller-access-token',
+            elevatedAccessToken,
+            expect.any(Object),
+          );
+          expect(mockRes.cookie).toHaveBeenCalledWith(
+            'user-access-token',
+            elevatedAccessToken,
+            expect.any(Object),
+          );
+          expect(mockRes.cookie).toHaveBeenCalledWith(
+            'user-refresh-token',
+            'presented_refresh_token',
+            expect.any(Object),
+          );
+          spy.mockRestore();
+          done();
+        },
+      });
+    });
   });
 
   describe('createSeller', () => {
@@ -1121,6 +1503,22 @@ describe('AppController', () => {
       );
       expect(mockRes.cookie).toHaveBeenCalledWith(
         'refresh_token',
+        '',
+        expect.objectContaining({
+          httpOnly: true,
+          expires: expect.any(Date),
+        }),
+      );
+      expect(mockRes.cookie).toHaveBeenCalledWith(
+        'refresh-token',
+        '',
+        expect.objectContaining({
+          httpOnly: true,
+          expires: expect.any(Date),
+        }),
+      );
+      expect(mockRes.cookie).toHaveBeenCalledWith(
+        'seller_refresh_token',
         '',
         expect.objectContaining({
           httpOnly: true,
