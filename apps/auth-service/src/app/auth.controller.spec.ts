@@ -19,20 +19,33 @@ import {
 import prisma from '@aries/database';
 import redis from '@aries/redis';
 import bcrypt from 'bcrypt';
+import jwt from 'jsonwebtoken';
+import { AUTH_TCP_ROUTES, Role } from '@aries/contracts';
 import { AppController } from './auth.controller';
 import { AppService } from './auth.service';
 import { OtpRestrictionGuard } from '../guards/otp-restriction.guard';
 
-jest.mock('@aries/database', () => ({
-  __esModule: true,
-  default: {
-    users: {
-      findUnique: jest.fn(),
-      create: jest.fn(),
-      update: jest.fn(),
+jest.mock('@aries/database', () => {
+  const user = {
+    findUnique: jest.fn(),
+    create: jest.fn(),
+    update: jest.fn(),
+  };
+  const seller = {
+    findUnique: jest.fn(),
+    create: jest.fn(),
+    update: jest.fn(),
+  };
+  return {
+    __esModule: true,
+    default: {
+      user,
+      seller,
+      users: user,
+      sellers: seller,
     },
-  },
-}));
+  };
+});
 
 jest.mock('@aries/redis', () => ({
   __esModule: true,
@@ -46,6 +59,19 @@ jest.mock('@aries/redis', () => ({
 jest.mock('../utils/sendMail', () => ({
   __esModule: true,
   sendEmail: jest.fn().mockResolvedValue(true),
+}));
+
+jest.mock('../utils/stripe', () => ({
+  __esModule: true,
+  stripe: {
+    accounts: {
+      create: jest.fn(),
+    },
+    accountLinks: {
+      create: jest.fn(),
+    },
+  },
+  getStripeClient: jest.fn(),
 }));
 
 describe('AppController & TcpErrorFilter', () => {
@@ -77,7 +103,7 @@ describe('AppController & TcpErrorFilter', () => {
 
   describe('userRegistration', () => {
     it('should validate registration data and delegate to AppService.sendOtpForUserRegistration', async () => {
-      (prisma.users.findUnique as jest.Mock).mockResolvedValue(null);
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue(null);
       const appController = app.get<AppController>(AppController);
       const validPayload = {
         body: {
@@ -93,13 +119,13 @@ describe('AppController & TcpErrorFilter', () => {
         message: 'User registration handled successfully',
         received: validPayload,
       });
-      expect(prisma.users.findUnique).toHaveBeenCalledWith({
+      expect(prisma.user.findUnique).toHaveBeenCalledWith({
         where: { email: 'test@example.com' },
       });
     });
 
     it('should throw ValidationError when user already exists', async () => {
-      (prisma.users.findUnique as jest.Mock).mockResolvedValue({
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({
         id: '1',
         email: 'test@example.com',
       });
@@ -133,11 +159,11 @@ describe('AppController & TcpErrorFilter', () => {
 
   describe('createUser', () => {
     it('should verify OTP and create user via AppService.createUser', async () => {
-      (prisma.users.findUnique as jest.Mock).mockResolvedValue(null);
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue(null);
       (redis.get as jest.Mock).mockImplementation((key: string) =>
         Promise.resolve(key === 'otp:test@example.com' ? '123456' : null),
       );
-      (prisma.users.create as jest.Mock).mockResolvedValue({
+      (prisma.user.create as jest.Mock).mockResolvedValue({
         id: '1',
         name: 'Test User',
         email: 'test@example.com',
@@ -164,10 +190,61 @@ describe('AppController & TcpErrorFilter', () => {
     });
   });
 
+  describe('createSeller', () => {
+    it('should create seller via AppService.createSeller', async () => {
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue(null);
+      (prisma.seller.findUnique as jest.Mock).mockResolvedValue(null);
+      (redis.get as jest.Mock).mockImplementation((key: string) =>
+        Promise.resolve(key === 'otp:seller@example.com' ? '123456' : null),
+      );
+      (prisma.user.create as jest.Mock).mockResolvedValue({
+        id: 'seller-user-1',
+        name: 'Seller User',
+        email: 'seller@example.com',
+        role: 'SELLER',
+        seller: {
+          id: 'seller-rec-1',
+          userId: 'seller-user-1',
+          name: 'Seller User',
+          email: 'seller@example.com',
+          phone_number: '+61412345678',
+        },
+      });
+      const appController = app.get<AppController>(AppController);
+      const validPayload = {
+        body: {
+          name: 'Seller User',
+          email: 'seller@example.com',
+          password: 'Password123!',
+          phone_number: '+61412345678',
+          country: 'Australia',
+          otp: '123456',
+        },
+      };
+
+      await expect(appController.createSeller(validPayload)).resolves.toEqual({
+        message: 'Seller account created successfully',
+        seller: {
+          id: 'seller-rec-1',
+          name: 'Seller User',
+          email: 'seller@example.com',
+          phone_number: '+61412345678',
+          country: 'Australia',
+        },
+        user: {
+          id: 'seller-user-1',
+          name: 'Seller User',
+          email: 'seller@example.com',
+          role: 'SELLER',
+        },
+      });
+    });
+  });
+
   describe('loginUser', () => {
-    it('should authenticate user and return tokens via AppService.loginUser', async () => {
+    it('should authenticate user and send login OTP via AppService.loginUser', async () => {
       const hashedPassword = await bcrypt.hash('password123', 10);
-      (prisma.users.findUnique as jest.Mock).mockResolvedValue({
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({
         id: '1',
         name: 'Test User',
         email: 'test@example.com',
@@ -182,6 +259,62 @@ describe('AppController & TcpErrorFilter', () => {
       };
 
       await expect(appController.loginUser(validPayload)).resolves.toEqual({
+        message: 'OTP sent to your email. Please verify your login.',
+        requiresOtp: true,
+        email: 'test@example.com',
+      });
+    });
+  });
+
+  describe('loginSeller', () => {
+    it('should authenticate seller and send login OTP via AppService.loginSeller', async () => {
+      const appController = app.get<AppController>(AppController);
+      const service = app.get<AppService>(AppService);
+      const mockResult = {
+        message: 'OTP sent to your email. Please verify your login.',
+        requiresOtp: true,
+        email: 'seller@example.com',
+      };
+      jest.spyOn(service, 'loginSeller').mockResolvedValue(mockResult);
+
+      const validPayload = {
+        body: {
+          email: 'seller@example.com',
+          password: 'password123',
+        },
+      };
+
+      await expect(appController.loginSeller(validPayload)).resolves.toEqual(
+        mockResult,
+      );
+    });
+  });
+
+  describe('verifyLoginOtp', () => {
+    it('should verify login OTP and return tokens via AppService.verifyLoginOtp', async () => {
+      (redis.get as jest.Mock).mockImplementation((key: string) => {
+        if (key === 'login_otp_pending:test@example.com') {
+          return Promise.resolve('true');
+        }
+        if (key === 'otp:test@example.com') {
+          return Promise.resolve('123456');
+        }
+        return Promise.resolve(null);
+      });
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({
+        id: '1',
+        name: 'Test User',
+        email: 'test@example.com',
+      });
+      const appController = app.get<AppController>(AppController);
+      const validPayload = {
+        body: {
+          email: 'test@example.com',
+          otp: '123456',
+        },
+      };
+
+      await expect(appController.verifyLoginOtp(validPayload)).resolves.toEqual({
         message: 'User logged in successfully',
         accessToken: expect.any(String),
         refreshToken: expect.any(String),
@@ -196,7 +329,7 @@ describe('AppController & TcpErrorFilter', () => {
 
   describe('forgotPassword', () => {
     it('should delegate to AppService.userForgotPassword and send OTP', async () => {
-      (prisma.users.findUnique as jest.Mock).mockResolvedValue({
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({
         id: '1',
         name: 'Test User',
         email: 'test@example.com',
@@ -219,7 +352,7 @@ describe('AppController & TcpErrorFilter', () => {
   describe('resetPassword', () => {
     it('should delegate to AppService.resetUserPassword and update password', async () => {
       const oldHashedPassword = await bcrypt.hash('oldPassword123', 10);
-      (prisma.users.findUnique as jest.Mock).mockResolvedValue({
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({
         id: '1',
         name: 'Test User',
         email: 'test@example.com',
@@ -228,7 +361,7 @@ describe('AppController & TcpErrorFilter', () => {
       (redis.get as jest.Mock).mockImplementation((key: string) =>
         Promise.resolve(key === 'otp:test@example.com' ? '123456' : null),
       );
-      (prisma.users.update as jest.Mock).mockResolvedValue({
+      (prisma.user.update as jest.Mock).mockResolvedValue({
         id: '1',
         name: 'Test User',
         email: 'test@example.com',
@@ -244,6 +377,99 @@ describe('AppController & TcpErrorFilter', () => {
 
       await expect(appController.resetPassword(validPayload)).resolves.toEqual({
         message: 'Password reset successfully!',
+      });
+    });
+  });
+
+  describe('refreshToken', () => {
+    it('should delegate to AppService.refreshToken and return new accessToken and refreshToken', async () => {
+      const validRefreshToken = jwt.sign(
+        { id: '1', role: Role.User },
+        process.env.REFRESH_TOKEN_SECRET || 'refresh_token_secret',
+        { expiresIn: '7d' },
+      );
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({
+        id: '1',
+        name: 'Test User',
+        email: 'test@example.com',
+      });
+      const appController = app.get<AppController>(AppController);
+      const validPayload = {
+        cookies: { refresh_token: validRefreshToken },
+      };
+
+      await expect(appController.refreshToken(validPayload)).resolves.toEqual({
+        message: 'Access token refreshed successfully',
+        accessToken: expect.any(String),
+        refreshToken: expect.any(String),
+        user: {
+          id: '1',
+          name: 'Test User',
+          email: 'test@example.com',
+        },
+      });
+    });
+  });
+
+  describe('getCurrentUser', () => {
+    it('should delegate to AppService.getCurrentUser and return user details', async () => {
+      const mockUser = {
+        id: '1',
+        name: 'Test User',
+        email: 'test@example.com',
+        avatar: null,
+        following: [],
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue(mockUser);
+
+      const appController = app.get<AppController>(AppController);
+      const validPayload = { user: { id: '1' } };
+
+      await expect(
+        appController.getCurrentUser(validPayload),
+      ).resolves.toEqual({
+        message: 'Current user fetched successfully',
+        user: {
+          id: '1',
+          name: 'Test User',
+          email: 'test@example.com',
+          avatar: null,
+          following: [],
+          createdAt: mockUser.createdAt,
+          updatedAt: mockUser.updatedAt,
+        },
+      });
+    });
+  });
+
+  describe('getCurrentSeller', () => {
+    it('should delegate to AppService.getCurrentSeller and return seller details', async () => {
+      const mockSeller = {
+        id: 'seller-1',
+        userId: '1',
+        name: 'Seller User',
+        email: 'seller@example.com',
+        phone_number: '+61412345678',
+        isVerified: true,
+        stripeId: null,
+        shop: [],
+      };
+      const appController = app.get<AppController>(AppController);
+      const service = app.get<AppService>(AppService);
+      jest.spyOn(service, 'getCurrentSeller').mockResolvedValue({
+        message: 'Current seller fetched successfully',
+        seller: mockSeller as any,
+      });
+
+      const validPayload = { user: { id: '1' } };
+
+      await expect(
+        appController.getCurrentSeller(validPayload),
+      ).resolves.toEqual({
+        message: 'Current seller fetched successfully',
+        seller: mockSeller,
       });
     });
   });
@@ -475,7 +701,7 @@ describe('AppController & TcpErrorFilter', () => {
     });
 
     it('should return structured 400 TCP error when service throws ValidationError (existing user)', async () => {
-      (prisma.users.findUnique as jest.Mock).mockResolvedValue({
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({
         id: '1',
         email: 'existing@example.com',
       });
@@ -499,7 +725,7 @@ describe('AppController & TcpErrorFilter', () => {
     });
 
     it('should return structured 400 TCP error when create_user fails OTP check', async () => {
-      (prisma.users.findUnique as jest.Mock).mockResolvedValue(null);
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue(null);
       (redis.get as jest.Mock).mockResolvedValue(null);
 
       await expect(
@@ -522,7 +748,7 @@ describe('AppController & TcpErrorFilter', () => {
     });
 
     it('should return structured 500 TCP error when an unhandled database error occurs', async () => {
-      (prisma.users.findUnique as jest.Mock).mockRejectedValue(
+      (prisma.user.findUnique as jest.Mock).mockRejectedValue(
         new Error('Mongo network timeout'),
       );
 
@@ -542,6 +768,75 @@ describe('AppController & TcpErrorFilter', () => {
         statusCode: 500,
         error: 'Something went wrong, please try again!',
       });
+    });
+
+    it('should route create_stripe_connect_account_link to createStripeConnectAccountLink', async () => {
+      const service = app.get<AppService>(AppService);
+      const mockResult = {
+        message: 'Stripe connect account link created successfully',
+        url: 'https://connect.stripe.com/setup/s/test_link',
+        stripeAccountId: 'acct_123',
+        expiresAt: 1700000000,
+      };
+      jest
+        .spyOn(service, 'createStripeConnectAccountLink')
+        .mockResolvedValue(mockResult);
+
+      await expect(
+        invokeTcpPattern(
+          { cmd: AUTH_TCP_ROUTES.CREATE_STRIPE_CONNECT_ACCOUNT_LINK },
+          {
+            body: {
+              sellerId: 'seller-123',
+            },
+          },
+        ),
+      ).resolves.toEqual(mockResult);
+    });
+
+    it('should route login_seller to loginSeller', async () => {
+      const service = app.get<AppService>(AppService);
+      const mockResult = {
+        message: 'OTP sent to your email. Please verify your login.',
+        requiresOtp: true,
+        email: 'seller@example.com',
+      };
+      jest.spyOn(service, 'loginSeller').mockResolvedValue(mockResult);
+
+      await expect(
+        invokeTcpPattern(
+          { cmd: AUTH_TCP_ROUTES.LOGIN_SELLER },
+          {
+            body: {
+              email: 'seller@example.com',
+              password: 'password123',
+            },
+          },
+        ),
+      ).resolves.toEqual(mockResult);
+    });
+
+    it('should route get_current_seller to getCurrentSeller', async () => {
+      const service = app.get<AppService>(AppService);
+      const mockResult = {
+        message: 'Current seller fetched successfully',
+        seller: {
+          id: 'seller-1',
+          name: 'Seller User',
+        },
+      };
+      jest
+        .spyOn(service, 'getCurrentSeller')
+        .mockResolvedValue(mockResult as any);
+
+      await expect(
+        invokeTcpPattern(
+          { cmd: AUTH_TCP_ROUTES.GET_CURRENT_SELLER },
+          {
+            user: { id: 'user-1' },
+          },
+        ),
+      ).resolves.toEqual(mockResult);
     });
   });
 });

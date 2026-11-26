@@ -1,102 +1,131 @@
 # Aries
 
-<a alt="Nx logo" href="https://nx.dev" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/nrwl/nx/master/images/nx-logo.png" width="45"></a>
+Aries is a marketplace-focused web platform organized as an Nx monorepo. The workspace includes a customer-facing Next.js app, a seller portal, a NestJS HTTP gateway and authentication microservice, and shared database, Redis, and error-handling packages.
 
-✨ Your new, shiny [Nx workspace](https://nx.dev) is ready ✨.
+## Workspace
 
-[Learn more about this workspace setup and its capabilities](https://nx.dev/nx-api/node?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) or run `npx nx graph` to visually explore what was created. Now, let's get you up to speed!
+| Project | Purpose | Local address / notes |
+| --- | --- | --- |
+| `@aries/frontend` | Customer-facing Next.js application | `http://localhost:3000` |
+| `@aries/seller-ui` | Seller portal built with Next.js | `http://localhost:4200` |
+| `@aries/gateway-service` | NestJS HTTP API gateway; routes requests to the auth service | `http://localhost:8080/api`; Swagger UI at `/api/api-docs` |
+| `@aries/auth-service` | NestJS authentication microservice over TCP | `127.0.0.1:6001` |
+| `@aries/database` | Shared Prisma client and MongoDB schema for users, sellers, and shops | `packages/database/prisma` |
+| `@aries/redis` | Shared Redis client used by authentication flows | `packages/database/redis` |
+| `@aries/error-handler` | Shared service error handling | `packages/error-handler` |
 
-## Run tasks
+The `*-e2e` projects contain end-to-end test setup for the applications and services.
 
-To run the dev server for your app, use:
+## Technology
 
-```sh
-npx nx serve auth-service
-```
+- Nx 24 for workspace orchestration, task caching, and project graph
+- pnpm workspaces (`pnpm@12.16.1`)
+- Node.js 24 in CI
+- Next.js 16 and React 19 for the web applications
+- NestJS 12 for the gateway and authentication service
+- Prisma 6 with MongoDB, and Redis via ioredis
+- TypeScript 6, Jest 30, Playwright, ESLint, and Tailwind CSS 4
 
-To create a production bundle:
+## Authentication cookies
 
-```sh
-npx nx build auth-service
-```
+The gateway issues six canonical auth cookies. All are `HttpOnly`, `Secure`, `SameSite=None`, `Path=/`, and valid for 7 days. Only the gateway writes them — the auth service runs over TCP and has no access to the HTTP response object. `POST /api/logout` expires all six, together with four retired aliases.
 
-To see all available targets to run for a project, run:
+### Role-based cookies (session isolation)
 
-```sh
-npx nx show project auth-service
-```
+| Cookie | Issued when | Purpose |
+| --- | --- | --- |
+| `user-access-token` | User login / refresh | Session credential for the customer portal; the gateway `JwtAuthGuard` prefers it on user routes. |
+| `seller-access-token` | Seller login / refresh | Session credential for the seller portal; read by `/api/current-seller` and other seller routes. |
+| `user-refresh-token` | Alongside the user access token | Long-lived credential read by `/api/refresh-token` to renew the user session. |
+| `seller-refresh-token` | Alongside the seller access token | Long-lived credential for renewing the seller session. |
 
-These targets are either [inferred automatically](https://nx.dev/concepts/inferred-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) or defined in the `project.json` or `package.json` files.
+The customer and seller portals share a domain, so cookies are shared by domain. Splitting them by role lets a single browser hold both sessions at once instead of one sign-in overwriting the other.
 
-[More about running tasks in the docs &raquo;](https://nx.dev/features/run-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+### Standard cookies (role-agnostic fallback)
 
-## Add new projects
+| Cookie | Purpose |
+| --- | --- |
+| `access_token` | Same value as the current role-based access cookie. Read by role-agnostic middleware, the guard fallback, and standard tooling. |
+| `refresh_token` | Same value as the current role-based refresh cookie. The standard name read by `/api/refresh-token`, matching OAuth2 conventions. |
 
-While you could add new projects to your workspace manually, you might want to leverage [Nx plugins](https://nx.dev/concepts/nx-plugins?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) and their [code generation](https://nx.dev/features/generate-code?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) feature.
+Both pairs carry identical values and attributes; a caller that does not care about the role can authenticate with either name.
 
-Use the plugin's generator to create new projects.
+### Role resolution and identity changes
 
-To generate a new application, use:
+Before writing cookies, the gateway resolves the role from the auth-service response (`role` / `seller`) and from the JWT claims carried by the tokens. Claims take precedence over route-level defaults, so `/api/login-seller` receiving a user token cannot write seller cookies by mistake. When an identity changes (for example, a user elevated to seller), the response re-issues **both** role-specific pairs with the current token — including the other role's access and refresh cookies — even if the request presented no cookie under that name. This prevents a leftover cookie from the previous role being sent by the browser and used to mint an access token for a stale identity.
 
-```sh
-npx nx g @nx/node:app demo
-```
+### Retired aliases
 
-To generate a new library, use:
+`refresh-token`, `access-token`, `seller_refresh_token`, and `user_refresh_token` are no longer issued. Any response that issues tokens actively expires them with the same attributes used when they were set, and `logout` clears them as well. A legacy client presenting one of these aliases still has its value read and migrated onto a canonical cookie in the same response, so sessions survive the upgrade. The auth service only reads canonical names, so the gateway mirrors a legacy value into `refresh_token` for that in-flight refresh request.
 
-```sh
-npx nx g @nx/node:lib mylib
-```
+> **Local development note:** these cookies are `Secure; SameSite=None`, so browsers — and cookie jars such as curl or Python `requests` — will not store them over plain HTTP. Inspect `Set-Cookie` headers directly when testing locally, or run the gateway behind HTTPS.
 
-You can use `npx nx list` to get a list of installed plugins. Then, run `npx nx list <plugin-name>` to learn about more specific capabilities of a particular plugin. Alternatively, [install Nx Console](https://nx.dev/getting-started/editor-setup?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) to browse plugins and generators in your IDE.
+## Prerequisites
 
-[Learn more about Nx plugins &raquo;](https://nx.dev/concepts/nx-plugins?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) | [Browse the plugin registry &raquo;](https://nx.dev/plugin-registry?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## Set up CI!
-
-### Step 1
-
-To connect to Nx Cloud, run the following command:
-
-```sh
-npx nx connect
-```
-
-Connecting to Nx Cloud ensures a [fast and scalable CI](https://nx.dev/ci/intro/why-nx-cloud?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) pipeline. It includes features such as:
-
-- [Remote caching](https://nx.dev/ci/features/remote-cache?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Task distribution across multiple machines](https://nx.dev/ci/features/distribute-task-execution?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Automated e2e test splitting](https://nx.dev/ci/features/split-e2e-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Task flakiness detection and rerunning](https://nx.dev/ci/features/flaky-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-### Step 2
-
-Use the following command to configure a CI workflow for your workspace:
+Install Node.js 24, enable Corepack, and have MongoDB and Redis available. The local Redis default is `127.0.0.1:6379`. The HTTP gateway connects to the auth service at `127.0.0.1:6001`.
 
 ```sh
-npx nx g ci-workflow
+corepack enable
+pnpm install --frozen-lockfile
 ```
 
-[Learn more about Nx on CI](https://nx.dev/ci/intro/ci-with-nx#ready-get-started-with-your-provider?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+Configure the following environment values before starting the services. A root `.env` file is ignored by Git; do not commit credentials or secrets.
 
-## Install Nx Console
+| Variable | Used for |
+| --- | --- |
+| `DATABASE_URL` | MongoDB connection string for Prisma |
+| `REDIS_DATABASE_URI` or `REDIS_URL` | Redis connection URL; alternatively configure `REDIS_HOST`, `REDIS_PORT`, `REDIS_USERNAME`, `REDIS_PASSWORD`, and `REDIS_DATABASE` |
+| `ACCESS_TOKEN_SECRET`, `REFRESH_TOKEN_SECRET` | JWT signing secrets; set strong values rather than relying on the development defaults |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SERVICE`, `SMTP_USER`, `SMTP_PASS` | Email delivery for authentication messages |
+| `NEXT_PUBLIC_SERVER_URI` | API base URL used by both web apps; defaults to `http://localhost:8080` |
 
-Nx Console is an editor extension that enriches your developer experience. It lets you run tasks, generate code, and improves code autocompletion in your IDE. It is available for VSCode and IntelliJ.
+Generate the Prisma client and synchronize the schema with MongoDB:
 
-[Install Nx Console &raquo;](https://nx.dev/getting-started/editor-setup?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+```sh
+pnpm db:generate
+pnpm db:push
+```
 
-## Useful links
+## Run locally
 
-Learn more:
+Start the frontends, gateway, and auth microservice together:
 
-- [Learn more about this workspace setup](https://nx.dev/nx-api/node?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Learn about Nx on CI](https://nx.dev/ci/intro/ci-with-nx?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Releasing Packages with Nx release](https://nx.dev/features/manage-releases?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [What are Nx plugins?](https://nx.dev/concepts/nx-plugins?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+```sh
+pnpm dev
+```
 
-And join the Nx community:
+The workspace script starts the frontend on port `3000`, seller UI on `4200`, gateway on `8080`, and auth service on TCP port `6001`. MongoDB and Redis must already be running; email-dependent flows also need working SMTP settings.
 
-- [Discord](https://go.nx.dev/community)
-- [Follow us on X](https://twitter.com/nxdevtools) or [LinkedIn](https://www.linkedin.com/company/nrwl)
-- [Our Youtube channel](https://www.youtube.com/@nxdevtools)
-- [Our blog](https://nx.dev/blog?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+To start projects individually:
+
+```sh
+pnpm exec nx dev @aries/frontend
+pnpm exec nx dev @aries/seller-ui
+pnpm exec nx serve @aries/gateway-service
+pnpm exec nx serve @aries/auth-service
+```
+
+## Nx tasks
+
+Run the same target set used by CI:
+
+```sh
+pnpm exec nx run-many -t lint test build typecheck
+```
+
+Run a task for one project, inspect its targets, or open the workspace graph:
+
+```sh
+pnpm exec nx build @aries/frontend
+pnpm exec nx show project @aries/gateway-service
+pnpm exec nx graph
+```
+
+Useful database and port cleanup scripts:
+
+```sh
+pnpm db:studio
+pnpm kill-ports
+```
+
+Nx discovers projects and targets from the workspace configuration and project package files. Use `pnpm exec nx show projects` to list projects. CI runs on pushes to `master` and pull requests; it installs dependencies with the frozen lockfile and runs lint, test, build, and typecheck targets.

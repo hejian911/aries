@@ -45,6 +45,22 @@ export class JwtAuthGuard implements CanActivate {
   }
 
   private extractToken(req: Record<string, any>): string | undefined {
+    const url = req.originalUrl || req.url || req.path || '';
+    const isSellerRoute = typeof url === 'string' && url.includes('seller');
+
+    if (isSellerRoute && req.cookies?.['seller-access-token']) {
+      return req.cookies['seller-access-token'];
+    }
+    if (!isSellerRoute && req.cookies?.['user-access-token']) {
+      return req.cookies['user-access-token'];
+    }
+
+    if (req.cookies?.['seller-access-token']) {
+      return req.cookies['seller-access-token'];
+    }
+    if (req.cookies?.['user-access-token']) {
+      return req.cookies['user-access-token'];
+    }
     if (req.cookies?.access_token) {
       return req.cookies.access_token;
     }

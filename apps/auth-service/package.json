@@ -84,6 +84,7 @@
     }
   },
   "dependencies": {
+    "@aries/contracts": "workspace:*",
     "@aries/database": "workspace:*",
     "@aries/error-handler": "workspace:*",
     "@aries/redis": "workspace:*",
@@ -93,6 +94,7 @@
     "@nestjs/platform-express": "^12.3.2",
     "reflect-metadata": "^0.2.0",
     "rxjs": "^7.8.0",
+    "stripe": "^23.2.0",
     "tslib": "^2.3.0"
   },
   "devDependencies": {

@@ -19,9 +19,13 @@
     "target": "es2022",
     "customConditions": ["@aries/source"],
     "paths": {
+      "@aries/contracts": ["./packages/contracts/index.ts"],
+      "@aries/contracts/*": ["./packages/contracts/*"],
       "@aries/error-handler": ["./packages/error-handler/index.ts"],
       "@aries/database": ["./packages/database/prisma/index.ts"],
-      "@aries/redis": ["./packages/database/redis/index.ts"]
+      "@aries/redis": ["./packages/database/redis/index.ts"],
+      "@aries/ui": ["./packages/ui/src/index.ts"],
+      "@aries/ui/*": ["./packages/ui/src/*"]
     }
   }
 }
