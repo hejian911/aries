@@ -26,6 +26,40 @@ The `*-e2e` projects contain end-to-end test setup for the applications and serv
 - Prisma 6 with MongoDB, and Redis via ioredis
 - TypeScript 6, Jest 30, Playwright, ESLint, and Tailwind CSS 4
 
+## Authentication cookies
+
+The gateway issues six canonical auth cookies. All are `HttpOnly`, `Secure`, `SameSite=None`, `Path=/`, and valid for 7 days. Only the gateway writes them — the auth service runs over TCP and has no access to the HTTP response object. `POST /api/logout` expires all six, together with four retired aliases.
+
+### Role-based cookies (session isolation)
+
+| Cookie | Issued when | Purpose |
+| --- | --- | --- |
+| `user-access-token` | User login / refresh | Session credential for the customer portal; the gateway `JwtAuthGuard` prefers it on user routes. |
+| `seller-access-token` | Seller login / refresh | Session credential for the seller portal; read by `/api/current-seller` and other seller routes. |
+| `user-refresh-token` | Alongside the user access token | Long-lived credential read by `/api/refresh-token` to renew the user session. |
+| `seller-refresh-token` | Alongside the seller access token | Long-lived credential for renewing the seller session. |
+
+The customer and seller portals share a domain, so cookies are shared by domain. Splitting them by role lets a single browser hold both sessions at once instead of one sign-in overwriting the other.
+
+### Standard cookies (role-agnostic fallback)
+
+| Cookie | Purpose |
+| --- | --- |
+| `access_token` | Same value as the current role-based access cookie. Read by role-agnostic middleware, the guard fallback, and standard tooling. |
+| `refresh_token` | Same value as the current role-based refresh cookie. The standard name read by `/api/refresh-token`, matching OAuth2 conventions. |
+
+Both pairs carry identical values and attributes; a caller that does not care about the role can authenticate with either name.
+
+### Role resolution and identity changes
+
+Before writing cookies, the gateway resolves the role from the auth-service response (`role` / `seller`) and from the JWT claims carried by the tokens. Claims take precedence over route-level defaults, so `/api/login-seller` receiving a user token cannot write seller cookies by mistake. When an identity changes (for example, a user elevated to seller), the response re-issues **both** role-specific pairs with the current token — including the other role's access and refresh cookies — even if the request presented no cookie under that name. This prevents a leftover cookie from the previous role being sent by the browser and used to mint an access token for a stale identity.
+
+### Retired aliases
+
+`refresh-token`, `access-token`, `seller_refresh_token`, and `user_refresh_token` are no longer issued. Any response that issues tokens actively expires them with the same attributes used when they were set, and `logout` clears them as well. A legacy client presenting one of these aliases still has its value read and migrated onto a canonical cookie in the same response, so sessions survive the upgrade. The auth service only reads canonical names, so the gateway mirrors a legacy value into `refresh_token` for that in-flight refresh request.
+
+> **Local development note:** these cookies are `Secure; SameSite=None`, so browsers — and cookie jars such as curl or Python `requests` — will not store them over plain HTTP. Inspect `Set-Cookie` headers directly when testing locally, or run the gateway behind HTTPS.
+
 ## Prerequisites
 
 Install Node.js 24, enable Corepack, and have MongoDB and Redis available. The local Redis default is `127.0.0.1:6379`. The HTTP gateway connects to the auth service at `127.0.0.1:6001`.
