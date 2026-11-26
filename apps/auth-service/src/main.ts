@@ -8,6 +8,7 @@ import { NestFactory } from '@nestjs/core';
 import { MicroserviceOptions, Transport } from '@nestjs/microservices';
 import { BusinessModule } from './app/auth.module';
 import { TcpErrorFilter } from '@aries/error-handler';
+import { AUTH_TCP_ROUTES } from '@aries/contracts';
 
 async function bootstrap() {
   const host = process.env.HOST || '127.0.0.1';
@@ -29,6 +30,10 @@ async function bootstrap() {
   Logger.log(
     `🚀 Auth Microservice is listening on TCP ${host}:${port}`,
   );
+  Logger.log('📋 Registered Auth TCP Routes:');
+  Object.entries(AUTH_TCP_ROUTES).forEach(([key, cmd]) => {
+    Logger.log(`   -> { cmd: '${cmd}' } (${key})`);
+  });
 }
 
 bootstrap();

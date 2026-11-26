@@ -29,6 +29,18 @@
     },
     {
       "path": "./apps/frontend"
+    },
+    {
+      "path": "./apps/seller-ui-e2e"
+    },
+    {
+      "path": "./apps/seller-ui"
+    },
+    {
+      "path": "./packages/ui"
+    },
+    {
+      "path": "./packages/contracts"
     }
   ]
 }
