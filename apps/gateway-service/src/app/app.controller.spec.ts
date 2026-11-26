@@ -704,6 +704,35 @@ describe('AppController', () => {
       });
     });
 
+    it('should issue both role refresh cookies when verification switches the identity to seller', (done) => {
+      const mockBody = {
+        email: 'seller@example.com',
+        otp: '123456',
+        role: 'seller',
+      };
+      const mockRes = { cookie: jest.fn() };
+
+      appController
+        .verifyLoginOtp(mockBody, {}, { cookies: {} }, mockRes)
+        .subscribe({
+          next: () => {
+            expect(mockRes.cookie).toHaveBeenCalledWith(
+              'seller-refresh-token',
+              'mock_refresh_token',
+              expect.any(Object),
+            );
+            // Even with no user-refresh-token presented, a stale one in the
+            // browser must be overwritten with the current (seller) token.
+            expect(mockRes.cookie).toHaveBeenCalledWith(
+              'user-refresh-token',
+              'mock_refresh_token',
+              expect.any(Object),
+            );
+            done();
+          },
+        });
+    });
+
     it('should keep the refresh cookie when the service omits the refresh token', (done) => {
       const spy = jest.spyOn(appService, 'verifyLoginOtp').mockReturnValue(
         of({
@@ -1258,6 +1287,67 @@ describe('AppController', () => {
             done();
           },
         });
+    });
+
+    it('should re-issue both role refresh cookies when refresh elevates the user to seller', (done) => {
+      const spy = jest.spyOn(appService, 'refreshToken').mockReturnValue(
+        of({
+          message: 'Access token refreshed successfully',
+          accessToken: 'new_mock_access_token',
+          refreshToken: 'rotated_seller_refresh_token',
+          role: Role.Seller,
+        }),
+      );
+      // Only the standard name is presented; no role-based refresh cookie.
+      const mockReq = { cookies: { refresh_token: 'presented_refresh_token' } };
+      const mockRes = { cookie: jest.fn() };
+
+      appController.refreshToken({}, {}, mockReq, mockRes).subscribe({
+        next: () => {
+          expect(mockRes.cookie).toHaveBeenCalledWith(
+            'seller-refresh-token',
+            'rotated_seller_refresh_token',
+            expect.any(Object),
+          );
+          expect(mockRes.cookie).toHaveBeenCalledWith(
+            'user-refresh-token',
+            'rotated_seller_refresh_token',
+            expect.any(Object),
+          );
+          spy.mockRestore();
+          done();
+        },
+      });
+    });
+
+    it('should still overwrite the other role refresh cookie on the reverse switch', (done) => {
+      const spy = jest.spyOn(appService, 'refreshToken').mockReturnValue(
+        of({
+          message: 'Access token refreshed successfully',
+          accessToken: 'new_mock_access_token',
+          refreshToken: 'rotated_user_refresh_token',
+          role: Role.User,
+        }),
+      );
+      const mockReq = { cookies: { refresh_token: 'presented_refresh_token' } };
+      const mockRes = { cookie: jest.fn() };
+
+      appController.refreshToken({}, {}, mockReq, mockRes).subscribe({
+        next: () => {
+          expect(mockRes.cookie).toHaveBeenCalledWith(
+            'user-refresh-token',
+            'rotated_user_refresh_token',
+            expect.any(Object),
+          );
+          expect(mockRes.cookie).toHaveBeenCalledWith(
+            'seller-refresh-token',
+            'rotated_user_refresh_token',
+            expect.any(Object),
+          );
+          spy.mockRestore();
+          done();
+        },
+      });
     });
 
     it('should overwrite the stale other-role access cookie when the role is elevated', (done) => {
