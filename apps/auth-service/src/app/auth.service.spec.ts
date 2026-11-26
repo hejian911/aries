@@ -1138,6 +1138,140 @@ describe('AppService & Auth Helpers', () => {
       expect(decodedRefresh.sellerId).toBe('seller-123');
     });
 
+    // These cases pin the behaviour introduced in 9573967: body-token
+    // precedence, body.role-based cookie ordering, and decoded.role taking
+    // priority over a seller record in the database. Without them the suite
+    // also passes under the previous implementation.
+    it('should prefer body.refreshToken over an ambient refresh cookie', async () => {
+      const secret =
+        process.env.REFRESH_TOKEN_SECRET || 'refresh_token_secret';
+      const cookieToken = jwt.sign(
+        { id: 'cookie-user', role: Role.User },
+        secret,
+        { expiresIn: '7d' },
+      );
+      const bodyToken = jwt.sign(
+        { id: 'body-user', role: Role.User, source: 'request-body' },
+        secret,
+        { expiresIn: '7d' },
+      );
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({
+        id: 'body-user',
+        name: 'Body User',
+        email: 'body@example.com',
+      });
+
+      const result = await service.refreshToken({
+        cookies: {
+          refresh_token: cookieToken,
+          'user-refresh-token': cookieToken,
+        },
+        body: { refreshToken: bodyToken },
+      });
+
+      // The verified token (and therefore the new session) comes from the
+      // body, not from the cookies that are also present on the request.
+      expect(prisma.user.findUnique).toHaveBeenCalledWith({
+        where: { id: 'body-user' },
+        include: { seller: true },
+      });
+      const decodedRefresh: any = jwt.verify(result.refreshToken, secret);
+      expect(decodedRefresh.id).toBe('body-user');
+      expect(decodedRefresh.source).toBe('request-body');
+    });
+
+    it('should select the role-based refresh cookie matching body.role', async () => {
+      const secret =
+        process.env.REFRESH_TOKEN_SECRET || 'refresh_token_secret';
+      const userCookie = jwt.sign(
+        { id: 'user-1', role: Role.User, source: 'user-cookie' },
+        secret,
+        { expiresIn: '7d' },
+      );
+      const sellerCookie = jwt.sign(
+        { id: 'user-1', role: Role.User, source: 'seller-cookie' },
+        secret,
+        { expiresIn: '7d' },
+      );
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({
+        id: 'user-1',
+        name: 'Test User',
+        email: 'test@example.com',
+      });
+      const cookies = {
+        'user-refresh-token': userCookie,
+        'seller-refresh-token': sellerCookie,
+      };
+
+      // body.role only decides which cookie is read first; the resulting
+      // session role still comes from the token claims.
+      const asUser = await service.refreshToken({
+        cookies,
+        body: { role: 'user' },
+      });
+      expect((jwt.verify(asUser.refreshToken, secret) as any).source).toBe(
+        'user-cookie',
+      );
+
+      const asSeller = await service.refreshToken({
+        cookies,
+        body: { role: 'seller' },
+      });
+      expect((jwt.verify(asSeller.refreshToken, secret) as any).source).toBe(
+        'seller-cookie',
+      );
+    });
+
+    it('should respect decoded.role=user even when the database record is a seller', async () => {
+      const secret =
+        process.env.REFRESH_TOKEN_SECRET || 'refresh_token_secret';
+      const accessSecret =
+        process.env.ACCESS_TOKEN_SECRET || 'access_token_secret';
+      const legacyUserToken = jwt.sign(
+        { id: 'user-1', role: Role.User },
+        secret,
+        { expiresIn: '7d' },
+      );
+      // The account was elevated to seller in the database, but the presented
+      // refresh token still carries the old `user` role. This pins the policy
+      // chosen in 9573967: token claims win, so no seller session is minted.
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({
+        id: 'user-1',
+        name: 'Elevated User',
+        email: 'elevated@example.com',
+        role: 'SELLER',
+        seller: {
+          id: 'seller-1',
+          userId: 'user-1',
+          name: 'Elevated User',
+          email: 'elevated@example.com',
+        },
+      });
+
+      const mockRes = { cookie: jest.fn() };
+      const result = await service.refreshToken(
+        { cookies: { refresh_token: legacyUserToken } },
+        mockRes,
+      );
+
+      const decodedAccess: any = jwt.verify(result.accessToken, accessSecret);
+      const decodedRefresh: any = jwt.verify(result.refreshToken, secret);
+      expect(decodedAccess.role).toBe('user');
+      expect(decodedRefresh.role).toBe('user');
+      expect(result).not.toHaveProperty('seller');
+      expect((result as any).user.role).toBe('SELLER');
+      expect(mockRes.cookie).toHaveBeenCalledWith(
+        'user-access-token',
+        result.accessToken,
+        expect.objectContaining({ httpOnly: true }),
+      );
+      expect(mockRes.cookie).toHaveBeenCalledWith(
+        'user-refresh-token',
+        result.refreshToken,
+        expect.objectContaining({ httpOnly: true }),
+      );
+    });
+
     it('should throw AuthError when refresh token is missing', async () => {
       await expect(service.refreshToken({ cookies: {} })).rejects.toThrow(
         new AuthError('Unauthorized! Refresh token is required.'),
