@@ -545,11 +545,20 @@ export class AppService {
   }
 
   async refreshToken(payload: IUserRegistration, res?: ICookieResponse) {
+    const bodyToken = (payload?.body as { refreshToken?: string } | undefined)
+      ?.refreshToken;
+    const bodyRole = (payload?.body as { role?: string } | undefined)?.role;
+    const preferSeller =
+      bodyRole && bodyRole.toLowerCase() === Role.Seller.toLowerCase();
+
     const token =
-      payload?.cookies?.['seller-refresh-token'] ||
-      payload?.cookies?.['user-refresh-token'] ||
-      payload?.cookies?.refresh_token ||
-      (payload?.body as { refreshToken?: string } | undefined)?.refreshToken;
+      bodyToken ||
+      (preferSeller
+        ? payload?.cookies?.['seller-refresh-token'] ||
+          payload?.cookies?.['user-refresh-token']
+        : payload?.cookies?.['user-refresh-token'] ||
+          payload?.cookies?.['seller-refresh-token']) ||
+      payload?.cookies?.refresh_token;
 
     if (!token) {
       throw new AuthError('Unauthorized! Refresh token is required.');
@@ -582,15 +591,13 @@ export class AppService {
       throw new AuthError('Forbidden! User not found.');
     }
 
-    const isSellerUser =
-      existingUser.role?.toLowerCase() === Role.Seller.toLowerCase() ||
-      Boolean(existingUser.seller);
-
     const role = (
-      isSellerUser
-        ? Role.Seller
-        : decoded.role ||
-          (existingUser.role ? existingUser.role.toLowerCase() : Role.User)
+      decoded.role ||
+      (existingUser.role
+        ? existingUser.role.toLowerCase()
+        : existingUser.seller
+          ? Role.Seller
+          : Role.User)
     ).toLowerCase();
 
     const sellerId =
