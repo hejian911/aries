@@ -25,12 +25,10 @@ export const DashboardHeader: React.FC = () => {
     <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-4 px-6 py-4 bg-[#0a0d1d]/75 backdrop-blur-xl border-b border-indigo-500/15">
       {/* Search Input */}
       <div className="relative flex-1 min-w-60 max-w-md group">
-        <Search
-          className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-indigo-300/60 
-        group-focus-within:text-cyan-400 transition-colors"
-        />
+        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-indigo-300/60 group-focus-within:text-cyan-400 transition-colors" />
         <input
           type="text"
+          suppressHydrationWarning
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Search orders, products, customers..."
@@ -45,6 +43,8 @@ export const DashboardHeader: React.FC = () => {
           {TIME_RANGES.map((range) => (
             <button
               key={range.value}
+              type="button"
+              suppressHydrationWarning
               onClick={() => setTimeRange(range.value)}
               className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${
                 selectedTimeRange === range.value
@@ -60,6 +60,8 @@ export const DashboardHeader: React.FC = () => {
         {/* Notifications */}
         <div className="relative">
           <button
+            type="button"
+            suppressHydrationWarning
             onClick={clearNotifications}
             aria-label="Notifications"
             className="relative p-2.5 rounded-xl bg-slate-900/90 border border-indigo-500/20 text-slate-300 hover:text-cyan-300 hover:border-cyan-500/40 hover:bg-slate-800/80 transition-all"
