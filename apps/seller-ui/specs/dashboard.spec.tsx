@@ -67,7 +67,7 @@ describe('Seller Dashboard & CreateProductForm', () => {
     });
   });
 
-  it('should display seller avatar and seller name in SidebarBarWrapper header', async () => {
+  it('should display seller avatar and seller name in SidebarBarWrapper header and keep avatar uncropped when collapsed', async () => {
     render(
       <Providers>
         <SidebarBarWrapper />
@@ -79,11 +79,31 @@ describe('Seller Dashboard & CreateProductForm', () => {
         1,
       );
       const avatars = screen.getAllByAltText('Alex Rivera');
-      expect(avatars.length).toBeGreaterThanOrEqual(1);
+      expect(avatars.length).toBe(2);
       expect(avatars[0].getAttribute('src')).toBe(
         'https://cdn.aries.shop/avatars/seller-1.png',
       );
     });
+
+    // Collapse the sidebar
+    const collapseBtn = screen.getByRole('button', {
+      name: /Collapse sidebar/i,
+    });
+    fireEvent.click(collapseBtn);
+
+    // Top and bottom avatars remain rendered without overflow-hidden clipping on the link
+    const collapsedAvatars = screen.getAllByAltText('Alex Rivera');
+    expect(collapsedAvatars.length).toBe(2);
+    const headerLink = collapsedAvatars[0].closest('a');
+    expect(headerLink?.className).toContain('shrink-0');
+    expect(headerLink?.className).not.toContain('overflow-hidden');
+
+    // Expand the sidebar again
+    const expandBtn = screen.getByRole('button', { name: /Expand sidebar/i });
+    fireEvent.click(expandBtn);
+
+    expect(screen.getAllByText('Alex Rivera').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText('Rivera Tech Studio')).toBeTruthy();
   });
 
   it('should render DashboardPage with KPI metric cards, recent orders, and top products', async () => {
