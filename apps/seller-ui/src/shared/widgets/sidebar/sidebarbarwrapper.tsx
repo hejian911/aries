@@ -2,12 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import {
-  ChevronLeft,
-  ChevronRight,
-  User,
-  ExternalLink,
-} from 'lucide-react';
+import { ChevronLeft, ChevronRight, User, ExternalLink } from 'lucide-react';
 import { useDashboardStore } from '@/store/dashboardStore';
 import { useCurrentSeller, useCurrentUser } from '@/services/tanstackService';
 import SidebarMenu from './sidebar.menu';
@@ -43,10 +38,18 @@ export const SidebarBarWrapper: React.FC = () => {
       }`}
     >
       {/* Top Seller Header (Avatar + Seller Name) */}
-      <div className="flex items-center justify-between h-16 px-4 border-b border-indigo-500/15">
+      <div
+        className={`relative flex items-center h-16 border-b border-indigo-500/15 ${
+          isSidebarCollapsed ? 'justify-center px-2' : 'justify-between px-4'
+        }`}
+      >
         <Link
           href="/dashboard"
-          className="flex items-center gap-3 overflow-hidden group min-w-0"
+          className={`flex items-center gap-3 group ${
+            isSidebarCollapsed
+              ? 'justify-center shrink-0'
+              : 'overflow-hidden min-w-0'
+          }`}
         >
           {/* Seller Avatar */}
           <div className="w-10 h-10 rounded-xl bg-linear-to-tr from-violet-600 via-indigo-500 to-cyan-400 p-0.5 flex items-center justify-center shadow-lg shadow-violet-500/30 shrink-0 group-hover:scale-105 transition-transform overflow-hidden">
@@ -83,7 +86,11 @@ export const SidebarBarWrapper: React.FC = () => {
           aria-label={
             isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'
           }
-          className="p-1.5 rounded-lg border border-indigo-500/20 bg-slate-900/90 text-slate-400 hover:text-cyan-300 hover:border-cyan-500/40 hover:bg-slate-800/80 transition-all shadow-xs shrink-0"
+          className={`p-1.5 rounded-lg border border-indigo-500/20 bg-slate-900/95 text-slate-400 hover:text-cyan-300 hover:border-cyan-500/40 hover:bg-slate-800/90 transition-all shadow-xs shrink-0 cursor-pointer ${
+            isSidebarCollapsed
+              ? 'absolute -right-3 top-1/2 -translate-y-1/2 z-30 rounded-full shadow-md shadow-black/50'
+              : ''
+          }`}
         >
           {isSidebarCollapsed ? (
             <ChevronRight className="w-4 h-4" />
