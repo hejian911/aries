@@ -12,3 +12,6 @@ export * from './createShopForm';
 
 export { default as SetupPaymentForm } from './setupPaymentForm';
 export * from './setupPaymentForm';
+
+export { default as CreateProductForm } from './createProductForm';
+export * from './createProductForm';
