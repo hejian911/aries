@@ -10,13 +10,46 @@ export type CurrentUserData = {
   email: string;
   role?: Role | string;
   avatar?: {
-    id: string;
+    id?: string;
     url: string;
     file_id: string;
   } | null;
   following?: string[];
   createdAt?: string;
   updatedAt?: string;
+};
+
+export type CurrentSellerShop = {
+  id: string;
+  name: string;
+  bio?: string | null;
+  category?: string | null;
+  address?: string | null;
+  opening_hours?: string | null;
+  website?: string | null;
+  avatar?: {
+    file_id: string;
+    url: string;
+  } | null;
+  coverBanner?: {
+    file_id: string;
+    url: string;
+  } | null;
+};
+
+export type CurrentSellerData = {
+  id: string;
+  userId: string;
+  name: string;
+  email: string;
+  phone_number?: string;
+  stripeId?: string | null;
+  isVerified?: boolean;
+  shop?: CurrentSellerShop[];
+  avatar?: {
+    file_id: string;
+    url: string;
+  } | null;
 };
 
 export const useCurrentUser = () => {
@@ -28,6 +61,28 @@ export const useCurrentUser = () => {
         return response.data?.user ?? null;
       } catch (error: any) {
         if (error?.response?.status === 401) {
+          return null;
+        }
+        throw error;
+      }
+    },
+    retry: false,
+    staleTime: 5 * 60 * 1000,
+  });
+};
+
+export const useCurrentSeller = () => {
+  return useQuery<CurrentSellerData | null>({
+    queryKey: ['currentSeller'],
+    queryFn: async () => {
+      try {
+        const response = await apiClient.get('/api/current-seller');
+        return response.data?.seller ?? null;
+      } catch (error: any) {
+        if (
+          error?.response?.status === 401 ||
+          error?.response?.status === 403
+        ) {
           return null;
         }
         throw error;
@@ -71,12 +126,13 @@ export const useVerifyOtpMutation = () => {
 export type VerifyLoginOtpData = {
   email: string;
   otp: string;
+  role?: Role | string;
 };
 
 export const useLoginMutation = () => {
   return useMutation({
     mutationFn: async (data: LoginFormData) => {
-      const response = await apiClient.post('/api/login', data);
+      const response = await apiClient.post('/api/login-seller', data);
       return response.data;
     },
     onSuccess: (data) => {
@@ -92,7 +148,10 @@ export const useVerifyLoginOtpMutation = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (data: VerifyLoginOtpData) => {
-      const response = await apiClient.post('/api/verify-login-otp', data);
+      const response = await apiClient.post('/api/verify-login-otp', {
+        ...data,
+        role: data.role ?? Role.Seller,
+      });
       return response.data;
     },
     onSuccess: (data) => {
@@ -100,7 +159,11 @@ export const useVerifyLoginOtpMutation = () => {
       if (data?.user) {
         queryClient.setQueryData(['currentUser'], data.user);
       }
+      if (data?.seller) {
+        queryClient.setQueryData(['currentSeller'], data.seller);
+      }
       queryClient.invalidateQueries({ queryKey: ['currentUser'] });
+      queryClient.invalidateQueries({ queryKey: ['currentSeller'] });
     },
     onError: (error) => {
       console.log(error);
