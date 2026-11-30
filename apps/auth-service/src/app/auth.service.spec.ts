@@ -425,6 +425,8 @@ describe('AppService & Auth Helpers', () => {
       expect(redis.del).toHaveBeenCalledWith(
         'otp:test@example.com',
         'otp_attempts:test@example.com',
+        'otp_cooldown:test@example.com',
+        'otp_request_count:test@example.com',
       );
     });
 
