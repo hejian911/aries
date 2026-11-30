@@ -148,6 +148,7 @@ export const CreateProductForm: React.FC = () => {
   } | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const nextIdCounterRef = useRef(3);
 
   const form = useForm({
     defaultValues: {
@@ -169,11 +170,11 @@ export const CreateProductForm: React.FC = () => {
       selectedSizes: ['Standard', 'Pro'],
       specs: [
         {
-          id: '1',
+          id: 'spec-1',
           key: 'Connectivity',
           value: 'Bluetooth 5.4 + USB-C Lossless',
         },
-        { id: '2', key: 'Battery Life', value: 'Up to 48 Hours ANC On' },
+        { id: 'spec-2', key: 'Battery Life', value: 'Up to 48 Hours ANC On' },
       ],
       images: [],
     } as CreateProductFormValues,
@@ -202,6 +203,7 @@ export const CreateProductForm: React.FC = () => {
 
   return (
     <form
+      suppressHydrationWarning
       onSubmit={(e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -272,6 +274,7 @@ export const CreateProductForm: React.FC = () => {
             <div className="flex flex-wrap items-center gap-3">
               <button
                 type="button"
+                suppressHydrationWarning
                 onClick={handleSaveDraft}
                 disabled={isSubmitting}
                 className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-bold text-indigo-200 bg-slate-900/90 hover:bg-slate-800 border border-indigo-500/25 hover:border-indigo-400/50 rounded-xl transition-all cursor-pointer disabled:opacity-50"
@@ -282,6 +285,7 @@ export const CreateProductForm: React.FC = () => {
 
               <button
                 type="submit"
+                suppressHydrationWarning
                 disabled={isSubmitting}
                 className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-bold text-white bg-linear-to-r from-violet-600 via-indigo-500 to-cyan-500 hover:from-violet-500 hover:to-cyan-400 rounded-xl shadow-lg shadow-violet-600/30 transition-all hover:scale-[1.02] cursor-pointer disabled:opacity-50"
               >
@@ -373,6 +377,7 @@ export const CreateProductForm: React.FC = () => {
                         id={field.name}
                         name={field.name}
                         type="text"
+                        suppressHydrationWarning
                         value={field.state.value}
                         onBlur={field.handleBlur}
                         onChange={(e) => field.handleChange(e.target.value)}
@@ -428,6 +433,7 @@ export const CreateProductForm: React.FC = () => {
                         id={field.name}
                         name={field.name}
                         type="text"
+                        suppressHydrationWarning
                         maxLength={160}
                         value={field.state.value}
                         onBlur={field.handleBlur}
@@ -462,6 +468,7 @@ export const CreateProductForm: React.FC = () => {
                     <textarea
                       id={field.name}
                       name={field.name}
+                      suppressHydrationWarning
                       rows={4}
                       value={field.state.value}
                       onBlur={field.handleBlur}
@@ -488,6 +495,7 @@ export const CreateProductForm: React.FC = () => {
                         id={field.name}
                         name={field.name}
                         type="text"
+                        suppressHydrationWarning
                         value={field.state.value}
                         onBlur={field.handleBlur}
                         onChange={(e) => field.handleChange(e.target.value)}
@@ -511,6 +519,7 @@ export const CreateProductForm: React.FC = () => {
                         id={field.name}
                         name={field.name}
                         type="text"
+                        suppressHydrationWarning
                         value={field.state.value}
                         onBlur={field.handleBlur}
                         onChange={(e) => field.handleChange(e.target.value)}
@@ -541,11 +550,14 @@ export const CreateProductForm: React.FC = () => {
                   remainingSlots,
                 );
 
-                const newImages: ProductImage[] = selectedFiles.map((file) => ({
-                  id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-                  url: URL.createObjectURL(file),
-                  name: file.name,
-                }));
+                const newImages: ProductImage[] = selectedFiles.map((file) => {
+                  const id = `img-${nextIdCounterRef.current++}`;
+                  return {
+                    id,
+                    url: URL.createObjectURL(file),
+                    name: file.name,
+                  };
+                });
 
                 field.handleChange([...images, ...newImages]);
                 if (fileInputRef.current) {
@@ -592,6 +604,7 @@ export const CreateProductForm: React.FC = () => {
                     {images.length < 6 && (
                       <button
                         type="button"
+                        suppressHydrationWarning
                         onClick={() => fileInputRef.current?.click()}
                         className="flex flex-col items-center justify-center gap-2.5 h-40 rounded-2xl border-2 border-dashed border-indigo-500/35 bg-slate-950/50 hover:bg-indigo-950/30 hover:border-cyan-400/70 transition-all group cursor-pointer p-4 text-center"
                       >
@@ -719,6 +732,7 @@ export const CreateProductForm: React.FC = () => {
                           id={field.name}
                           name={field.name}
                           type="number"
+                          suppressHydrationWarning
                           step="0.01"
                           min="0"
                           value={field.state.value}
@@ -783,6 +797,7 @@ export const CreateProductForm: React.FC = () => {
                           id={field.name}
                           name={field.name}
                           type="number"
+                          suppressHydrationWarning
                           step="0.01"
                           min="0"
                           value={field.state.value}
@@ -836,6 +851,7 @@ export const CreateProductForm: React.FC = () => {
                         id={field.name}
                         name={field.name}
                         type="number"
+                        suppressHydrationWarning
                         min="0"
                         value={field.state.value}
                         onBlur={field.handleBlur}
@@ -871,6 +887,7 @@ export const CreateProductForm: React.FC = () => {
                       id={field.name}
                       name={field.name}
                       type="text"
+                      suppressHydrationWarning
                       value={field.state.value}
                       onBlur={field.handleBlur}
                       onChange={(e) => field.handleChange(e.target.value)}
@@ -937,6 +954,7 @@ export const CreateProductForm: React.FC = () => {
                           <button
                             key={color.hex}
                             type="button"
+                            suppressHydrationWarning
                             onClick={() => toggleColor(color.hex)}
                             className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
                               active
@@ -956,6 +974,7 @@ export const CreateProductForm: React.FC = () => {
                       <div className="inline-flex items-center gap-1.5 bg-slate-950/80 border border-indigo-500/25 rounded-xl px-2.5 py-1">
                         <input
                           type="color"
+                          suppressHydrationWarning
                           value={customColorHex}
                           onChange={(e) => setCustomColorHex(e.target.value)}
                           aria-label="Pick custom color"
@@ -963,6 +982,7 @@ export const CreateProductForm: React.FC = () => {
                         />
                         <button
                           type="button"
+                          suppressHydrationWarning
                           onClick={handleAddCustomColor}
                           className="text-xs font-bold text-cyan-300 hover:text-cyan-200 px-1 cursor-pointer"
                         >
@@ -1000,6 +1020,7 @@ export const CreateProductForm: React.FC = () => {
                           <button
                             key={size}
                             type="button"
+                            suppressHydrationWarning
                             onClick={() => toggleSize(size)}
                             className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
                               active
@@ -1023,10 +1044,8 @@ export const CreateProductForm: React.FC = () => {
                 const specs = field.state.value;
 
                 const handleAddSpec = () => {
-                  field.handleChange([
-                    ...specs,
-                    { id: Date.now().toString(), key: '', value: '' },
-                  ]);
+                  const id = `spec-${nextIdCounterRef.current++}`;
+                  field.handleChange([...specs, { id, key: '', value: '' }]);
                 };
 
                 const handleUpdateSpec = (
@@ -1054,6 +1073,7 @@ export const CreateProductForm: React.FC = () => {
                       </label>
                       <button
                         type="button"
+                        suppressHydrationWarning
                         onClick={handleAddSpec}
                         className="inline-flex items-center gap-1 text-xs font-bold text-cyan-300 hover:text-cyan-200 cursor-pointer"
                       >
@@ -1070,6 +1090,7 @@ export const CreateProductForm: React.FC = () => {
                         >
                           <input
                             type="text"
+                            suppressHydrationWarning
                             value={spec.key}
                             onChange={(e) =>
                               handleUpdateSpec(spec.id, 'key', e.target.value)
@@ -1079,6 +1100,7 @@ export const CreateProductForm: React.FC = () => {
                           />
                           <input
                             type="text"
+                            suppressHydrationWarning
                             value={spec.value}
                             onChange={(e) =>
                               handleUpdateSpec(spec.id, 'value', e.target.value)
@@ -1088,6 +1110,7 @@ export const CreateProductForm: React.FC = () => {
                           />
                           <button
                             type="button"
+                            suppressHydrationWarning
                             onClick={() => handleRemoveSpec(spec.id)}
                             aria-label="Delete specification"
                             className="p-2 rounded-xl bg-slate-950/80 border border-rose-500/20 text-rose-400 hover:bg-rose-500/20 transition-colors cursor-pointer"
@@ -1134,6 +1157,7 @@ export const CreateProductForm: React.FC = () => {
                   </FieldLabel>
                   <select
                     id={field.name}
+                    suppressHydrationWarning
                     value={field.state.value}
                     onChange={(e) => {
                       const nextCat = e.target.value;
@@ -1167,6 +1191,7 @@ export const CreateProductForm: React.FC = () => {
                       </FieldLabel>
                       <select
                         id={field.name}
+                        suppressHydrationWarning
                         value={field.state.value}
                         onChange={(e) => field.handleChange(e.target.value)}
                         className="w-full px-3.5 py-2.5 text-sm bg-slate-950 border border-indigo-500/25 rounded-xl text-white focus:outline-none focus:border-cyan-400"
@@ -1227,6 +1252,7 @@ export const CreateProductForm: React.FC = () => {
                     <input
                       id="tag-input"
                       type="text"
+                      suppressHydrationWarning
                       value={tagInput}
                       onChange={(e) => setTagInput(e.target.value)}
                       onKeyDown={handleAddTag}
@@ -1272,6 +1298,7 @@ export const CreateProductForm: React.FC = () => {
                     <button
                       type="button"
                       role="switch"
+                      suppressHydrationWarning
                       aria-checked={field.state.value}
                       onClick={() => field.handleChange(!field.state.value)}
                       className={`w-11 h-6 rounded-full transition-colors p-0.5 cursor-pointer ${
@@ -1306,6 +1333,7 @@ export const CreateProductForm: React.FC = () => {
                         <button
                           key={mode}
                           type="button"
+                          suppressHydrationWarning
                           onClick={() => field.handleChange(mode)}
                           className={`px-2.5 py-1 text-[11px] font-bold rounded-lg transition-all cursor-pointer ${
                             field.state.value === mode
