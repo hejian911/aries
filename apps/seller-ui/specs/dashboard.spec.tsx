@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import Providers from '../src/services/providers';
 import { DashboardPage } from '../src/app/(auth)/dashboard/page';
 import { CreateProductForm } from '../src/components/form/createProductForm';
+import { SidebarBarWrapper } from '../src/shared/widgets/sidebar/sidebarbarwrapper';
 import { useDashboardStore } from '../src/store/dashboardStore';
 import { apiClient } from '../src/services/apiClient';
 
@@ -24,20 +25,64 @@ jest.mock('../src/services/apiClient', () => ({
 describe('Seller Dashboard & CreateProductForm', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    (apiClient.get as jest.Mock).mockResolvedValue({
-      data: {
-        user: {
-          id: 'seller-1',
-          name: 'Alex Rivera',
-          email: 'alex@aries.shop',
+    (apiClient.get as jest.Mock).mockImplementation((url: string) => {
+      if (url === '/api/current-seller') {
+        return Promise.resolve({
+          data: {
+            seller: {
+              id: 'seller-1',
+              userId: 'user-1',
+              name: 'Alex Rivera',
+              email: 'alex@aries.shop',
+              shop: [
+                {
+                  id: 'shop-1',
+                  name: 'Rivera Tech Studio',
+                  avatar: {
+                    file_id: 'avatar-1',
+                    url: 'https://cdn.aries.shop/avatars/seller-1.png',
+                  },
+                },
+              ],
+            },
+          },
+        });
+      }
+      return Promise.resolve({
+        data: {
+          user: {
+            id: 'user-1',
+            name: 'Alex Rivera',
+            email: 'alex@aries.shop',
+          },
         },
-      },
+      });
     });
+
     useDashboardStore.setState({
       isSidebarCollapsed: false,
       selectedTimeRange: '30d',
       searchQuery: '',
       unreadNotificationsCount: 3,
+    });
+  });
+
+  it('should display seller avatar and seller name in SidebarBarWrapper header', async () => {
+    render(
+      <Providers>
+        <SidebarBarWrapper />
+      </Providers>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getAllByText('Alex Rivera').length).toBeGreaterThanOrEqual(
+        1,
+      );
+      const avatars = screen.getAllByAltText('Alex Rivera');
+      expect(avatars.length).toBeGreaterThanOrEqual(1);
+      expect(avatars[0].getAttribute('src')).toBe(
+        'https://cdn.aries.shop/avatars/seller-1.png',
+      );
     });
   });
 
