@@ -94,7 +94,12 @@ export const verifyOtp = async (email: string, otp: string) => {
       `Invalid OTP! ${2 - failedAttempts} attempts left.`,
     );
   }
-  await redis.del(`otp:${email}`, failedAttemptsKey);
+  await redis.del(
+    `otp:${email}`,
+    failedAttemptsKey,
+    `otp_cooldown:${email}`,
+    `otp_request_count:${email}`,
+  );
   return true;
 };
 

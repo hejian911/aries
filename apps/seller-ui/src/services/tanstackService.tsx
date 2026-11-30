@@ -126,12 +126,13 @@ export const useVerifyOtpMutation = () => {
 export type VerifyLoginOtpData = {
   email: string;
   otp: string;
+  role?: Role | string;
 };
 
 export const useLoginMutation = () => {
   return useMutation({
     mutationFn: async (data: LoginFormData) => {
-      const response = await apiClient.post('/api/login', data);
+      const response = await apiClient.post('/api/login-seller', data);
       return response.data;
     },
     onSuccess: (data) => {
@@ -147,7 +148,10 @@ export const useVerifyLoginOtpMutation = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (data: VerifyLoginOtpData) => {
-      const response = await apiClient.post('/api/verify-login-otp', data);
+      const response = await apiClient.post('/api/verify-login-otp', {
+        ...data,
+        role: data.role ?? Role.Seller,
+      });
       return response.data;
     },
     onSuccess: (data) => {
@@ -155,7 +159,11 @@ export const useVerifyLoginOtpMutation = () => {
       if (data?.user) {
         queryClient.setQueryData(['currentUser'], data.user);
       }
+      if (data?.seller) {
+        queryClient.setQueryData(['currentSeller'], data.seller);
+      }
       queryClient.invalidateQueries({ queryKey: ['currentUser'] });
+      queryClient.invalidateQueries({ queryKey: ['currentSeller'] });
     },
     onError: (error) => {
       console.log(error);

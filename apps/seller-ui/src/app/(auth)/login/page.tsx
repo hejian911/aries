@@ -40,7 +40,7 @@ const Login = () => {
       email: loginData.email,
       otp,
     });
-    router.push('/');
+    router.push('/dashboard');
   };
 
   const handleResendOtp = async () => {
