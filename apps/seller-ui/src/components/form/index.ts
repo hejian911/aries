@@ -15,3 +15,9 @@ export * from './setupPaymentForm';
 
 export { default as CreateProductForm } from './createProductForm';
 export * from './createProductForm';
+
+export { default as EmailForm } from './emailForm';
+export * from './emailForm';
+
+export { default as ResetPasswordForm } from './resetPasswordForm';
+export * from './resetPasswordForm';

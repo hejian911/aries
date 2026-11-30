@@ -3,7 +3,6 @@
 import React, { useState } from 'react';
 import { useForm } from '@tanstack/react-form';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { Eye, EyeOff } from 'lucide-react';
 import { Button } from '@/components/customUI/customButton';
 import { Input } from '@/components/customUI/customInput';
@@ -21,12 +20,11 @@ export type LoginFormData = {
   password: string;
 };
 
-type LoginFormProps = {
-  onSuccess?: (data: LoginFormData) => void;
+export type LoginFormProps = {
+  onSuccess: (data: LoginFormData) => void;
 };
 
 const LoginForm = ({ onSuccess }: LoginFormProps) => {
-  const router = useRouter();
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [rememberMe, setRememberMe] = useState(false);
@@ -41,11 +39,7 @@ const LoginForm = ({ onSuccess }: LoginFormProps) => {
       setServerError(null);
       try {
         await loginMutation.mutateAsync(value);
-        if (onSuccess) {
-          onSuccess(value);
-        } else {
-          router.push('/');
-        }
+        onSuccess(value);
       } catch (error) {
         setServerError(getApiErrorMessage(error, 'Invalid email or password.'));
       }
