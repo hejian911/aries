@@ -290,7 +290,9 @@ export const CreateProductForm: React.FC = () => {
                 className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-bold text-white bg-linear-to-r from-violet-600 via-indigo-500 to-cyan-500 hover:from-violet-500 hover:to-cyan-400 rounded-xl shadow-lg shadow-violet-600/30 transition-all hover:scale-[1.02] cursor-pointer disabled:opacity-50"
               >
                 <Send className="w-4 h-4" />
-                <span>{isSubmitting ? 'Publishing...' : 'Publish Product'}</span>
+                <span>
+                  {isSubmitting ? 'Publishing...' : 'Publish Product'}
+                </span>
               </button>
             </div>
           )}
@@ -309,7 +311,9 @@ export const CreateProductForm: React.FC = () => {
         >
           <div className="flex items-center gap-3">
             <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-400" />
-            <span className="text-sm font-semibold">{submitBanner.message}</span>
+            <span className="text-sm font-semibold">
+              {submitBanner.message}
+            </span>
           </div>
           <button
             type="button"
@@ -722,7 +726,8 @@ export const CreateProductForm: React.FC = () => {
                         htmlFor={field.name}
                         className="text-xs font-bold uppercase tracking-wider text-indigo-200/90"
                       >
-                        Regular Price ($) <span className="text-rose-400">*</span>
+                        Regular Price ($){' '}
+                        <span className="text-rose-400">*</span>
                       </FieldLabel>
                       <div className="relative">
                         <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-indigo-300/70">
@@ -765,9 +770,8 @@ export const CreateProductForm: React.FC = () => {
                     if (!value) return undefined;
                     const saleNum = parseFloat(value);
                     const regNum =
-                      parseFloat(
-                        fieldApi.form.getFieldValue('regularPrice'),
-                      ) || 0;
+                      parseFloat(fieldApi.form.getFieldValue('regularPrice')) ||
+                      0;
                     if (regNum > 0 && saleNum > regNum) {
                       return 'Sale price cannot exceed regular price';
                     }
@@ -925,9 +929,7 @@ export const CreateProductForm: React.FC = () => {
                 const selectedColors = field.state.value;
                 const toggleColor = (hex: string) => {
                   if (selectedColors.includes(hex)) {
-                    field.handleChange(
-                      selectedColors.filter((c) => c !== hex),
-                    );
+                    field.handleChange(selectedColors.filter((c) => c !== hex));
                   } else {
                     field.handleChange([...selectedColors, hex]);
                   }
