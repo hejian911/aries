@@ -1,22 +1,17 @@
 import React from 'react';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import Page from '../src/app/(auth)/dashboard/page';
-import Providers from '../src/services/providers';
 
-jest.mock('../src/services/apiClient', () => ({
-  apiClient: {
-    post: jest.fn(),
-    get: jest.fn().mockResolvedValue({ data: { user: null } }),
-  },
+jest.mock('../src/services/tanstackService', () => ({
+  useCurrentUser: () => ({ data: { name: 'Jane' } }),
 }));
 
-describe('Page', () => {
+describe('Dashboard page', () => {
   it('should render successfully', () => {
-    const { baseElement } = render(
-      <Providers>
-        <Page />
-      </Providers>,
-    );
-    expect(baseElement).toBeTruthy();
+    render(<Page />);
+    expect(screen.getByText('Jane')).toBeTruthy();
+    expect(
+      screen.getByRole('link', { name: 'New Product' }).getAttribute('href'),
+    ).toBe('/dashboard/products/new');
   });
 });
