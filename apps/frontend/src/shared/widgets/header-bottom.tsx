@@ -8,10 +8,24 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import React, { useEffect, useState } from 'react';
+import {
+  Badge,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@aries/ui';
+import { Button } from '@/components/customUI/customButton';
 import HeaderUserDropdown from './header-user-dropdown';
 
+const CATEGORY_LINKS = [
+  { label: 'Electronics', href: '/products?category=electronics' },
+  { label: 'Fashion', href: '/products?category=fashion' },
+  { label: 'Home & Kitchen', href: '/products?category=home' },
+  { label: 'Sports & Outdoors', href: '/products?category=sports' },
+];
+
 const HeaderBottom = () => {
-  const [show, setShow] = useState(false);
   const [isSticky, setIsSticky] = useState(false);
 
   useEffect(() => {
@@ -30,24 +44,35 @@ const HeaderBottom = () => {
     <div
       className={`w-full transition-all duration-300 ${isSticky ? 'fixed top-0 left-0 z-50 bg-white shadow-lg' : 'relative'}`}
     >
-      <div
-        className={`w-[80%] relative m-auto flex items-center justify-between py-0`}
-      >
-        <div
-          className={`w-65 cursor-pointer flex items-center justify-between px-5 h-10 bg-[#3489ff]`}
-          onClick={() => setShow(!show)}
-        >
-          <div className="flex items-center gap-2">
-            <AlignLeft color="white" size={20} />
-            <span className="text-white font-semibold">All Categories</span>
-          </div>
-          <ChevronDown color="white"></ChevronDown>
-        </div>
-        {show && (
-          <div
-            className={`absolute left-0 top-full flex-col w-65 h-10 bg-[#f5f5f5]`}
-          ></div>
-        )}
+      <div className="w-[80%] relative m-auto flex items-center justify-between py-0">
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                type="button"
+                size="auto"
+                className="w-65 justify-between px-5 h-10 rounded-none bg-[#3489ff] hover:bg-[#2a78e6] text-white font-semibold shadow-none"
+              />
+            }
+          >
+            <div className="flex items-center gap-2">
+              <AlignLeft className="size-5" />
+              <span>All Categories</span>
+            </div>
+            <ChevronDown className="size-4" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-65 rounded-xl">
+            {CATEGORY_LINKS.map((cat) => (
+              <DropdownMenuItem
+                key={cat.href}
+                render={<Link href={cat.href} />}
+                className="cursor-pointer rounded-lg"
+              >
+                {cat.label}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
 
         <div className="flex items-center">
           {navItems.map((i: NavItemsTypes, index: number) => (
@@ -67,15 +92,21 @@ const HeaderBottom = () => {
               <div className="flex items-center gap-5">
                 <Link href={'/wishlist'} className="relative">
                   <HeartIcon className="h-9 w-9" color="#3489FF" />
-                  <div className="w-5 h-5 border-2 border-white bg-red-500 rounded-full items-center justify-center flex absolute -top-1 -right-1.5">
-                    <span className="text-white font-medium text-sm">1</span>
-                  </div>
+                  <Badge
+                    variant="destructive"
+                    className="size-5 p-0 border-2 border-white bg-red-500 text-white font-medium text-xs absolute -top-1 -right-1.5"
+                  >
+                    1
+                  </Badge>
                 </Link>
                 <Link href={'/cart'} className="relative">
                   <ShoppingCart className="h-9 w-9" color="#3489FF" />
-                  <div className="w-5 h-5 border-2 border-white bg-red-500 rounded-full items-center justify-center flex absolute -top-1 -right-1.5">
-                    <span className="text-white font-medium text-sm">1</span>
-                  </div>
+                  <Badge
+                    variant="destructive"
+                    className="size-5 p-0 border-2 border-white bg-red-500 text-white font-medium text-xs absolute -top-1 -right-1.5"
+                  >
+                    1
+                  </Badge>
                 </Link>
               </div>
             </div>

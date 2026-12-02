@@ -134,16 +134,18 @@ const SetupPaymentForm = ({
 
       {/* Payout Method Selection Tabs */}
       <div className="grid grid-cols-2 gap-3">
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="auto"
           onClick={() => setSelectedMethod('stripe')}
-          className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col gap-2 ${
+          className={`p-3.5 rounded-xl border text-left transition-all flex flex-col items-stretch justify-start gap-2 whitespace-normal ${
             selectedMethod === 'stripe'
-              ? 'border-primary bg-primary/5 ring-2 ring-primary/20'
-              : 'border-input bg-card/60 hover:border-muted-foreground/30'
+              ? 'border-primary bg-primary/5 hover:bg-primary/10 ring-2 ring-primary/20'
+              : 'border-input bg-card/60 hover:bg-card/80 hover:border-muted-foreground/30'
           }`}
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between w-full">
             <CreditCard className="size-5 text-primary" />
             {selectedMethod === 'stripe' && (
               <CheckCircle2 className="size-4 text-primary fill-primary/20" />
@@ -153,22 +155,24 @@ const SetupPaymentForm = ({
             <div className="text-xs font-semibold text-foreground">
               Stripe Connect
             </div>
-            <div className="text-[11px] text-muted-foreground">
+            <div className="text-[11px] text-muted-foreground font-normal">
               Instant setup, global cards
             </div>
           </div>
-        </button>
+        </Button>
 
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="auto"
           onClick={() => setSelectedMethod('bank')}
-          className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col gap-2 ${
+          className={`p-3.5 rounded-xl border text-left transition-all flex flex-col items-stretch justify-start gap-2 whitespace-normal ${
             selectedMethod === 'bank'
-              ? 'border-primary bg-primary/5 ring-2 ring-primary/20'
-              : 'border-input bg-card/60 hover:border-muted-foreground/30'
+              ? 'border-primary bg-primary/5 hover:bg-primary/10 ring-2 ring-primary/20'
+              : 'border-input bg-card/60 hover:bg-card/80 hover:border-muted-foreground/30'
           }`}
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between w-full">
             <Building2 className="size-5 text-primary" />
             {selectedMethod === 'bank' && (
               <CheckCircle2 className="size-4 text-primary fill-primary/20" />
@@ -178,11 +182,11 @@ const SetupPaymentForm = ({
             <div className="text-xs font-semibold text-foreground">
               Bank Transfer
             </div>
-            <div className="text-[11px] text-muted-foreground">
+            <div className="text-[11px] text-muted-foreground font-normal">
               Direct deposit into account
             </div>
           </div>
-        </button>
+        </Button>
       </div>
 
       {/* Method 1: Stripe Connect */}
@@ -288,22 +292,26 @@ const SetupPaymentForm = ({
 
       {/* Security note & Skip button */}
       <div className="flex flex-col items-center gap-3 pt-2">
-        <button
+        <Button
           type="button"
+          variant="link"
+          size="auto"
           onClick={handleFinish}
-          className="text-xs text-muted-foreground hover:text-foreground font-medium underline underline-offset-4 cursor-pointer"
+          className="text-xs text-muted-foreground hover:text-foreground font-medium underline underline-offset-4"
         >
           Skip for now
-        </button>
+        </Button>
 
         {onBack && (
-          <button
+          <Button
             type="button"
+            variant="link"
+            size="auto"
             onClick={onBack}
-            className="text-xs text-muted-foreground/70 hover:text-muted-foreground font-medium cursor-pointer"
+            className="text-xs text-muted-foreground/70 hover:text-muted-foreground font-medium no-underline hover:no-underline"
           >
             ← Back to shop setup
-          </button>
+          </Button>
         )}
       </div>
     </div>

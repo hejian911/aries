@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import {
   ChevronDown,
@@ -11,6 +11,20 @@ import {
   Settings,
   User,
 } from 'lucide-react';
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  Skeleton,
+} from '@aries/ui';
+import { Button } from '@/components/customUI/customButton';
 import { useAuth, AuthUser } from '@/hooks/useAuth';
 
 export interface HeaderUserDropdownProps {
@@ -31,41 +45,14 @@ export const HeaderUserDropdownView: React.FC<HeaderUserDropdownProps> = ({
   isLoggingOut = false,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target as Node)
-      ) {
-        setIsOpen(false);
-      }
-    };
-
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setIsOpen(false);
-      }
-    };
-
-    document.addEventListener('mousedown', handleClickOutside);
-    document.addEventListener('keydown', handleEscape);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('keydown', handleEscape);
-    };
-  }, []);
 
   if (isLoading) {
     return (
-      <div className="flex items-center gap-2 animate-pulse">
-        <div className="border-2 w-12.5 h-12.5 flex items-center justify-center rounded-full border-gray-300 bg-gray-100">
-          <CircleUserRound className="w-8 h-8 text-gray-300" />
-        </div>
-        <div className="space-y-1">
-          <div className="h-3 w-10 bg-gray-200 rounded" />
-          <div className="h-4 w-16 bg-gray-200 rounded" />
+      <div className="flex items-center gap-2">
+        <Skeleton className="size-12.5 rounded-full" />
+        <div className="space-y-1.5">
+          <Skeleton className="h-3 w-10 rounded" />
+          <Skeleton className="h-4 w-16 rounded" />
         </div>
       </div>
     );
@@ -93,27 +80,25 @@ export const HeaderUserDropdownView: React.FC<HeaderUserDropdownProps> = ({
   const initial = (user.name || user.email || 'U')[0].toUpperCase();
 
   return (
-    <div className="relative" ref={dropdownRef}>
-      <button
-        type="button"
-        onClick={() => setIsOpen((prev) => !prev)}
-        className="flex items-center gap-2 focus:outline-none cursor-pointer text-left group"
-        aria-expanded={isOpen}
-        aria-haspopup="true"
+    <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="auto"
+            className="gap-2 text-left group hover:bg-transparent"
+          />
+        }
       >
-        <div className="border-2 w-12.5 h-12.5 flex items-center justify-center rounded-full border-[#3489FF] overflow-hidden bg-blue-50 group-hover:shadow-md transition-shadow">
-          {user.avatar?.url ? (
-            <img
-              src={user.avatar.url}
-              alt={displayName}
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <span className="text-[#3489FF] font-semibold text-lg">
-              {initial}
-            </span>
+        <Avatar className="size-12.5 border-2 border-[#3489FF] bg-blue-50 group-hover:shadow-md transition-shadow after:hidden">
+          {user.avatar?.url && (
+            <AvatarImage src={user.avatar.url} alt={displayName} />
           )}
-        </div>
+          <AvatarFallback className="bg-blue-50 text-[#3489FF] font-semibold text-lg">
+            {initial}
+          </AvatarFallback>
+        </Avatar>
 
         <div className="flex items-center gap-1">
           <div className="max-w-30">
@@ -131,78 +116,66 @@ export const HeaderUserDropdownView: React.FC<HeaderUserDropdownProps> = ({
             }`}
           />
         </div>
-      </button>
+      </DropdownMenuTrigger>
 
-      {/* Dropdown Menu */}
-      {isOpen && (
-        <div className="absolute right-0 mt-3 w-64 bg-white rounded-xl shadow-xl border border-gray-100 py-2 z-50 animate-in fade-in slide-in-from-top-2">
-          {/* User summary */}
-          <div className="px-4 py-3 border-b border-gray-100 bg-gray-50/50 rounded-t-xl">
+      <DropdownMenuContent
+        align="end"
+        sideOffset={10}
+        className="w-64 rounded-xl bg-white border border-gray-100 shadow-xl p-1.5"
+      >
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="px-3 py-2.5 bg-gray-50/70 rounded-lg mb-1">
             <p className="font-semibold text-gray-900 text-sm truncate">
               {user.name || 'User'}
             </p>
-            <p className="text-xs text-gray-500 truncate mt-0.5">
+            <p className="text-xs font-normal text-gray-500 truncate mt-0.5">
               {user.email}
             </p>
-          </div>
+          </DropdownMenuLabel>
 
-          {/* Navigation items */}
-          <div className="py-1">
-            <Link
-              href="/profile"
-              onClick={() => setIsOpen(false)}
-              className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors"
-            >
-              <User size={16} className="text-gray-500" />
-              <span>My Profile</span>
-            </Link>
-            <Link
-              href="/orders"
-              onClick={() => setIsOpen(false)}
-              className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors"
-            >
-              <Package size={16} className="text-gray-500" />
-              <span>My Orders</span>
-            </Link>
-            <Link
-              href="/wishlist"
-              onClick={() => setIsOpen(false)}
-              className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors"
-            >
-              <Heart size={16} className="text-gray-500" />
-              <span>Wishlist</span>
-            </Link>
-            <Link
-              href="/settings"
-              onClick={() => setIsOpen(false)}
-              className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors"
-            >
-              <Settings size={16} className="text-gray-500" />
-              <span>Settings</span>
-            </Link>
-          </div>
+          <DropdownMenuItem
+            render={<Link href="/profile" />}
+            className="gap-3 px-3 py-2 rounded-lg text-gray-700 focus:bg-blue-50 focus:text-blue-600 cursor-pointer"
+          >
+            <User className="size-4 text-gray-500" />
+            <span>My Profile</span>
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            render={<Link href="/orders" />}
+            className="gap-3 px-3 py-2 rounded-lg text-gray-700 focus:bg-blue-50 focus:text-blue-600 cursor-pointer"
+          >
+            <Package className="size-4 text-gray-500" />
+            <span>My Orders</span>
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            render={<Link href="/wishlist" />}
+            className="gap-3 px-3 py-2 rounded-lg text-gray-700 focus:bg-blue-50 focus:text-blue-600 cursor-pointer"
+          >
+            <Heart className="size-4 text-gray-500" />
+            <span>Wishlist</span>
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            render={<Link href="/settings" />}
+            className="gap-3 px-3 py-2 rounded-lg text-gray-700 focus:bg-blue-50 focus:text-blue-600 cursor-pointer"
+          >
+            <Settings className="size-4 text-gray-500" />
+            <span>Settings</span>
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
 
-          {/* Divider */}
-          <div className="border-t border-gray-100 my-1" />
+        <DropdownMenuSeparator className="my-1.5 bg-gray-100" />
 
-          {/* Logout */}
-          <div className="px-2 py-1">
-            <button
-              type="button"
-              onClick={() => {
-                setIsOpen(false);
-                onLogout?.();
-              }}
-              disabled={isLoggingOut}
-              className="flex items-center gap-3 w-full px-3 py-2 text-sm text-red-600 rounded-lg hover:bg-red-50 transition-colors cursor-pointer disabled:opacity-50"
-            >
-              <LogOut size={16} className="text-red-500" />
-              <span>{isLoggingOut ? 'Signing out...' : 'Sign Out'}</span>
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
+        <DropdownMenuItem
+          variant="destructive"
+          disabled={isLoggingOut}
+          onClick={() => onLogout?.()}
+          className="gap-3 px-3 py-2 rounded-lg text-red-600 focus:bg-red-50 focus:text-red-600 cursor-pointer"
+        >
+          <LogOut className="size-4 text-red-500" />
+          <span>{isLoggingOut ? 'Signing out...' : 'Sign Out'}</span>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 };
 
