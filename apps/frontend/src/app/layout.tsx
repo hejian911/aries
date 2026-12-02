@@ -2,6 +2,7 @@ import './global.css';
 import Header from '../shared/widgets/header';
 import { Poppins, Roboto, Inter } from 'next/font/google';
 import { cn } from '@/configs/lib/utils';
+import { Toaster } from '@aries/ui';
 import Providers from '@/services/providers';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-sans' });
@@ -35,6 +36,7 @@ export default function RootLayout({
         <Providers>
           <Header />
           {children}
+          <Toaster theme="light" position="top-right" richColors closeButton />
         </Providers>
       </body>
     </html>
