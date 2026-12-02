@@ -38,6 +38,7 @@ import {
   DialogTitle,
   Switch,
   Textarea,
+  toast,
 } from '@aries/ui';
 import {
   Breadcrumb,
@@ -148,23 +149,35 @@ export const CreateProductForm: React.FC = () => {
       setSubmitBanner(null);
       await new Promise((resolve) => setTimeout(resolve, 650));
 
+      const productName = value.title.trim() || 'Untitled Product';
+      const isPublish = submitMode === 'publish';
+      const message = isPublish
+        ? `Product "${productName}" has been published to your storefront!`
+        : `Draft saved for "${productName}". You can resume editing anytime.`;
+
       setSubmitBanner({
-        type: submitMode === 'publish' ? 'success' : 'draft',
-        message:
-          submitMode === 'publish'
-            ? `Product "${value.title.trim() || 'Untitled Product'}" has been published to your storefront!`
-            : `Draft saved for "${value.title.trim() || 'Untitled Product'}". You can resume editing anytime.`,
+        type: isPublish ? 'success' : 'draft',
+        message,
       });
+
+      if (isPublish) {
+        toast.success('Product published', { description: message });
+      } else {
+        toast.info('Draft saved', { description: message });
+      }
     },
   });
 
   const handleSaveDraft = async () => {
     setSubmitMode('draft');
     const titleVal = form.getFieldValue('title');
+    const productName = titleVal?.trim() || 'Untitled Product';
+    const message = `Draft saved for "${productName}". You can resume editing anytime.`;
     setSubmitBanner({
       type: 'draft',
-      message: `Draft saved for "${titleVal?.trim() || 'Untitled Product'}". You can resume editing anytime.`,
+      message,
     });
+    toast.info('Draft saved', { description: message });
   };
 
   return (

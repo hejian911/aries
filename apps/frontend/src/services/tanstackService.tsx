@@ -2,6 +2,8 @@ import type { LoginFormData } from '@/components/form/loginForm';
 import type { SignupFormData } from '@/components/form/signupForm';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Role } from '@aries/contracts';
+import { toast } from '@aries/ui';
+import { getApiErrorMessage } from '@/shared/utils/apiError';
 
 import { apiClient } from './apiClient';
 
@@ -46,10 +48,12 @@ export const useSignupMutation = () => {
       return response.data;
     },
     onSuccess: (data) => {
-      console.log(data);
+      toast.success(
+        data?.message || 'Verification code sent to your email.',
+      );
     },
     onError: (error) => {
-      console.log(error);
+      toast.error(getApiErrorMessage(error, 'Failed to register account.'));
     },
   });
 };
@@ -61,10 +65,10 @@ export const useVerifyOtpMutation = () => {
       return response.data;
     },
     onSuccess: (data) => {
-      console.log(data);
+      toast.success(data?.message || 'Account created successfully!');
     },
     onError: (error) => {
-      console.log(error);
+      toast.error(getApiErrorMessage(error, 'OTP verification failed.'));
     },
   });
 };
@@ -81,10 +85,12 @@ export const useLoginMutation = () => {
       return response.data;
     },
     onSuccess: (data) => {
-      console.log(data);
+      toast.success(
+        data?.message || 'Verification code sent to your email.',
+      );
     },
     onError: (error) => {
-      console.log(error);
+      toast.error(getApiErrorMessage(error, 'Invalid email or password.'));
     },
   });
 };
@@ -97,14 +103,14 @@ export const useVerifyLoginOtpMutation = () => {
       return response.data;
     },
     onSuccess: (data) => {
-      console.log(data);
       if (data?.user) {
         queryClient.setQueryData(['currentUser'], data.user);
       }
       queryClient.invalidateQueries({ queryKey: ['currentUser'] });
+      toast.success(data?.message || 'Signed in successfully!');
     },
     onError: (error) => {
-      console.log(error);
+      toast.error(getApiErrorMessage(error, 'Invalid verification code.'));
     },
   });
 };
@@ -122,6 +128,7 @@ export const useLogoutMutation = () => {
     onSuccess: () => {
       queryClient.setQueryData(['currentUser'], null);
       queryClient.invalidateQueries({ queryKey: ['currentUser'] });
+      toast.success('Signed out successfully.');
       if (typeof window !== 'undefined') {
         localStorage.removeItem('token');
         try {
@@ -153,10 +160,12 @@ export const useForgotPasswordMutation = () => {
       return response.data;
     },
     onSuccess: (data) => {
-      console.log(data);
+      toast.success(
+        data?.message || 'Password reset code sent to your email.',
+      );
     },
     onError: (error) => {
-      console.log(error);
+      toast.error(getApiErrorMessage(error, 'Failed to send reset code.'));
     },
   });
 };
@@ -168,10 +177,10 @@ export const useResetPasswordMutation = () => {
       return response.data;
     },
     onSuccess: (data) => {
-      console.log(data);
+      toast.success(data?.message || 'Password reset successfully!');
     },
     onError: (error) => {
-      console.log(error);
+      toast.error(getApiErrorMessage(error, 'Failed to reset password.'));
     },
   });
 };

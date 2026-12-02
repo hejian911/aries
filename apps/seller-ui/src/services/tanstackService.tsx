@@ -2,6 +2,8 @@ import type { LoginFormData } from '@/components/form/loginForm';
 import type { SignupFormData } from '@/components/form/signupForm';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AUTH_HTTP_ROUTES, Role } from '@aries/contracts';
+import { toast } from '@aries/ui';
+import { getApiErrorMessage } from '@/shared/utils/apiError';
 import { apiClient } from './apiClient';
 
 export type CurrentUserData = {
@@ -100,10 +102,12 @@ export const useSignupMutation = () => {
       return response.data;
     },
     onSuccess: (data) => {
-      console.log(data);
+      toast.success(
+        data?.message || 'Verification code sent to your email.',
+      );
     },
     onError: (error) => {
-      console.log(error);
+      toast.error(getApiErrorMessage(error, 'Failed to register seller account.'));
     },
   });
 };
@@ -115,10 +119,10 @@ export const useVerifyOtpMutation = () => {
       return response.data;
     },
     onSuccess: (data) => {
-      console.log(data);
+      toast.success(data?.message || 'Seller account verified!');
     },
     onError: (error) => {
-      console.log(error);
+      toast.error(getApiErrorMessage(error, 'OTP verification failed.'));
     },
   });
 };
@@ -136,10 +140,12 @@ export const useLoginMutation = () => {
       return response.data;
     },
     onSuccess: (data) => {
-      console.log(data);
+      toast.success(
+        data?.message || 'Verification code sent to your email.',
+      );
     },
     onError: (error) => {
-      console.log(error);
+      toast.error(getApiErrorMessage(error, 'Invalid email or password.'));
     },
   });
 };
@@ -155,7 +161,6 @@ export const useVerifyLoginOtpMutation = () => {
       return response.data;
     },
     onSuccess: (data) => {
-      console.log(data);
       if (data?.user) {
         queryClient.setQueryData(['currentUser'], data.user);
       }
@@ -164,9 +169,10 @@ export const useVerifyLoginOtpMutation = () => {
       }
       queryClient.invalidateQueries({ queryKey: ['currentUser'] });
       queryClient.invalidateQueries({ queryKey: ['currentSeller'] });
+      toast.success(data?.message || 'Signed in to Merchant Studio!');
     },
     onError: (error) => {
-      console.log(error);
+      toast.error(getApiErrorMessage(error, 'Invalid verification code.'));
     },
   });
 };
@@ -186,6 +192,7 @@ export const useLogoutMutation = () => {
       queryClient.setQueryData(['currentSeller'], null);
       queryClient.invalidateQueries({ queryKey: ['currentUser'] });
       queryClient.invalidateQueries({ queryKey: ['currentSeller'] });
+      toast.success('Signed out successfully.');
       if (typeof window !== 'undefined') {
         localStorage.removeItem('token');
         try {
@@ -217,10 +224,12 @@ export const useForgotPasswordMutation = () => {
       return response.data;
     },
     onSuccess: (data) => {
-      console.log(data);
+      toast.success(
+        data?.message || 'Password reset code sent to your email.',
+      );
     },
     onError: (error) => {
-      console.log(error);
+      toast.error(getApiErrorMessage(error, 'Failed to send reset code.'));
     },
   });
 };
@@ -232,10 +241,10 @@ export const useResetPasswordMutation = () => {
       return response.data;
     },
     onSuccess: (data) => {
-      console.log(data);
+      toast.success(data?.message || 'Password reset successfully!');
     },
     onError: (error) => {
-      console.log(error);
+      toast.error(getApiErrorMessage(error, 'Failed to reset password.'));
     },
   });
 };
@@ -257,10 +266,10 @@ export const useCreateShopMutation = () => {
       return response.data;
     },
     onSuccess: (data) => {
-      console.log('Shop created successfully:', data);
+      toast.success(data?.message || 'Shop created successfully!');
     },
     onError: (error) => {
-      console.error('Failed to create shop:', error);
+      toast.error(getApiErrorMessage(error, 'Failed to create shop.'));
     },
   });
 };
@@ -293,10 +302,14 @@ export const useCreateStripeConnectAccountLinkMutation = () => {
       return response.data;
     },
     onSuccess: (data) => {
-      console.log('Stripe connect account link created successfully:', data);
+      toast.success(
+        data?.message || 'Redirecting to Stripe Connect onboarding...',
+      );
     },
     onError: (error) => {
-      console.error('Failed to create Stripe connect account link:', error);
+      toast.error(
+        getApiErrorMessage(error, 'Failed to connect Stripe account.'),
+      );
     },
   });
 };
