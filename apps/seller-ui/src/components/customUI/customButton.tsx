@@ -76,7 +76,7 @@ const CustomButton = React.forwardRef<HTMLButtonElement, CustomButtonProps>(
     const baseVariant: BaseButtonVariant =
       variant && BASE_VARIANTS.has(variant)
         ? (variant as BaseButtonVariant)
-        : 'ghost';
+        : 'default';
     const baseSize: BaseButtonSize =
       size && BASE_SIZES.has(size) ? (size as BaseButtonSize) : 'default';
 
