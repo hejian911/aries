@@ -4,8 +4,10 @@ import React, { useState } from 'react';
 import { useForm } from '@tanstack/react-form';
 import Link from 'next/link';
 import { Eye, EyeOff } from 'lucide-react';
+import { Alert, AlertDescription, Checkbox } from '@aries/ui';
 import { Button } from '@/components/customUI/customButton';
 import { Input } from '@/components/customUI/customInput';
+import { Label } from '@/components/customUI/customLabel';
 import {
   Field,
   FieldError,
@@ -157,20 +159,15 @@ const LoginForm = ({ onSuccess }: LoginFormProps) => {
 
       {/* Remember me & Forgot Password */}
       <div className="flex items-center justify-between text-sm">
-        <label
-          htmlFor="rememberMe"
-          className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground cursor-pointer select-none"
-        >
-          <input
-            type="checkbox"
+        <Label htmlFor="rememberMe" variant="muted">
+          <Checkbox
             id="rememberMe"
             name="rememberMe"
-            className="size-4 rounded-md border-border accent-primary focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
             checked={rememberMe}
-            onChange={(e) => setRememberMe(e.target.checked)}
+            onCheckedChange={(checked) => setRememberMe(Boolean(checked))}
           />
           <span>Remember me</span>
-        </label>
+        </Label>
         <Link
           href="/forgotPassword"
           className="text-sm font-medium text-primary hover:underline underline-offset-4 transition-colors"
@@ -198,12 +195,14 @@ const LoginForm = ({ onSuccess }: LoginFormProps) => {
       </form.Subscribe>
 
       {serverError && (
-        <div
-          role="alert"
-          className="rounded-xl border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive text-center font-medium"
+        <Alert
+          variant="destructive"
+          className="rounded-xl border-destructive/20 bg-destructive/10 p-3 text-center"
         >
-          {serverError}
-        </div>
+          <AlertDescription className="text-sm font-medium text-destructive">
+            {serverError}
+          </AlertDescription>
+        </Alert>
       )}
     </form>
   );

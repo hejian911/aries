@@ -2,6 +2,9 @@
 import Link from 'next/link';
 import React from 'react';
 import { HeartIcon, Search, ShoppingCart } from 'lucide-react';
+import { Badge, Separator } from '@aries/ui';
+import { Button } from '@/components/customUI/customButton';
+import { Input } from '@/components/customUI/customInput';
 import HeaderBottom from './header-bottom';
 import HeaderUserDropdown from './header-user-dropdown';
 
@@ -15,34 +18,45 @@ const Header = () => {
           </Link>
         </div>
         <div className="w-[50%] relative">
-          <input
+          <Input
             type="text"
             placeholder="Search for products, brands and more..."
-            className="w-full h-10 px-4 pr-10 font-Poppins font-medium border-[2.5px] border-blue-500 rounded-lg outline-none"
+            className="w-full h-10 px-4 pr-16 font-Poppins font-medium border-[2.5px] border-blue-500 rounded-lg bg-white focus-visible:border-blue-600 focus-visible:ring-blue-500/20"
           />
-          <div className="w-15 h-10 cursor-pointer flex items-center justify-center bg-[#3489FF] absolute top-0 right-0 rounded-r-lg">
-            <Search color="#fff" />
-          </div>
+          <Button
+            type="button"
+            size="auto"
+            aria-label="Search"
+            className="w-15 h-10 bg-[#3489FF] hover:bg-[#2a78e6] text-white absolute top-0 right-0 rounded-l-none rounded-r-lg shadow-none"
+          >
+            <Search className="size-5" />
+          </Button>
         </div>
         <div className="flex items-center gap-8">
           <HeaderUserDropdown />
           <div className="flex items-center gap-5">
             <Link href={'/wishlist'} className="relative">
               <HeartIcon className="h-9 w-9" color="#3489FF" />
-              <div className="w-5 h-5 border-2 border-white bg-red-500 rounded-full items-center justify-center flex absolute -top-1 -right-1.5">
-                <span className="text-white font-medium text-sm">1</span>
-              </div>
+              <Badge
+                variant="destructive"
+                className="size-5 p-0 border-2 border-white bg-red-500 text-white font-medium text-xs absolute -top-1 -right-1.5"
+              >
+                1
+              </Badge>
             </Link>
             <Link href={'/cart'} className="relative">
               <ShoppingCart className="h-9 w-9" color="#3489FF" />
-              <div className="w-5 h-5 border-2 border-white bg-red-500 rounded-full items-center justify-center flex absolute -top-1 -right-1.5">
-                <span className="text-white font-medium text-sm">1</span>
-              </div>
+              <Badge
+                variant="destructive"
+                className="size-5 p-0 border-2 border-white bg-red-500 text-white font-medium text-xs absolute -top-1 -right-1.5"
+              >
+                1
+              </Badge>
             </Link>
           </div>
         </div>
       </div>
-      <div className="border-b border-b-[#99999938]" />
+      <Separator className="bg-[#99999938]" />
       <HeaderBottom />
     </div>
   );

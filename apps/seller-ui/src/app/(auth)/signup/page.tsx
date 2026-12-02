@@ -16,6 +16,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/components/customUI/customBreadcrumb';
+import { Button } from '@/components/customUI/customButton';
 import {
   Card,
   CardHeader,
@@ -160,13 +161,15 @@ const Signup = () => {
                   />
 
                   <div className="text-center pt-2">
-                    <button
+                    <Button
                       type="button"
+                      variant="link"
+                      size="auto"
                       onClick={() => setShowOtp(false)}
-                      className="text-xs text-muted-foreground hover:text-foreground font-medium underline underline-offset-4 cursor-pointer"
+                      className="text-xs text-muted-foreground hover:text-foreground font-medium underline underline-offset-4"
                     >
                       ← Back to signup
-                    </button>
+                    </Button>
                   </div>
                 </div>
               )}
