@@ -181,11 +181,8 @@ export const useLogoutMutation = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async () => {
-      try {
-        await apiClient.post('/api/logout');
-      } catch {
-        // ignore error to ensure client-side state is cleared
-      }
+      const response = await apiClient.post('/api/logout');
+      return response.data;
     },
     onSuccess: () => {
       queryClient.setQueryData(['currentUser'], null);
@@ -203,6 +200,11 @@ export const useLogoutMutation = () => {
           // Ignore in environments like jsdom without full navigation
         }
       }
+    },
+    onError: (error) => {
+      toast.error(
+        getApiErrorMessage(error, 'Failed to sign out. Please try again.'),
+      );
     },
   });
 };

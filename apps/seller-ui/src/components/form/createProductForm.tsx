@@ -13,7 +13,7 @@ import {
   Tag,
   DollarSign,
   Layers,
-  CheckCircle2,
+  AlertTriangle,
   Eye,
   Save,
   Send,
@@ -152,8 +152,8 @@ export const CreateProductForm: React.FC = () => {
       const productName = value.title.trim() || 'Untitled Product';
       const isPublish = submitMode === 'publish';
       const message = isPublish
-        ? `Product "${productName}" has been published to your storefront!`
-        : `Draft saved for "${productName}". You can resume editing anytime.`;
+        ? `Preview validated for "${productName}". Product publishing is not connected to a backend yet — nothing has been published or saved.`
+        : `Draft preview ready for "${productName}". Draft persistence is not connected yet — nothing has been saved and changes will be lost on reload.`;
 
       setSubmitBanner({
         type: isPublish ? 'success' : 'draft',
@@ -161,9 +161,11 @@ export const CreateProductForm: React.FC = () => {
       });
 
       if (isPublish) {
-        toast.success('Product published', { description: message });
+        toast.warning('Preview only — not published', { description: message });
       } else {
-        toast.info('Draft saved', { description: message });
+        toast.warning('Preview only — draft not saved', {
+          description: message,
+        });
       }
     },
   });
@@ -172,12 +174,12 @@ export const CreateProductForm: React.FC = () => {
     setSubmitMode('draft');
     const titleVal = form.getFieldValue('title');
     const productName = titleVal?.trim() || 'Untitled Product';
-    const message = `Draft saved for "${productName}". You can resume editing anytime.`;
+    const message = `Draft preview ready for "${productName}". Draft persistence is not connected yet — nothing has been saved and changes will be lost on reload.`;
     setSubmitBanner({
       type: 'draft',
       message,
     });
-    toast.info('Draft saved', { description: message });
+    toast.warning('Preview only — draft not saved', { description: message });
   };
 
   return (
@@ -286,14 +288,10 @@ export const CreateProductForm: React.FC = () => {
       {submitBanner && (
         <Alert
           role="status"
-          className={`flex items-center justify-between gap-3 p-4 rounded-2xl border backdrop-blur-md shadow-lg ${
-            submitBanner.type === 'success'
-              ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200'
-              : 'bg-violet-500/15 border-violet-400/40 text-violet-200'
-          }`}
+          className="flex items-center justify-between gap-3 p-4 rounded-2xl border backdrop-blur-md shadow-lg bg-amber-500/15 border-amber-400/40 text-amber-200"
         >
           <div className="flex items-center gap-3">
-            <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-400" />
+            <AlertTriangle className="w-5 h-5 shrink-0 text-amber-400" />
             <AlertDescription className="text-sm font-semibold text-current">
               {submitBanner.message}
             </AlertDescription>
