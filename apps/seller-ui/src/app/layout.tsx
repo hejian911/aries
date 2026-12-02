@@ -1,4 +1,5 @@
 import './global.css';
+import { Toaster } from '@aries/ui';
 import Providers from '@/services/providers';
 import { Poppins } from 'next/font/google';
 
@@ -22,7 +23,10 @@ export default function RootLayout({
         suppressHydrationWarning
         className={`min-h-screen bg-slate-900 font-sans antialiased ${poppins.variable}`}
       >
-        <Providers>{children}</Providers>
+        <Providers>
+          {children}
+          <Toaster theme="dark" position="top-right" richColors closeButton />
+        </Providers>
       </body>
     </html>
   );

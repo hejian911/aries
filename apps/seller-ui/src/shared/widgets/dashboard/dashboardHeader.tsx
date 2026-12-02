@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { Bell, Search, Plus } from 'lucide-react';
+import { toast } from '@aries/ui';
 import { Button } from '@/components/customUI/customButton';
 import { Input } from '@/components/customUI/customInput';
 import { useDashboardStore, TimeRange } from '@/store/dashboardStore';
@@ -73,7 +74,18 @@ export const DashboardHeader: React.FC = () => {
             variant="surface"
             size="icon"
             suppressHydrationWarning
-            onClick={clearNotifications}
+            onClick={() => {
+              if (unreadNotificationsCount > 0) {
+                clearNotifications();
+                toast.info('Notifications cleared', {
+                  description: 'All unread alerts have been marked as read.',
+                });
+              } else {
+                toast.info('You are all caught up', {
+                  description: 'No unread notifications right now.',
+                });
+              }
+            }}
             aria-label="Notifications"
             className="relative size-9 rounded-xl border-indigo-500/20 text-slate-300 hover:text-cyan-300 hover:border-cyan-500/40"
           >
