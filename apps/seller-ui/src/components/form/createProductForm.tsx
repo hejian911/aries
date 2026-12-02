@@ -25,7 +25,20 @@ import {
   SlidersHorizontal,
   Boxes,
   FileText,
+  Maximize2,
+  Star,
 } from 'lucide-react';
+import {
+  Alert,
+  AlertDescription,
+  Badge,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  Switch,
+  Textarea,
+} from '@aries/ui';
 import {
   Breadcrumb,
   BreadcrumbList,
@@ -34,6 +47,16 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/components/customUI/customBreadcrumb';
+import { Button } from '@/components/customUI/customButton';
+import { Input } from '@/components/customUI/customInput';
+import { Label } from '@/components/customUI/customLabel';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/customUI/customSelect';
 import {
   Field,
   FieldError,
@@ -79,12 +102,6 @@ export interface CreateProductFormValues {
   images: ProductImage[];
 }
 
-const DARK_INPUT_BASE =
-  'w-full px-4 py-2.5 text-sm bg-slate-950/80 border rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 transition-all';
-const DARK_INPUT_VALID =
-  'border-indigo-500/25 focus:border-cyan-400 focus:ring-cyan-500/20';
-const DARK_INPUT_INVALID = 'border-rose-500/70 focus:ring-rose-500/20';
-
 export const CreateProductForm: React.FC = () => {
   const [tagInput, setTagInput] = useState('');
   const [customColorHex, setCustomColorHex] = useState('#6366F1');
@@ -93,6 +110,8 @@ export const CreateProductForm: React.FC = () => {
     type: 'success' | 'draft';
     message: string;
   } | null>(null);
+  const [previewLightboxImage, setPreviewLightboxImage] =
+    useState<ProductImage | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const nextIdCounterRef = useRef(3);
@@ -219,28 +238,32 @@ export const CreateProductForm: React.FC = () => {
         <form.Subscribe selector={(state) => state.isSubmitting}>
           {(isSubmitting) => (
             <div className="flex flex-wrap items-center gap-3">
-              <button
+              <Button
                 type="button"
+                variant="surface"
+                size="auto"
                 suppressHydrationWarning
                 onClick={handleSaveDraft}
                 disabled={isSubmitting}
-                className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-bold text-indigo-200 bg-slate-900/90 hover:bg-slate-800 border border-indigo-500/25 hover:border-indigo-400/50 rounded-xl transition-all cursor-pointer disabled:opacity-50"
+                className="gap-2 px-4 py-2.5 text-xs font-bold"
               >
                 <Save className="w-4 h-4 text-violet-400" />
                 <span>Save as Draft</span>
-              </button>
+              </Button>
 
-              <button
+              <Button
                 type="submit"
+                variant="aurora"
+                size="auto"
                 suppressHydrationWarning
                 disabled={isSubmitting}
-                className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-bold text-white bg-linear-to-r from-violet-600 via-indigo-500 to-cyan-500 hover:from-violet-500 hover:to-cyan-400 rounded-xl shadow-lg shadow-violet-600/30 transition-all hover:scale-[1.02] cursor-pointer disabled:opacity-50"
+                className="gap-2 px-5 py-2.5 text-xs"
               >
                 <Send className="w-4 h-4" />
                 <span>
                   {isSubmitting ? 'Publishing...' : 'Publish Product'}
                 </span>
-              </button>
+              </Button>
             </div>
           )}
         </form.Subscribe>
@@ -248,7 +271,7 @@ export const CreateProductForm: React.FC = () => {
 
       {/* Feedback Banner */}
       {submitBanner && (
-        <div
+        <Alert
           role="status"
           className={`flex items-center justify-between gap-3 p-4 rounded-2xl border backdrop-blur-md shadow-lg ${
             submitBanner.type === 'success'
@@ -258,18 +281,21 @@ export const CreateProductForm: React.FC = () => {
         >
           <div className="flex items-center gap-3">
             <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-400" />
-            <span className="text-sm font-semibold">
+            <AlertDescription className="text-sm font-semibold text-current">
               {submitBanner.message}
-            </span>
+            </AlertDescription>
           </div>
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon-xs"
             onClick={() => setSubmitBanner(null)}
-            className="p-1 rounded-lg hover:bg-white/10 transition-colors"
+            aria-label="Dismiss notification"
+            className="p-1 rounded-lg text-current hover:bg-white/10 hover:text-current"
           >
             <X className="w-4 h-4" />
-          </button>
-        </div>
+          </Button>
+        </Alert>
       )}
 
       {/* Main Two-Column Multi-Section Grid */}
@@ -292,9 +318,12 @@ export const CreateProductForm: React.FC = () => {
                   </p>
                 </div>
               </div>
-              <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-violet-500/15 text-violet-300 border border-violet-400/25">
+              <Badge
+                variant="outline"
+                className="h-auto text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-violet-500/15 text-violet-300 border-violet-400/25"
+              >
                 Section 1
-              </span>
+              </Badge>
             </div>
 
             <FieldGroup>
@@ -324,19 +353,17 @@ export const CreateProductForm: React.FC = () => {
                       >
                         Product Title <span className="text-rose-400">*</span>
                       </FieldLabel>
-                      <input
+                      <Input
                         id={field.name}
                         name={field.name}
                         type="text"
+                        variant="dashboard"
                         suppressHydrationWarning
                         value={field.state.value}
                         onBlur={field.handleBlur}
                         onChange={(e) => field.handleChange(e.target.value)}
                         aria-invalid={isInvalid}
                         placeholder="e.g. Wireless Noise-Cancelling Headphones Pro X"
-                        className={`${DARK_INPUT_BASE} ${
-                          isInvalid ? DARK_INPUT_INVALID : DARK_INPUT_VALID
-                        }`}
                       />
                       {isInvalid && (
                         <FieldError
@@ -380,10 +407,11 @@ export const CreateProductForm: React.FC = () => {
                           {field.state.value.length}/160 chars
                         </span>
                       </div>
-                      <input
+                      <Input
                         id={field.name}
                         name={field.name}
                         type="text"
+                        variant="dashboard"
                         suppressHydrationWarning
                         maxLength={160}
                         value={field.state.value}
@@ -391,9 +419,6 @@ export const CreateProductForm: React.FC = () => {
                         onChange={(e) => field.handleChange(e.target.value)}
                         aria-invalid={isInvalid}
                         placeholder="One-line hook shown on product cards and search previews..."
-                        className={`${DARK_INPUT_BASE} ${
-                          isInvalid ? DARK_INPUT_INVALID : DARK_INPUT_VALID
-                        }`}
                       />
                       {isInvalid && (
                         <FieldError
@@ -416,7 +441,7 @@ export const CreateProductForm: React.FC = () => {
                     >
                       Detailed Description
                     </FieldLabel>
-                    <textarea
+                    <Textarea
                       id={field.name}
                       name={field.name}
                       suppressHydrationWarning
@@ -425,7 +450,7 @@ export const CreateProductForm: React.FC = () => {
                       onBlur={field.handleBlur}
                       onChange={(e) => field.handleChange(e.target.value)}
                       placeholder="Write comprehensive product features, what's included in the box, materials, and performance highlights..."
-                      className={`${DARK_INPUT_BASE} ${DARK_INPUT_VALID} resize-y`}
+                      className="min-h-28 resize-y rounded-xl border-indigo-500/25 bg-slate-950/80 px-4 py-2.5 text-sm text-white placeholder:text-slate-500 focus-visible:border-cyan-400 focus-visible:ring-2 focus-visible:ring-cyan-500/20"
                     />
                   </Field>
                 )}
@@ -442,16 +467,16 @@ export const CreateProductForm: React.FC = () => {
                       >
                         Brand / Manufacturer
                       </FieldLabel>
-                      <input
+                      <Input
                         id={field.name}
                         name={field.name}
                         type="text"
+                        variant="dashboard"
                         suppressHydrationWarning
                         value={field.state.value}
                         onBlur={field.handleBlur}
                         onChange={(e) => field.handleChange(e.target.value)}
                         placeholder="e.g. Aries Acoustics"
-                        className={`${DARK_INPUT_BASE} ${DARK_INPUT_VALID}`}
                       />
                     </Field>
                   )}
@@ -466,16 +491,16 @@ export const CreateProductForm: React.FC = () => {
                       >
                         Warranty Coverage
                       </FieldLabel>
-                      <input
+                      <Input
                         id={field.name}
                         name={field.name}
                         type="text"
+                        variant="dashboard"
                         suppressHydrationWarning
                         value={field.state.value}
                         onBlur={field.handleBlur}
                         onChange={(e) => field.handleChange(e.target.value)}
                         placeholder="e.g. 2 Years International Warranty"
-                        className={`${DARK_INPUT_BASE} ${DARK_INPUT_VALID}`}
                       />
                     </Field>
                   )}
@@ -518,28 +543,54 @@ export const CreateProductForm: React.FC = () => {
 
               const handleRemoveImage = (id: string) => {
                 field.handleChange(images.filter((img) => img.id !== id));
+                if (previewLightboxImage?.id === id) {
+                  setPreviewLightboxImage(null);
+                }
+              };
+
+              const handleSetPrimaryCover = (index: number) => {
+                if (index <= 0 || index >= images.length) return;
+                const reordered = [...images];
+                const [chosen] = reordered.splice(index, 1);
+                reordered.unshift(chosen);
+                field.handleChange(reordered);
               };
 
               return (
-                <section className="p-6 rounded-2xl bg-slate-900/70 border border-indigo-500/20 backdrop-blur-md shadow-xl space-y-5">
-                  <div className="flex items-center justify-between border-b border-indigo-500/15 pb-4">
-                    <div className="flex items-center gap-2.5">
-                      <div className="p-2 rounded-xl bg-linear-to-br from-cyan-400 to-blue-600 text-white shadow-md shadow-cyan-500/25">
-                        <ImagePlus className="w-4 h-4" />
+                <section className="p-6 sm:p-7 rounded-2xl bg-slate-900/70 border border-indigo-500/20 backdrop-blur-md shadow-xl space-y-6">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-indigo-500/15 pb-4">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2.5 rounded-xl bg-linear-to-br from-cyan-400 to-blue-600 text-white shadow-md shadow-cyan-500/25">
+                        <ImagePlus className="w-5 h-5" />
                       </div>
                       <div>
-                        <h2 className="text-base font-extrabold text-white">
+                        <h2 className="text-base sm:text-lg font-extrabold text-white">
                           Product Media Gallery
                         </h2>
                         <p className="text-xs text-indigo-200/60">
-                          Upload up to 6 high-resolution product photos (First
-                          image is the cover)
+                          Upload up to 6 high-resolution product photos • Click
+                          any photo to inspect full size
                         </p>
                       </div>
                     </div>
-                    <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">
-                      {images.length} / 6 Uploaded
-                    </span>
+                    <div className="flex items-center gap-2.5">
+                      {images.length > 0 && images.length < 6 && (
+                        <Button
+                          type="button"
+                          variant="surface"
+                          size="xs"
+                          suppressHydrationWarning
+                          onClick={() => fileInputRef.current?.click()}
+                          className="gap-1.5 px-3 py-1.5 bg-indigo-500/20 hover:bg-indigo-500/30 border-indigo-400/30 text-cyan-300 hover:text-cyan-200 font-bold"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          Add Photos
+                        </Button>
+                      )}
+                      <span className="text-xs font-bold px-3 py-1.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">
+                        {images.length} / 6 Uploaded
+                      </span>
+                    </div>
                   </div>
 
                   <input
@@ -551,59 +602,180 @@ export const CreateProductForm: React.FC = () => {
                     className="hidden"
                   />
 
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                    {images.length < 6 && (
-                      <button
-                        type="button"
-                        suppressHydrationWarning
-                        onClick={() => fileInputRef.current?.click()}
-                        className="flex flex-col items-center justify-center gap-2.5 h-40 rounded-2xl border-2 border-dashed border-indigo-500/35 bg-slate-950/50 hover:bg-indigo-950/30 hover:border-cyan-400/70 transition-all group cursor-pointer p-4 text-center"
-                      >
-                        <div className="w-11 h-11 rounded-xl bg-linear-to-tr from-violet-600/30 to-cyan-500/30 border border-cyan-400/30 flex items-center justify-center text-cyan-300 group-hover:scale-110 transition-transform">
-                          <ImagePlus className="w-5 h-5" />
-                        </div>
-                        <div>
-                          <p className="text-xs font-bold text-white group-hover:text-cyan-300 transition-colors">
-                            Click to Upload Photos
-                          </p>
-                          <p className="text-[11px] text-indigo-300/60 mt-0.5">
-                            PNG, JPG, WEBP up to 10MB
-                          </p>
-                        </div>
-                      </button>
-                    )}
-
-                    {images.map((img, index) => (
-                      <div
-                        key={img.id}
-                        className="relative group h-40 rounded-2xl overflow-hidden border border-indigo-500/30 bg-slate-950 shadow-md"
-                      >
-                        <img
-                          src={img.url}
-                          alt={img.name}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        />
-                        {index === 0 && (
-                          <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 text-[10px] font-extrabold uppercase rounded-full bg-linear-to-r from-violet-600 to-cyan-500 text-white shadow-md">
-                            Primary Cover
-                          </span>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveImage(img.id)}
-                          aria-label="Remove image"
-                          className="absolute top-2.5 right-2.5 p-1.5 rounded-lg bg-slate-950/80 text-rose-400 hover:bg-rose-500 hover:text-white transition-all opacity-0 group-hover:opacity-100 cursor-pointer"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                        <div className="absolute inset-x-0 bottom-0 px-3 py-1.5 bg-linear-to-t from-slate-950/90 via-slate-950/50 to-transparent">
-                          <p className="text-[11px] text-slate-200 truncate">
-                            {img.name}
-                          </p>
-                        </div>
+                  {/* Empty State: Large Full-Width Upload Banner */}
+                  {images.length === 0 ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="auto"
+                      suppressHydrationWarning
+                      onClick={() => fileInputRef.current?.click()}
+                      className="w-full flex flex-col items-center justify-center gap-4 min-h-72 sm:min-h-80 rounded-2xl border-2 border-dashed border-indigo-500/40 bg-slate-950/60 hover:bg-indigo-950/30 hover:border-cyan-400/80 group p-8 text-center whitespace-normal"
+                    >
+                      <div className="w-16 h-16 rounded-2xl bg-linear-to-tr from-violet-600/30 to-cyan-500/30 border border-cyan-400/40 flex items-center justify-center text-cyan-300 shadow-lg shadow-cyan-500/10 group-hover:scale-110 transition-transform">
+                        <ImagePlus className="w-8 h-8" />
                       </div>
-                    ))}
-                  </div>
+                      <div className="space-y-1.5 max-w-md">
+                        <p className="text-base font-extrabold text-white group-hover:text-cyan-300 transition-colors">
+                          Click to Upload High-Resolution Product Photos
+                        </p>
+                        <p className="text-xs text-indigo-200/70 font-normal">
+                          Supports PNG, JPG, WEBP up to 10MB each. The first
+                          uploaded image will be featured as your Primary Cover.
+                        </p>
+                      </div>
+                      <span className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-linear-to-r from-violet-600 to-cyan-500 text-xs font-bold text-white shadow-md shadow-violet-600/25">
+                        <Plus className="w-4 h-4" />
+                        Browse Files
+                      </span>
+                    </Button>
+                  ) : (
+                    /* Populated State: Expanded 2-Column Showcase Grid */
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                      {images.map((img, index) => {
+                        const isPrimary = index === 0;
+                        return (
+                          <div
+                            key={img.id}
+                            className={`relative group rounded-2xl overflow-hidden border bg-slate-950 shadow-xl transition-all ${
+                              isPrimary
+                                ? 'sm:col-span-2 h-80 sm:h-96 border-cyan-400/50 ring-1 ring-cyan-400/20'
+                                : 'h-64 sm:h-72 border-indigo-500/30 hover:border-cyan-400/50'
+                            }`}
+                          >
+                            <img
+                              src={img.url}
+                              alt={img.name}
+                              onClick={() => setPreviewLightboxImage(img)}
+                              className="w-full h-full object-contain bg-slate-950/90 p-2 cursor-zoom-in group-hover:scale-[1.02] transition-transform duration-300"
+                            />
+
+                            {/* Top Left Badges */}
+                            <div className="absolute top-3.5 left-3.5 flex items-center gap-2">
+                              {isPrimary ? (
+                                <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-extrabold uppercase rounded-full bg-linear-to-r from-violet-600 to-cyan-500 text-white shadow-lg">
+                                  <Star className="w-3.5 h-3.5 fill-white" />
+                                  Primary Cover Photo
+                                </span>
+                              ) : (
+                                <Button
+                                  type="button"
+                                  variant="surface"
+                                  size="auto"
+                                  onClick={() => handleSetPrimaryCover(index)}
+                                  className="gap-1 px-2.5 py-1 text-[11px] font-bold rounded-full bg-slate-900/90 hover:bg-cyan-500 text-slate-200 hover:text-slate-950 border-indigo-400/30 shadow-md"
+                                >
+                                  <Star className="w-3 h-3" />
+                                  Set as Cover
+                                </Button>
+                              )}
+                            </div>
+
+                            {/* Top Right Action Buttons (Zoom & Delete) */}
+                            <div className="absolute top-3.5 right-3.5 flex items-center gap-2">
+                              <Button
+                                type="button"
+                                variant="surface"
+                                size="icon-sm"
+                                onClick={() => setPreviewLightboxImage(img)}
+                                aria-label="View full size image"
+                                title="View full size"
+                                className="rounded-xl bg-slate-900/85 text-cyan-300 hover:bg-cyan-500 hover:text-slate-950 border-indigo-500/30 shadow-md"
+                              >
+                                <Maximize2 className="w-4 h-4" />
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="danger"
+                                size="icon-sm"
+                                onClick={() => handleRemoveImage(img.id)}
+                                aria-label="Remove image"
+                                title="Remove photo"
+                                className="rounded-xl bg-slate-900/85 text-rose-400 hover:bg-rose-500 hover:text-white border-rose-500/30 shadow-md"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </Button>
+                            </div>
+
+                            {/* Bottom Image Caption Bar */}
+                            <div className="absolute inset-x-0 bottom-0 px-4 py-2.5 bg-linear-to-t from-slate-950 via-slate-950/80 to-transparent flex items-center justify-between">
+                              <p className="text-xs font-medium text-slate-200 truncate">
+                                {img.name}
+                              </p>
+                              <span className="text-[11px] font-semibold text-cyan-300/80 shrink-0 ml-2">
+                                #{index + 1}
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
+
+                      {/* Upload More Slot Card */}
+                      {images.length < 6 && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="auto"
+                          suppressHydrationWarning
+                          onClick={() => fileInputRef.current?.click()}
+                          className="flex flex-col items-center justify-center gap-3 h-64 sm:h-72 rounded-2xl border-2 border-dashed border-indigo-500/35 bg-slate-950/50 hover:bg-indigo-950/30 hover:border-cyan-400/70 group p-6 text-center whitespace-normal"
+                        >
+                          <div className="w-14 h-14 rounded-2xl bg-linear-to-tr from-violet-600/30 to-cyan-500/30 border border-cyan-400/30 flex items-center justify-center text-cyan-300 group-hover:scale-110 transition-transform">
+                            <ImagePlus className="w-6 h-6" />
+                          </div>
+                          <div>
+                            <p className="text-sm font-bold text-white group-hover:text-cyan-300 transition-colors">
+                              Add Another Photo
+                            </p>
+                            <p className="text-xs text-indigo-300/60 mt-1 font-normal">
+                              {6 - images.length}{' '}
+                              {6 - images.length === 1 ? 'slot' : 'slots'}{' '}
+                              remaining
+                            </p>
+                          </div>
+                        </Button>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Full-Screen Lightbox Dialog for Inspecting Image Details */}
+                  <Dialog
+                    open={Boolean(previewLightboxImage)}
+                    onOpenChange={(open) => {
+                      if (!open) setPreviewLightboxImage(null);
+                    }}
+                  >
+                    <DialogContent
+                      showCloseButton={false}
+                      aria-label="Image full-size preview"
+                      className="max-w-4xl sm:max-w-4xl w-full max-h-[88vh] p-0 gap-0 flex flex-col rounded-3xl bg-slate-950 border border-indigo-500/30 shadow-2xl overflow-hidden ring-0"
+                    >
+                      <DialogHeader className="flex-row items-center justify-between px-5 py-3.5 border-b border-indigo-500/20 bg-slate-900/90 space-y-0">
+                        <DialogTitle className="text-sm font-bold text-white truncate">
+                          {previewLightboxImage?.name}
+                        </DialogTitle>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          onClick={() => setPreviewLightboxImage(null)}
+                          aria-label="Close full-size preview"
+                          className="rounded-xl bg-slate-800 text-slate-300 hover:text-white hover:bg-rose-500/20"
+                        >
+                          <X className="w-5 h-5" />
+                        </Button>
+                      </DialogHeader>
+                      <div className="flex-1 flex items-center justify-center p-6 bg-slate-950 overflow-auto">
+                        {previewLightboxImage && (
+                          <img
+                            src={previewLightboxImage.url}
+                            alt={previewLightboxImage.name}
+                            className="max-h-[74vh] w-auto max-w-full object-contain rounded-xl"
+                          />
+                        )}
+                      </div>
+                    </DialogContent>
+                  </Dialog>
                 </section>
               );
             }}
@@ -639,10 +811,13 @@ export const CreateProductForm: React.FC = () => {
                       ? Math.round(((reg - sale) / reg) * 100)
                       : 0;
                   return discount > 0 ? (
-                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-xs font-extrabold">
-                      <Percent className="w-3.5 h-3.5" />
+                    <Badge
+                      variant="outline"
+                      className="h-auto gap-1 px-3 py-1 rounded-full bg-emerald-500/20 border-emerald-400/30 text-emerald-300 text-xs font-extrabold"
+                    >
+                      <Percent className="size-3.5!" />
                       {discount}% OFF Deal Active
-                    </span>
+                    </Badge>
                   ) : null;
                 }}
               </form.Subscribe>
@@ -677,24 +852,22 @@ export const CreateProductForm: React.FC = () => {
                         <span className="text-rose-400">*</span>
                       </FieldLabel>
                       <div className="relative">
-                        <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-indigo-300/70">
+                        <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-indigo-300/70">
                           $
                         </span>
-                        <input
+                        <Input
                           id={field.name}
                           name={field.name}
                           type="number"
+                          variant="dashboard"
                           suppressHydrationWarning
                           step="0.01"
                           min="0"
+                          aria-invalid={isInvalid}
                           value={field.state.value}
                           onBlur={field.handleBlur}
                           onChange={(e) => field.handleChange(e.target.value)}
-                          className={`w-full pl-8 pr-3 py-2.5 text-sm font-bold bg-slate-950/80 border rounded-xl text-white focus:outline-none ${
-                            isInvalid
-                              ? 'border-rose-500/70'
-                              : 'border-indigo-500/25 focus:border-cyan-400'
-                          }`}
+                          className="pl-8 pr-3 font-bold"
                         />
                       </div>
                       {isInvalid && (
@@ -741,24 +914,22 @@ export const CreateProductForm: React.FC = () => {
                         Sale Price ($)
                       </FieldLabel>
                       <div className="relative">
-                        <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-cyan-400">
+                        <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-cyan-400">
                           $
                         </span>
-                        <input
+                        <Input
                           id={field.name}
                           name={field.name}
                           type="number"
+                          variant="dashboard"
                           suppressHydrationWarning
                           step="0.01"
                           min="0"
+                          aria-invalid={isInvalid}
                           value={field.state.value}
                           onBlur={field.handleBlur}
                           onChange={(e) => field.handleChange(e.target.value)}
-                          className={`w-full pl-8 pr-3 py-2.5 text-sm font-bold bg-slate-950/80 border rounded-xl text-cyan-300 focus:outline-none ${
-                            isInvalid
-                              ? 'border-rose-500/70'
-                              : 'border-indigo-500/25 focus:border-cyan-400'
-                          }`}
+                          className="pl-8 pr-3 font-bold text-cyan-300"
                         />
                       </div>
                       {isInvalid && (
@@ -798,20 +969,18 @@ export const CreateProductForm: React.FC = () => {
                       >
                         Stock Units <span className="text-rose-400">*</span>
                       </FieldLabel>
-                      <input
+                      <Input
                         id={field.name}
                         name={field.name}
                         type="number"
+                        variant="dashboard"
                         suppressHydrationWarning
                         min="0"
+                        aria-invalid={isInvalid}
                         value={field.state.value}
                         onBlur={field.handleBlur}
                         onChange={(e) => field.handleChange(e.target.value)}
-                        className={`w-full px-3.5 py-2.5 text-sm font-bold bg-slate-950/80 border rounded-xl text-white focus:outline-none ${
-                          isInvalid
-                            ? 'border-rose-500/70'
-                            : 'border-indigo-500/25 focus:border-cyan-400'
-                        }`}
+                        className="font-bold"
                       />
                       {isInvalid && (
                         <FieldError
@@ -834,16 +1003,17 @@ export const CreateProductForm: React.FC = () => {
                     >
                       SKU Identifier
                     </FieldLabel>
-                    <input
+                    <Input
                       id={field.name}
                       name={field.name}
                       type="text"
+                      variant="dashboard"
                       suppressHydrationWarning
                       value={field.state.value}
                       onBlur={field.handleBlur}
                       onChange={(e) => field.handleChange(e.target.value)}
                       placeholder="ARS-001"
-                      className="w-full px-3.5 py-2.5 text-sm font-mono bg-slate-950/80 border border-indigo-500/25 rounded-xl text-indigo-200 focus:outline-none focus:border-cyan-400"
+                      className="font-mono text-indigo-200"
                     />
                   </Field>
                 )}
@@ -892,23 +1062,25 @@ export const CreateProductForm: React.FC = () => {
 
                 return (
                   <div className="space-y-2.5">
-                    <label className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-indigo-200/90">
+                    <Label variant="dashboard">
                       <Palette className="w-3.5 h-3.5 text-fuchsia-400" />
                       Available Colors ({selectedColors.length} selected)
-                    </label>
+                    </Label>
                     <div className="flex flex-wrap items-center gap-2.5">
                       {PRESET_COLORS.map((color) => {
                         const active = selectedColors.includes(color.hex);
                         return (
-                          <button
+                          <Button
                             key={color.hex}
                             type="button"
+                            variant="surface"
+                            size="auto"
                             suppressHydrationWarning
                             onClick={() => toggleColor(color.hex)}
-                            className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
+                            className={`gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold ${
                               active
-                                ? 'bg-indigo-500/20 border-cyan-400 text-white shadow-sm shadow-cyan-500/20'
-                                : 'bg-slate-950/70 border-indigo-500/20 text-slate-400 hover:text-white'
+                                ? 'bg-indigo-500/20 hover:bg-indigo-500/30 border-cyan-400 text-white shadow-sm shadow-cyan-500/20'
+                                : 'bg-slate-950/70 hover:bg-slate-900 border-indigo-500/20 text-slate-400 hover:text-white'
                             }`}
                           >
                             <span
@@ -916,7 +1088,7 @@ export const CreateProductForm: React.FC = () => {
                               style={{ backgroundColor: color.hex }}
                             />
                             <span>{color.name}</span>
-                          </button>
+                          </Button>
                         );
                       })}
 
@@ -929,14 +1101,16 @@ export const CreateProductForm: React.FC = () => {
                           aria-label="Pick custom color"
                           className="w-5 h-5 rounded cursor-pointer bg-transparent border-0"
                         />
-                        <button
+                        <Button
                           type="button"
+                          variant="ghost"
+                          size="auto"
                           suppressHydrationWarning
                           onClick={handleAddCustomColor}
-                          className="text-xs font-bold text-cyan-300 hover:text-cyan-200 px-1 cursor-pointer"
+                          className="text-xs font-bold text-cyan-300 hover:text-cyan-200 hover:bg-transparent px-1"
                         >
                           + Add Hex
-                        </button>
+                        </Button>
                       </div>
                     </div>
                   </div>
@@ -958,27 +1132,29 @@ export const CreateProductForm: React.FC = () => {
 
                 return (
                   <div className="space-y-2.5">
-                    <label className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-indigo-200/90">
+                    <Label variant="dashboard">
                       <Ruler className="w-3.5 h-3.5 text-cyan-400" />
                       Size / Edition Options
-                    </label>
+                    </Label>
                     <div className="flex flex-wrap gap-2">
                       {PRESET_SIZES.map((size) => {
                         const active = selectedSizes.includes(size);
                         return (
-                          <button
+                          <Button
                             key={size}
                             type="button"
+                            variant={active ? 'aurora' : 'surface'}
+                            size="auto"
                             suppressHydrationWarning
                             onClick={() => toggleSize(size)}
-                            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold ${
                               active
-                                ? 'bg-linear-to-r from-violet-600 to-cyan-500 text-white border-transparent shadow-md shadow-violet-600/25'
+                                ? 'border-transparent shadow-md shadow-violet-600/25 hover:scale-100'
                                 : 'bg-slate-950/70 border-indigo-500/20 text-slate-400 hover:text-white hover:border-indigo-400/40'
                             }`}
                           >
                             {size}
-                          </button>
+                          </Button>
                         );
                       })}
                     </div>
@@ -1016,19 +1192,21 @@ export const CreateProductForm: React.FC = () => {
                 return (
                   <div className="space-y-3 pt-2 border-t border-indigo-500/15">
                     <div className="flex items-center justify-between">
-                      <label className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-indigo-200/90">
+                      <Label variant="dashboard">
                         <Layers className="w-3.5 h-3.5 text-violet-400" />
                         Technical Specifications
-                      </label>
-                      <button
+                      </Label>
+                      <Button
                         type="button"
+                        variant="ghost"
+                        size="auto"
                         suppressHydrationWarning
                         onClick={handleAddSpec}
-                        className="inline-flex items-center gap-1 text-xs font-bold text-cyan-300 hover:text-cyan-200 cursor-pointer"
+                        className="gap-1 text-xs font-bold text-cyan-300 hover:text-cyan-200 hover:bg-transparent"
                       >
                         <Plus className="w-3.5 h-3.5" />
                         Add Specification Row
-                      </button>
+                      </Button>
                     </div>
 
                     <div className="space-y-2.5">
@@ -1037,35 +1215,39 @@ export const CreateProductForm: React.FC = () => {
                           key={spec.id}
                           className="flex flex-col sm:flex-row items-center gap-2.5"
                         >
-                          <input
+                          <Input
                             type="text"
+                            variant="dashboard"
                             suppressHydrationWarning
                             value={spec.key}
                             onChange={(e) =>
                               handleUpdateSpec(spec.id, 'key', e.target.value)
                             }
                             placeholder="Attribute (e.g. Battery Life)"
-                            className="w-full sm:w-5/12 px-3.5 py-2 text-xs bg-slate-950/80 border border-indigo-500/25 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
+                            className="h-9 sm:w-5/12 text-xs"
                           />
-                          <input
+                          <Input
                             type="text"
+                            variant="dashboard"
                             suppressHydrationWarning
                             value={spec.value}
                             onChange={(e) =>
                               handleUpdateSpec(spec.id, 'value', e.target.value)
                             }
                             placeholder="Value (e.g. 48 Hours with ANC)"
-                            className="w-full sm:flex-1 px-3.5 py-2 text-xs bg-slate-950/80 border border-indigo-500/25 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
+                            className="h-9 sm:flex-1 text-xs"
                           />
-                          <button
+                          <Button
                             type="button"
+                            variant="danger"
+                            size="icon-sm"
                             suppressHydrationWarning
                             onClick={() => handleRemoveSpec(spec.id)}
                             aria-label="Delete specification"
-                            className="p-2 rounded-xl bg-slate-950/80 border border-rose-500/20 text-rose-400 hover:bg-rose-500/20 transition-colors cursor-pointer"
+                            className="rounded-xl bg-slate-950/80 border-rose-500/20 text-rose-400 hover:bg-rose-500/20"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          </Button>
                         </div>
                       ))}
                     </div>
@@ -1104,24 +1286,35 @@ export const CreateProductForm: React.FC = () => {
                   >
                     Primary Category
                   </FieldLabel>
-                  <select
-                    id={field.name}
-                    suppressHydrationWarning
+                  <Select
                     value={field.state.value}
-                    onChange={(e) => {
-                      const nextCat = e.target.value;
+                    onValueChange={(nextCat) => {
+                      if (!nextCat) return;
                       field.handleChange(nextCat);
                       const subs = PRODUCT_CATEGORIES[nextCat] || [];
                       form.setFieldValue('subCategory', subs[0] || '');
                     }}
-                    className="w-full px-3.5 py-2.5 text-sm bg-slate-950 border border-indigo-500/25 rounded-xl text-white focus:outline-none focus:border-cyan-400"
                   >
-                    {Object.keys(PRODUCT_CATEGORIES).map((cat) => (
-                      <option key={cat} value={cat} className="bg-slate-950">
-                        {cat}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger
+                      id={field.name}
+                      suppressHydrationWarning
+                      aria-label="Primary Category"
+                      className="h-10 bg-slate-950 border-indigo-500/25 text-white hover:border-indigo-400/50 focus-visible:border-cyan-400 focus-visible:ring-cyan-500/20"
+                    >
+                      <SelectValue placeholder="Select category" />
+                    </SelectTrigger>
+                    <SelectContent className="bg-slate-950 border-indigo-500/30 text-white">
+                      {Object.keys(PRODUCT_CATEGORIES).map((cat) => (
+                        <SelectItem
+                          key={cat}
+                          value={cat}
+                          className="text-indigo-100 focus:bg-indigo-500/20 focus:text-white"
+                        >
+                          {cat}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </Field>
               )}
             </form.Field>
@@ -1138,25 +1331,34 @@ export const CreateProductForm: React.FC = () => {
                       >
                         Sub-Category
                       </FieldLabel>
-                      <select
-                        id={field.name}
-                        suppressHydrationWarning
+                      <Select
                         value={field.state.value}
-                        onChange={(e) => field.handleChange(e.target.value)}
-                        className="w-full px-3.5 py-2.5 text-sm bg-slate-950 border border-indigo-500/25 rounded-xl text-white focus:outline-none focus:border-cyan-400"
+                        onValueChange={(val) => {
+                          if (val) field.handleChange(val);
+                        }}
                       >
-                        {(PRODUCT_CATEGORIES[selectedCategory] || []).map(
-                          (sub) => (
-                            <option
-                              key={sub}
-                              value={sub}
-                              className="bg-slate-950"
-                            >
-                              {sub}
-                            </option>
-                          ),
-                        )}
-                      </select>
+                        <SelectTrigger
+                          id={field.name}
+                          suppressHydrationWarning
+                          aria-label="Sub-Category"
+                          className="h-10 bg-slate-950 border-indigo-500/25 text-white hover:border-indigo-400/50 focus-visible:border-cyan-400 focus-visible:ring-cyan-500/20"
+                        >
+                          <SelectValue placeholder="Select sub-category" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-slate-950 border-indigo-500/30 text-white">
+                          {(PRODUCT_CATEGORIES[selectedCategory] || []).map(
+                            (sub) => (
+                              <SelectItem
+                                key={sub}
+                                value={sub}
+                                className="text-indigo-100 focus:bg-indigo-500/20 focus:text-white"
+                              >
+                                {sub}
+                              </SelectItem>
+                            ),
+                          )}
+                        </SelectContent>
+                      </Select>
                     </Field>
                   )}
                 </form.Field>
@@ -1191,39 +1393,40 @@ export const CreateProductForm: React.FC = () => {
 
                 return (
                   <div className="space-y-2">
-                    <label
-                      htmlFor="tag-input"
-                      className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-indigo-200/90"
-                    >
+                    <Label htmlFor="tag-input" variant="dashboard">
                       <Tag className="w-3.5 h-3.5 text-cyan-400" />
                       Search Tags (Press Enter)
-                    </label>
-                    <input
+                    </Label>
+                    <Input
                       id="tag-input"
                       type="text"
+                      variant="dashboard"
                       suppressHydrationWarning
                       value={tagInput}
                       onChange={(e) => setTagInput(e.target.value)}
                       onKeyDown={handleAddTag}
                       placeholder="Type tag & hit Enter..."
-                      className="w-full px-3.5 py-2 text-xs bg-slate-950/80 border border-indigo-500/25 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
+                      className="h-9 text-xs"
                     />
                     <div className="flex flex-wrap gap-1.5 pt-1">
                       {tags.map((tag) => (
-                        <span
+                        <Badge
                           key={tag}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-full bg-indigo-500/20 text-cyan-200 border border-indigo-400/30"
+                          variant="outline"
+                          className="h-auto gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-full bg-indigo-500/20 text-cyan-200 border-indigo-400/30"
                         >
                           #{tag}
-                          <button
+                          <Button
                             type="button"
+                            variant="ghost"
+                            size="auto"
                             onClick={() => handleRemoveTag(tag)}
                             aria-label={`Remove ${tag}`}
-                            className="hover:text-rose-400 cursor-pointer"
+                            className="rounded-full text-cyan-200 hover:text-rose-400 hover:bg-transparent"
                           >
                             <X className="w-3 h-3" />
-                          </button>
-                        </span>
+                          </Button>
+                        </Badge>
                       ))}
                     </div>
                   </div>
@@ -1244,24 +1447,13 @@ export const CreateProductForm: React.FC = () => {
                         Allow buyers to pay upon delivery
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      role="switch"
+                    <Switch
                       suppressHydrationWarning
-                      aria-checked={field.state.value}
-                      onClick={() => field.handleChange(!field.state.value)}
-                      className={`w-11 h-6 rounded-full transition-colors p-0.5 cursor-pointer ${
-                        field.state.value
-                          ? 'bg-linear-to-r from-violet-600 to-cyan-500'
-                          : 'bg-slate-800'
-                      }`}
-                    >
-                      <span
-                        className={`block w-5 h-5 rounded-full bg-white shadow-md transition-transform ${
-                          field.state.value ? 'translate-x-5' : 'translate-x-0'
-                        }`}
-                      />
-                    </button>
+                      checked={field.state.value}
+                      onCheckedChange={(checked) => field.handleChange(checked)}
+                      aria-label="Cash on Delivery"
+                      className="h-6 w-11 cursor-pointer border-0 data-checked:bg-linear-to-r data-checked:from-violet-600 data-checked:to-cyan-500 data-unchecked:bg-slate-800 [&_[data-slot=switch-thumb]]:size-5 [&_[data-slot=switch-thumb]]:bg-white [&_[data-slot=switch-thumb]]:data-checked:translate-x-5"
+                    />
                   </div>
                 )}
               </form.Field>
@@ -1277,22 +1469,27 @@ export const CreateProductForm: React.FC = () => {
                         Immediate visibility in catalog
                       </p>
                     </div>
-                    <div className="inline-flex rounded-xl bg-slate-950 p-1 border border-indigo-500/25">
-                      {(['ACTIVE', 'DRAFT'] as const).map((mode) => (
-                        <button
-                          key={mode}
-                          type="button"
-                          suppressHydrationWarning
-                          onClick={() => field.handleChange(mode)}
-                          className={`px-2.5 py-1 text-[11px] font-bold rounded-lg transition-all cursor-pointer ${
-                            field.state.value === mode
-                              ? 'bg-linear-to-r from-violet-600 to-cyan-500 text-white'
-                              : 'text-slate-400 hover:text-white'
-                          }`}
-                        >
-                          {mode}
-                        </button>
-                      ))}
+                    <div className="inline-flex rounded-xl bg-slate-950 p-1 border border-indigo-500/25 gap-0.5">
+                      {(['ACTIVE', 'DRAFT'] as const).map((mode) => {
+                        const isSelected = field.state.value === mode;
+                        return (
+                          <Button
+                            key={mode}
+                            type="button"
+                            variant={isSelected ? 'aurora' : 'ghost'}
+                            size="auto"
+                            suppressHydrationWarning
+                            onClick={() => field.handleChange(mode)}
+                            className={`px-2.5 py-1 text-[11px] font-bold rounded-lg ${
+                              isSelected
+                                ? 'hover:scale-100 shadow-none'
+                                : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                            }`}
+                          >
+                            {mode}
+                          </Button>
+                        );
+                      })}
                     </div>
                   </div>
                 )}
@@ -1330,7 +1527,7 @@ export const CreateProductForm: React.FC = () => {
 
                   <div className="rounded-2xl overflow-hidden bg-slate-950 border border-indigo-500/25 shadow-xl">
                     {/* Preview Image */}
-                    <div className="relative h-48 bg-linear-to-br from-violet-900/40 via-indigo-950 to-cyan-900/30 flex items-center justify-center overflow-hidden">
+                    <div className="relative h-64 bg-linear-to-br from-violet-900/40 via-indigo-950 to-cyan-900/30 flex items-center justify-center overflow-hidden">
                       {values.images.length > 0 ? (
                         <img
                           src={values.images[0].url}

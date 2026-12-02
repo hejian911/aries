@@ -9,6 +9,7 @@ import {
   ArrowUpRight,
   ArrowDownRight,
 } from 'lucide-react';
+import { Badge, Card, CardContent } from '@aries/ui';
 import { useDashboardStore } from '@/store/dashboardStore';
 
 export const MetricCards: React.FC = () => {
@@ -71,58 +72,61 @@ export const MetricCards: React.FC = () => {
       {metrics.map((metric) => {
         const Icon = metric.icon;
         return (
-          <div
+          <Card
             key={metric.title}
-            className={`relative p-5 rounded-2xl bg-linear-to-br ${metric.cardBg} border ${metric.borderColor} overflow-hidden backdrop-blur-md transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl`}
+            className={`relative p-5 gap-0 rounded-2xl bg-transparent bg-linear-to-br ${metric.cardBg} border ${metric.borderColor} overflow-hidden backdrop-blur-md transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl ring-0 text-white`}
           >
             {/* Subtle Corner Glow */}
             <div
               className={`pointer-events-none absolute -top-10 -right-10 w-28 h-28 rounded-full ${metric.glowColor} blur-2xl`}
             />
 
-            {/* Top row */}
-            <div className="relative z-10 flex items-center justify-between">
-              <span className="text-xs font-bold text-indigo-200/80 tracking-wider uppercase">
-                {metric.title}
-              </span>
-              <div
-                className={`p-2.5 rounded-xl bg-linear-to-br ${metric.iconGradient} text-white shadow-lg`}
-              >
-                <Icon className="w-4 h-4" />
+            <CardContent className="relative z-10 p-0">
+              {/* Top row */}
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-indigo-200/80 tracking-wider uppercase">
+                  {metric.title}
+                </span>
+                <div
+                  className={`p-2.5 rounded-xl bg-linear-to-br ${metric.iconGradient} text-white shadow-lg`}
+                >
+                  <Icon className="w-4 h-4" />
+                </div>
               </div>
-            </div>
 
-            {/* Metric Value */}
-            <div className="relative z-10 mt-3.5">
-              <h4 className="text-2xl font-extrabold tracking-tight text-white">
-                {metric.value}
-              </h4>
-            </div>
+              {/* Metric Value */}
+              <div className="mt-3.5">
+                <h4 className="text-2xl font-extrabold tracking-tight text-white">
+                  {metric.value}
+                </h4>
+              </div>
 
-            {/* Growth / Subtext */}
-            <div className="relative z-10 mt-2.5 flex items-center gap-2">
-              <span
-                className={`inline-flex items-center gap-0.5 text-xs font-bold px-2 py-0.5 rounded-full ${
-                  metric.isWarning
-                    ? 'bg-amber-500/20 text-amber-300 border border-amber-400/30'
-                    : metric.isPositive
-                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30'
-                    : 'bg-rose-500/20 text-rose-300 border border-rose-400/30'
-                }`}
-              >
-                {metric.isPositive && !metric.isWarning && (
-                  <ArrowUpRight className="w-3 h-3" />
-                )}
-                {!metric.isPositive && !metric.isWarning && (
-                  <ArrowDownRight className="w-3 h-3" />
-                )}
-                {metric.change}
-              </span>
-              <span className="text-xs text-slate-300/80">
-                {metric.timeframe}
-              </span>
-            </div>
-          </div>
+              {/* Growth / Subtext */}
+              <div className="mt-2.5 flex items-center gap-2">
+                <Badge
+                  variant="outline"
+                  className={`h-auto gap-0.5 text-xs font-bold px-2 py-0.5 rounded-full ${
+                    metric.isWarning
+                      ? 'bg-amber-500/20 text-amber-300 border-amber-400/30'
+                      : metric.isPositive
+                        ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30'
+                        : 'bg-rose-500/20 text-rose-300 border-rose-400/30'
+                  }`}
+                >
+                  {metric.isPositive && !metric.isWarning && (
+                    <ArrowUpRight className="w-3 h-3" />
+                  )}
+                  {!metric.isPositive && !metric.isWarning && (
+                    <ArrowDownRight className="w-3 h-3" />
+                  )}
+                  {metric.change}
+                </Badge>
+                <span className="text-xs text-slate-300/80">
+                  {metric.timeframe}
+                </span>
+              </div>
+            </CardContent>
+          </Card>
         );
       })}
     </div>

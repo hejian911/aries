@@ -22,6 +22,7 @@ import {
   CardContent,
   CardFooter,
 } from '@/components/customUI/customCard';
+import { Button } from '@/components/customUI/customButton';
 import { useForgotPasswordMutation } from '@/services/tanstackService';
 
 export type ForgotPasswordStep = 'email' | 'otp' | 'reset';
@@ -95,13 +96,15 @@ export const ForgotPasswordPage = () => {
               />
 
               <div className="text-center pt-2">
-                <button
+                <Button
                   type="button"
+                  variant="link"
+                  size="auto"
                   onClick={() => setStep('email')}
-                  className="text-xs text-muted-foreground hover:text-foreground font-medium underline underline-offset-4 cursor-pointer"
+                  className="text-xs text-muted-foreground hover:text-foreground font-medium underline underline-offset-4"
                 >
                   ← Back to email entry
-                </button>
+                </Button>
               </div>
             </div>
           )}

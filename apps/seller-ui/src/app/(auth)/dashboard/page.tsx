@@ -4,7 +4,7 @@ import React from 'react';
 import { Sparkles, CreditCard, PlusCircle } from 'lucide-react';
 import { useCurrentUser } from '@/services/tanstackService';
 import { useDashboardStore } from '@/store/dashboardStore';
-import { MetricCards } from '@/shared/widgets/dashboard/metric-cards';
+import { MetricCards } from '@/shared/widgets/dashboard/metricCards';
 import { RecentOrdersTable } from '@/shared/widgets/dashboard/recent-orders-table';
 import { TopProductsList } from '@/shared/widgets/dashboard/top-products-list';
 
