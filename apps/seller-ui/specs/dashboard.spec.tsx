@@ -1,5 +1,6 @@
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { toast } from '@aries/ui';
 import Providers from '../src/services/providers';
 import { DashboardPage } from '../src/app/(auth)/dashboard/page';
 import { CreateProductForm } from '../src/components/form/createProductForm';
@@ -166,6 +167,37 @@ describe('Seller Dashboard & CreateProductForm', () => {
     });
   });
 
+  it('should show an error toast and preserve seller session when logout fails', async () => {
+    const errorSpy = jest.spyOn(toast, 'error').mockImplementation(() => '');
+    const successSpy = jest
+      .spyOn(toast, 'success')
+      .mockImplementation(() => '');
+    (apiClient.post as jest.Mock).mockRejectedValueOnce(
+      new Error('Gateway unavailable'),
+    );
+
+    render(
+      <Providers>
+        <SidebarBarWrapper />
+      </Providers>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Alex Rivera')).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Log out/i }));
+
+    await waitFor(() => {
+      expect(errorSpy).toHaveBeenCalledWith('Gateway unavailable');
+    });
+    expect(successSpy).not.toHaveBeenCalled();
+    expect(screen.getByText('Alex Rivera')).toBeTruthy();
+
+    errorSpy.mockRestore();
+    successSpy.mockRestore();
+  });
+
   it('should render DashboardPage with KPI metric cards, recent orders, and top products', async () => {
     render(
       <Providers>
@@ -211,7 +243,14 @@ describe('Seller Dashboard & CreateProductForm', () => {
     });
   });
 
-  it('should update live preview and publish product when valid inputs are provided', async () => {
+  it('should update live preview and warn that draft/publish are not persisted yet', async () => {
+    const warningSpy = jest
+      .spyOn(toast, 'warning')
+      .mockImplementation(() => '');
+    const successSpy = jest
+      .spyOn(toast, 'success')
+      .mockImplementation(() => '');
+
     render(
       <Providers>
         <CreateProductForm />
@@ -238,8 +277,40 @@ describe('Seller Dashboard & CreateProductForm', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText(/Draft saved for "Aries Studio Monitor Pro"/i),
+        screen.getByText(
+          /Draft preview ready for "Aries Studio Monitor Pro".*nothing has been saved/i,
+        ),
       ).toBeTruthy();
+      expect(warningSpy).toHaveBeenCalledWith(
+        'Preview only — draft not saved',
+        expect.objectContaining({
+          description: expect.stringMatching(/nothing has been saved/i),
+        }),
+      );
     });
+    expect(successSpy).not.toHaveBeenCalled();
+
+    const publishBtn = screen.getByRole('button', { name: /Publish Product/i });
+    fireEvent.click(publishBtn);
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(
+          /Preview validated for "Aries Studio Monitor Pro".*nothing has been published or saved/i,
+        ),
+      ).toBeTruthy();
+      expect(warningSpy).toHaveBeenCalledWith(
+        'Preview only — not published',
+        expect.objectContaining({
+          description: expect.stringMatching(
+            /nothing has been published or saved/i,
+          ),
+        }),
+      );
+    });
+    expect(successSpy).not.toHaveBeenCalled();
+
+    warningSpy.mockRestore();
+    successSpy.mockRestore();
   });
 });

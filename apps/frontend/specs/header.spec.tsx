@@ -1,6 +1,7 @@
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import axios from 'axios';
+import { toast } from '@aries/ui';
 import Header from '../src/shared/widgets/header';
 import Providers from '../src/services/providers';
 import { HeaderUserDropdownView } from '../src/shared/widgets/header-user-dropdown';
@@ -83,6 +84,48 @@ describe('Header & HeaderUserDropdown', () => {
         expect.stringContaining('/api/logout'),
       );
     });
+  });
+
+  it('shows an error toast and keeps user session when logout fails', async () => {
+    const errorSpy = jest.spyOn(toast, 'error').mockImplementation(() => '');
+    const successSpy = jest
+      .spyOn(toast, 'success')
+      .mockImplementation(() => '');
+
+    mockedAxios.get.mockResolvedValueOnce({
+      data: {
+        message: 'Current user fetched successfully',
+        user: {
+          id: 'user-123',
+          name: 'Jane Doe',
+          email: 'jane@example.com',
+          avatar: null,
+        },
+      },
+    });
+    mockedAxios.post.mockRejectedValueOnce(new Error('Gateway unavailable'));
+
+    render(
+      <Providers>
+        <Header />
+      </Providers>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Jane Doe')).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByText('Jane Doe'));
+    fireEvent.click(screen.getByText('Sign Out'));
+
+    await waitFor(() => {
+      expect(errorSpy).toHaveBeenCalledWith('Gateway unavailable');
+    });
+    expect(successSpy).not.toHaveBeenCalled();
+    expect(screen.getByText('Jane Doe')).toBeTruthy();
+
+    errorSpy.mockRestore();
+    successSpy.mockRestore();
   });
 
   describe('HeaderUserDropdownView (Presentational Component)', () => {
