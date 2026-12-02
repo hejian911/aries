@@ -68,7 +68,7 @@ export const TopProductsList: React.FC = () => {
     <Card className="p-6 gap-5 rounded-2xl bg-slate-900/70 border border-indigo-500/20 backdrop-blur-md shadow-xl ring-0 text-white justify-between h-full">
       <div className="space-y-5">
         <CardHeader className="p-0 items-center">
-          <CardTitle className="text-base font-extrabold text-white tracking-tight">
+          <CardTitle role="heading" aria-level={3} className="text-base font-extrabold text-white tracking-tight">
             Top Selling Products
           </CardTitle>
           <CardDescription className="text-xs text-indigo-200/70">
