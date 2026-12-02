@@ -25,6 +25,8 @@ import {
   SlidersHorizontal,
   Boxes,
   FileText,
+  Maximize2,
+  Star,
 } from 'lucide-react';
 import {
   Breadcrumb,
@@ -93,6 +95,8 @@ export const CreateProductForm: React.FC = () => {
     type: 'success' | 'draft';
     message: string;
   } | null>(null);
+  const [previewLightboxImage, setPreviewLightboxImage] =
+    useState<ProductImage | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const nextIdCounterRef = useRef(3);
@@ -518,28 +522,52 @@ export const CreateProductForm: React.FC = () => {
 
               const handleRemoveImage = (id: string) => {
                 field.handleChange(images.filter((img) => img.id !== id));
+                if (previewLightboxImage?.id === id) {
+                  setPreviewLightboxImage(null);
+                }
+              };
+
+              const handleSetPrimaryCover = (index: number) => {
+                if (index <= 0 || index >= images.length) return;
+                const reordered = [...images];
+                const [chosen] = reordered.splice(index, 1);
+                reordered.unshift(chosen);
+                field.handleChange(reordered);
               };
 
               return (
-                <section className="p-6 rounded-2xl bg-slate-900/70 border border-indigo-500/20 backdrop-blur-md shadow-xl space-y-5">
-                  <div className="flex items-center justify-between border-b border-indigo-500/15 pb-4">
-                    <div className="flex items-center gap-2.5">
-                      <div className="p-2 rounded-xl bg-linear-to-br from-cyan-400 to-blue-600 text-white shadow-md shadow-cyan-500/25">
-                        <ImagePlus className="w-4 h-4" />
+                <section className="p-6 sm:p-7 rounded-2xl bg-slate-900/70 border border-indigo-500/20 backdrop-blur-md shadow-xl space-y-6">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-indigo-500/15 pb-4">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2.5 rounded-xl bg-linear-to-br from-cyan-400 to-blue-600 text-white shadow-md shadow-cyan-500/25">
+                        <ImagePlus className="w-5 h-5" />
                       </div>
                       <div>
-                        <h2 className="text-base font-extrabold text-white">
+                        <h2 className="text-base sm:text-lg font-extrabold text-white">
                           Product Media Gallery
                         </h2>
                         <p className="text-xs text-indigo-200/60">
-                          Upload up to 6 high-resolution product photos (First
-                          image is the cover)
+                          Upload up to 6 high-resolution product photos • Click
+                          any photo to inspect full size
                         </p>
                       </div>
                     </div>
-                    <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">
-                      {images.length} / 6 Uploaded
-                    </span>
+                    <div className="flex items-center gap-2.5">
+                      {images.length > 0 && images.length < 6 && (
+                        <button
+                          type="button"
+                          suppressHydrationWarning
+                          onClick={() => fileInputRef.current?.click()}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/30 text-xs font-bold text-cyan-300 transition-all cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          Add Photos
+                        </button>
+                      )}
+                      <span className="text-xs font-bold px-3 py-1.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">
+                        {images.length} / 6 Uploaded
+                      </span>
+                    </div>
                   </div>
 
                   <input
@@ -551,59 +579,168 @@ export const CreateProductForm: React.FC = () => {
                     className="hidden"
                   />
 
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                    {images.length < 6 && (
-                      <button
-                        type="button"
-                        suppressHydrationWarning
-                        onClick={() => fileInputRef.current?.click()}
-                        className="flex flex-col items-center justify-center gap-2.5 h-40 rounded-2xl border-2 border-dashed border-indigo-500/35 bg-slate-950/50 hover:bg-indigo-950/30 hover:border-cyan-400/70 transition-all group cursor-pointer p-4 text-center"
-                      >
-                        <div className="w-11 h-11 rounded-xl bg-linear-to-tr from-violet-600/30 to-cyan-500/30 border border-cyan-400/30 flex items-center justify-center text-cyan-300 group-hover:scale-110 transition-transform">
-                          <ImagePlus className="w-5 h-5" />
-                        </div>
-                        <div>
-                          <p className="text-xs font-bold text-white group-hover:text-cyan-300 transition-colors">
-                            Click to Upload Photos
-                          </p>
-                          <p className="text-[11px] text-indigo-300/60 mt-0.5">
-                            PNG, JPG, WEBP up to 10MB
-                          </p>
-                        </div>
-                      </button>
-                    )}
+                  {/* Empty State: Large Full-Width Upload Banner */}
+                  {images.length === 0 ? (
+                    <button
+                      type="button"
+                      suppressHydrationWarning
+                      onClick={() => fileInputRef.current?.click()}
+                      className="w-full flex flex-col items-center justify-center gap-4 min-h-72 sm:min-h-80 rounded-2xl border-2 border-dashed border-indigo-500/40 bg-slate-950/60 hover:bg-indigo-950/30 hover:border-cyan-400/80 transition-all group cursor-pointer p-8 text-center"
+                    >
+                      <div className="w-16 h-16 rounded-2xl bg-linear-to-tr from-violet-600/30 to-cyan-500/30 border border-cyan-400/40 flex items-center justify-center text-cyan-300 shadow-lg shadow-cyan-500/10 group-hover:scale-110 transition-transform">
+                        <ImagePlus className="w-8 h-8" />
+                      </div>
+                      <div className="space-y-1.5 max-w-md">
+                        <p className="text-base font-extrabold text-white group-hover:text-cyan-300 transition-colors">
+                          Click to Upload High-Resolution Product Photos
+                        </p>
+                        <p className="text-xs text-indigo-200/70">
+                          Supports PNG, JPG, WEBP up to 10MB each. The first
+                          uploaded image will be featured as your Primary Cover.
+                        </p>
+                      </div>
+                      <span className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-linear-to-r from-violet-600 to-cyan-500 text-xs font-bold text-white shadow-md shadow-violet-600/25">
+                        <Plus className="w-4 h-4" />
+                        Browse Files
+                      </span>
+                    </button>
+                  ) : (
+                    /* Populated State: Expanded 2-Column Showcase Grid */
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                      {images.map((img, index) => {
+                        const isPrimary = index === 0;
+                        return (
+                          <div
+                            key={img.id}
+                            className={`relative group rounded-2xl overflow-hidden border bg-slate-950 shadow-xl transition-all ${
+                              isPrimary
+                                ? 'sm:col-span-2 h-80 sm:h-96 border-cyan-400/50 ring-1 ring-cyan-400/20'
+                                : 'h-64 sm:h-72 border-indigo-500/30 hover:border-cyan-400/50'
+                            }`}
+                          >
+                            <img
+                              src={img.url}
+                              alt={img.name}
+                              onClick={() => setPreviewLightboxImage(img)}
+                              className="w-full h-full object-contain bg-slate-950/90 p-2 cursor-zoom-in group-hover:scale-[1.02] transition-transform duration-300"
+                            />
 
-                    {images.map((img, index) => (
-                      <div
-                        key={img.id}
-                        className="relative group h-40 rounded-2xl overflow-hidden border border-indigo-500/30 bg-slate-950 shadow-md"
-                      >
-                        <img
-                          src={img.url}
-                          alt={img.name}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        />
-                        {index === 0 && (
-                          <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 text-[10px] font-extrabold uppercase rounded-full bg-linear-to-r from-violet-600 to-cyan-500 text-white shadow-md">
-                            Primary Cover
-                          </span>
-                        )}
+                            {/* Top Left Badges */}
+                            <div className="absolute top-3.5 left-3.5 flex items-center gap-2">
+                              {isPrimary ? (
+                                <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-extrabold uppercase rounded-full bg-linear-to-r from-violet-600 to-cyan-500 text-white shadow-lg">
+                                  <Star className="w-3.5 h-3.5 fill-white" />
+                                  Primary Cover Photo
+                                </span>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => handleSetPrimaryCover(index)}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded-full bg-slate-900/90 hover:bg-cyan-500 text-slate-200 hover:text-slate-950 border border-indigo-400/30 transition-all cursor-pointer shadow-md"
+                                >
+                                  <Star className="w-3 h-3" />
+                                  Set as Cover
+                                </button>
+                              )}
+                            </div>
+
+                            {/* Top Right Action Buttons (Zoom & Delete) */}
+                            <div className="absolute top-3.5 right-3.5 flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setPreviewLightboxImage(img)}
+                                aria-label="View full size image"
+                                title="View full size"
+                                className="p-2 rounded-xl bg-slate-900/85 text-cyan-300 hover:bg-cyan-500 hover:text-slate-950 border border-indigo-500/30 transition-all cursor-pointer shadow-md"
+                              >
+                                <Maximize2 className="w-4 h-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveImage(img.id)}
+                                aria-label="Remove image"
+                                title="Remove photo"
+                                className="p-2 rounded-xl bg-slate-900/85 text-rose-400 hover:bg-rose-500 hover:text-white border border-rose-500/30 transition-all cursor-pointer shadow-md"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
+
+                            {/* Bottom Image Caption Bar */}
+                            <div className="absolute inset-x-0 bottom-0 px-4 py-2.5 bg-linear-to-t from-slate-950 via-slate-950/80 to-transparent flex items-center justify-between">
+                              <p className="text-xs font-medium text-slate-200 truncate">
+                                {img.name}
+                              </p>
+                              <span className="text-[11px] font-semibold text-cyan-300/80 shrink-0 ml-2">
+                                #{index + 1}
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
+
+                      {/* Upload More Slot Card */}
+                      {images.length < 6 && (
                         <button
                           type="button"
-                          onClick={() => handleRemoveImage(img.id)}
-                          aria-label="Remove image"
-                          className="absolute top-2.5 right-2.5 p-1.5 rounded-lg bg-slate-950/80 text-rose-400 hover:bg-rose-500 hover:text-white transition-all opacity-0 group-hover:opacity-100 cursor-pointer"
+                          suppressHydrationWarning
+                          onClick={() => fileInputRef.current?.click()}
+                          className="flex flex-col items-center justify-center gap-3 h-64 sm:h-72 rounded-2xl border-2 border-dashed border-indigo-500/35 bg-slate-950/50 hover:bg-indigo-950/30 hover:border-cyan-400/70 transition-all group cursor-pointer p-6 text-center"
                         >
-                          <Trash2 className="w-4 h-4" />
+                          <div className="w-14 h-14 rounded-2xl bg-linear-to-tr from-violet-600/30 to-cyan-500/30 border border-cyan-400/30 flex items-center justify-center text-cyan-300 group-hover:scale-110 transition-transform">
+                            <ImagePlus className="w-6 h-6" />
+                          </div>
+                          <div>
+                            <p className="text-sm font-bold text-white group-hover:text-cyan-300 transition-colors">
+                              Add Another Photo
+                            </p>
+                            <p className="text-xs text-indigo-300/60 mt-1">
+                              {6 - images.length}{' '}
+                              {6 - images.length === 1 ? 'slot' : 'slots'}{' '}
+                              remaining
+                            </p>
+                          </div>
                         </button>
-                        <div className="absolute inset-x-0 bottom-0 px-3 py-1.5 bg-linear-to-t from-slate-950/90 via-slate-950/50 to-transparent">
-                          <p className="text-[11px] text-slate-200 truncate">
-                            {img.name}
-                          </p>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Full-Screen Lightbox Modal for Inspecting Image Details */}
+                  {previewLightboxImage && (
+                    <div
+                      role="dialog"
+                      aria-modal="true"
+                      aria-label="Image full-size preview"
+                      onClick={() => setPreviewLightboxImage(null)}
+                      className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 sm:p-8"
+                    >
+                      <div
+                        onClick={(e) => e.stopPropagation()}
+                        className="relative max-w-4xl w-full max-h-[88vh] flex flex-col rounded-3xl bg-slate-950 border border-indigo-500/30 shadow-2xl overflow-hidden"
+                      >
+                        <div className="flex items-center justify-between px-5 py-3.5 border-b border-indigo-500/20 bg-slate-900/90">
+                          <span className="text-sm font-bold text-white truncate">
+                            {previewLightboxImage.name}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setPreviewLightboxImage(null)}
+                            aria-label="Close full-size preview"
+                            className="p-1.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white hover:bg-rose-500/20 transition-colors cursor-pointer"
+                          >
+                            <X className="w-5 h-5" />
+                          </button>
+                        </div>
+                        <div className="flex-1 flex items-center justify-center p-6 bg-slate-950 overflow-auto">
+                          <img
+                            src={previewLightboxImage.url}
+                            alt={previewLightboxImage.name}
+                            className="max-h-[74vh] w-auto max-w-full object-contain rounded-xl"
+                          />
                         </div>
                       </div>
-                    ))}
-                  </div>
+                    </div>
+                  )}
                 </section>
               );
             }}
@@ -1330,7 +1467,7 @@ export const CreateProductForm: React.FC = () => {
 
                   <div className="rounded-2xl overflow-hidden bg-slate-950 border border-indigo-500/25 shadow-xl">
                     {/* Preview Image */}
-                    <div className="relative h-48 bg-linear-to-br from-violet-900/40 via-indigo-950 to-cyan-900/30 flex items-center justify-center overflow-hidden">
+                    <div className="relative h-64 bg-linear-to-br from-violet-900/40 via-indigo-950 to-cyan-900/30 flex items-center justify-center overflow-hidden">
                       {values.images.length > 0 ? (
                         <img
                           src={values.images[0].url}
