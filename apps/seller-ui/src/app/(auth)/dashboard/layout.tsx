@@ -2,7 +2,7 @@
 
 import React, { useEffect } from 'react';
 import { SidebarBarWrapper } from '@/shared/widgets/sidebar/sidebarbarwrapper';
-import { DashboardHeader } from '@/shared/widgets/dashboard/dashboard-header';
+import { DashboardHeader } from '@/shared/widgets/dashboard/dashboardHeader';
 import { useDashboardStore } from '@/store/dashboardStore';
 
 export const Layout = ({ children }: { children: React.ReactNode }) => {

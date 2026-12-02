@@ -5,6 +5,8 @@ import Link from 'next/link';
 import GoogleButton from '@/shared/components/google-button';
 import SignupForm, { SignupFormData } from '@/components/form/signupForm';
 import OtpVerificationForm from '@/components/form/otpVerification';
+import { Button } from '@/components/customUI/customButton';
+import { Separator } from '@aries/ui';
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -61,7 +63,7 @@ const Signup = () => {
 
               <div className="relative my-4">
                 <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-border" />
+                  <Separator />
                 </div>
                 <div className="relative flex justify-center text-xs uppercase">
                   <span className="bg-card px-3 text-muted-foreground font-medium tracking-wider">
@@ -82,13 +84,15 @@ const Signup = () => {
               <OtpVerificationForm userData={userData} />
 
               <div className="text-center pt-2">
-                <button
+                <Button
                   type="button"
+                  variant="link"
+                  size="auto"
                   onClick={() => setShowOtp(false)}
-                  className="text-xs text-muted-foreground hover:text-foreground font-medium underline underline-offset-4 cursor-pointer"
+                  className="text-xs text-muted-foreground hover:text-foreground font-medium underline underline-offset-4"
                 >
                   ← Back to signup
-                </button>
+                </Button>
               </div>
             </div>
           )}

@@ -183,7 +183,9 @@ export const useLogoutMutation = () => {
     },
     onSuccess: () => {
       queryClient.setQueryData(['currentUser'], null);
+      queryClient.setQueryData(['currentSeller'], null);
       queryClient.invalidateQueries({ queryKey: ['currentUser'] });
+      queryClient.invalidateQueries({ queryKey: ['currentSeller'] });
       if (typeof window !== 'undefined') {
         localStorage.removeItem('token');
         try {

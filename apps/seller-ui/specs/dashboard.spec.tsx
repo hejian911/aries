@@ -23,6 +23,33 @@ jest.mock('../src/services/apiClient', () => ({
 }));
 
 describe('Seller Dashboard & CreateProductForm', () => {
+  const originalImage = global.Image;
+
+  beforeAll(() => {
+    // JSDOM does not load external images; simulate immediate load so Base UI AvatarImage renders
+    class MockImage {
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      private _src = '';
+
+      get src() {
+        return this._src;
+      }
+
+      set src(value: string) {
+        this._src = value;
+        queueMicrotask(() => {
+          this.onload?.();
+        });
+      }
+    }
+    global.Image = MockImage as unknown as typeof Image;
+  });
+
+  afterAll(() => {
+    global.Image = originalImage;
+  });
+
   beforeEach(() => {
     jest.clearAllMocks();
     (apiClient.get as jest.Mock).mockImplementation((url: string) => {
@@ -54,6 +81,10 @@ describe('Seller Dashboard & CreateProductForm', () => {
             id: 'user-1',
             name: 'Alex Rivera',
             email: 'alex@aries.shop',
+            avatar: {
+              file_id: 'user-avatar-1',
+              url: 'https://cdn.aries.shop/avatars/user-1.png',
+            },
           },
         },
       });
@@ -67,7 +98,7 @@ describe('Seller Dashboard & CreateProductForm', () => {
     });
   });
 
-  it('should display seller avatar and seller name in SidebarBarWrapper header and keep avatar uncropped when collapsed', async () => {
+  it('should display active shop in top header, seller account in footer, and keep avatars uncropped when collapsed', async () => {
     render(
       <Providers>
         <SidebarBarWrapper />
@@ -75,13 +106,19 @@ describe('Seller Dashboard & CreateProductForm', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getAllByText('Alex Rivera').length).toBeGreaterThanOrEqual(
-        1,
-      );
-      const avatars = screen.getAllByAltText('Alex Rivera');
-      expect(avatars.length).toBe(2);
-      expect(avatars[0].getAttribute('src')).toBe(
+      // Top header: Active shop name & shop logo
+      expect(screen.getByText('Rivera Tech Studio')).toBeTruthy();
+      const shopAvatar = screen.getByAltText('Rivera Tech Studio');
+      expect(shopAvatar.getAttribute('src')).toBe(
         'https://cdn.aries.shop/avatars/seller-1.png',
+      );
+
+      // Footer: Signed-in seller account & seller avatar
+      expect(screen.getByText('Alex Rivera')).toBeTruthy();
+      expect(screen.getByText('alex@aries.shop')).toBeTruthy();
+      const sellerAvatar = screen.getByAltText('Alex Rivera');
+      expect(sellerAvatar.getAttribute('src')).toBe(
+        'https://cdn.aries.shop/avatars/user-1.png',
       );
     });
 
@@ -91,10 +128,12 @@ describe('Seller Dashboard & CreateProductForm', () => {
     });
     fireEvent.click(collapseBtn);
 
-    // Top and bottom avatars remain rendered without overflow-hidden clipping on the link
-    const collapsedAvatars = screen.getAllByAltText('Alex Rivera');
-    expect(collapsedAvatars.length).toBe(2);
-    const headerLink = collapsedAvatars[0].closest('a');
+    // Top shop avatar and footer seller avatar remain rendered without clipping
+    const collapsedShopAvatar = screen.getByAltText('Rivera Tech Studio');
+    const collapsedSellerAvatar = screen.getByAltText('Alex Rivera');
+    expect(collapsedShopAvatar).toBeTruthy();
+    expect(collapsedSellerAvatar).toBeTruthy();
+    const headerLink = collapsedShopAvatar.closest('a');
     expect(headerLink?.className).toContain('shrink-0');
     expect(headerLink?.className).not.toContain('overflow-hidden');
 
@@ -102,8 +141,29 @@ describe('Seller Dashboard & CreateProductForm', () => {
     const expandBtn = screen.getByRole('button', { name: /Expand sidebar/i });
     fireEvent.click(expandBtn);
 
-    expect(screen.getAllByText('Alex Rivera').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('Rivera Tech Studio')).toBeTruthy();
+    expect(screen.getByText('Alex Rivera')).toBeTruthy();
+  });
+
+  it('should render logout button in sidebar footer and trigger /api/logout on click', async () => {
+    (apiClient.post as jest.Mock).mockResolvedValueOnce({
+      data: { message: 'User logged out successfully' },
+    });
+
+    render(
+      <Providers>
+        <SidebarBarWrapper />
+      </Providers>,
+    );
+
+    const logoutBtn = screen.getByRole('button', { name: /Log out/i });
+    expect(logoutBtn).toBeTruthy();
+
+    fireEvent.click(logoutBtn);
+
+    await waitFor(() => {
+      expect(apiClient.post).toHaveBeenCalledWith('/api/logout');
+    });
   });
 
   it('should render DashboardPage with KPI metric cards, recent orders, and top products', async () => {

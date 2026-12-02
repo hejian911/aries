@@ -1,7 +1,20 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { Package, AlertTriangle } from 'lucide-react';
+import {
+  Badge,
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+  Separator,
+} from '@aries/ui';
+import { Button } from '@/components/customUI/customButton';
 import { TopProduct } from '@/store/dashboardStore';
 
 const TOP_PRODUCTS: TopProduct[] = [
@@ -52,23 +65,26 @@ const ICON_BADGE_COLORS = [
 
 export const TopProductsList: React.FC = () => {
   return (
-    <div className="p-6 rounded-2xl bg-slate-900/70 border border-indigo-500/20 backdrop-blur-md shadow-xl flex flex-col justify-between h-full">
-      <div>
-        <div className="flex items-center justify-between mb-5">
-          <div>
-            <h3 className="text-base font-extrabold text-white tracking-tight">
-              Top Selling Products
-            </h3>
-            <p className="text-xs text-indigo-200/70 mt-0.5">
-              Highest grossing items this period
-            </p>
-          </div>
-          <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-linear-to-r from-fuchsia-500/20 to-violet-500/20 text-fuchsia-300 border border-fuchsia-400/30">
-            Top 4
-          </span>
-        </div>
+    <Card className="p-6 gap-5 rounded-2xl bg-slate-900/70 border border-indigo-500/20 backdrop-blur-md shadow-xl ring-0 text-white justify-between h-full">
+      <div className="space-y-5">
+        <CardHeader className="p-0 items-center">
+          <CardTitle className="text-base font-extrabold text-white tracking-tight">
+            Top Selling Products
+          </CardTitle>
+          <CardDescription className="text-xs text-indigo-200/70">
+            Highest grossing items this period
+          </CardDescription>
+          <CardAction>
+            <Badge
+              variant="outline"
+              className="h-auto text-xs font-bold px-2.5 py-1 rounded-full bg-linear-to-r from-fuchsia-500/20 to-violet-500/20 text-fuchsia-300 border-fuchsia-400/30"
+            >
+              Top 4
+            </Badge>
+          </CardAction>
+        </CardHeader>
 
-        <div className="space-y-3.5">
+        <CardContent className="p-0 space-y-3.5">
           {TOP_PRODUCTS.map((prod, idx) => (
             <div
               key={prod.id}
@@ -123,18 +139,22 @@ export const TopProductsList: React.FC = () => {
               </div>
             </div>
           ))}
-        </div>
+        </CardContent>
       </div>
 
-      <div className="mt-5 pt-3 border-t border-indigo-500/15">
-        <a
-          href="/dashboard/products"
-          className="block w-full py-2.5 text-center text-xs font-bold text-indigo-200 hover:text-white bg-linear-to-r from-violet-600/20 to-cyan-500/20 hover:from-violet-600 hover:to-cyan-500 border border-indigo-500/30 rounded-xl transition-all shadow-sm"
+      <CardFooter className="p-0 flex-col gap-3">
+        <Separator className="bg-indigo-500/15" />
+        <Button
+          render={<Link href="/dashboard/products" />}
+          nativeButton={false}
+          variant="surface"
+          size="sm"
+          className="w-full h-auto py-2.5 text-xs font-bold text-indigo-200 hover:text-white bg-linear-to-r from-violet-600/20 to-cyan-500/20 hover:from-violet-600 hover:to-cyan-500 border-indigo-500/30 rounded-xl shadow-sm"
         >
           Manage All Products
-        </a>
-      </div>
-    </div>
+        </Button>
+      </CardFooter>
+    </Card>
   );
 };
 
