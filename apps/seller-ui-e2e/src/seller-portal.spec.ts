@@ -1,7 +1,14 @@
-import { test, expect, type Page, type Route } from '@playwright/test';
+import {
+  test,
+  expect,
+  type Locator,
+  type Page,
+  type Route,
+} from '@playwright/test';
 
 async function fulfillCorsJson(route: Route, status: number, body: unknown) {
-  const origin = route.request().headers()['origin'] || 'http://127.0.0.1:4200';
+  const origin =
+    route.request().headers()['origin'] || 'http://localhost:4200';
   const corsHeaders = {
     'access-control-allow-origin': origin,
     'access-control-allow-credentials': 'true',
@@ -22,6 +29,27 @@ async function fulfillCorsJson(route: Route, status: number, body: unknown) {
   });
 }
 
+async function waitForFormHydrated(page: Page) {
+  const form = page.locator('form').last();
+  await expect(form).toBeVisible();
+  await expect
+    .poll(
+      () =>
+        form.evaluate((el) =>
+          Object.keys(el).some((key) => key.startsWith('__reactProps$')),
+        ),
+      { timeout: 15_000 },
+    )
+    .toBe(true);
+}
+
+async function fillHydrated(locator: Locator, value: string) {
+  await expect(async () => {
+    await locator.fill(value);
+    await expect(locator).toHaveValue(value);
+  }).toPass();
+}
+
 async function mockAuthenticatedSeller(page: Page) {
   await page.route('**/api/current-seller', (route) =>
     fulfillCorsJson(route, 200, {
@@ -30,6 +58,15 @@ async function mockAuthenticatedSeller(page: Page) {
         name: 'Jane Seller',
         email: 'seller@example.com',
         shop: [{ id: 'shop-e2e-1', name: 'Aries Studio' }],
+      },
+    }),
+  );
+  await page.route('**/api/current-user', (route) =>
+    fulfillCorsJson(route, 200, {
+      user: {
+        id: 'user-e2e-1',
+        name: 'Jane Seller',
+        email: 'seller@example.com',
       },
     }),
   );
@@ -54,27 +91,31 @@ test.describe('Seller Portal E2E', () => {
     );
 
     await page.goto('/login');
+    await waitForFormHydrated(page);
 
     await expect(
       page.getByText('Seller Login', { exact: true }).first(),
     ).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Sign up' })).toHaveAttribute(
-      'href',
-      '/signup',
-    );
+    await expect(
+      page.getByRole('link', { name: 'Sign up', exact: true }),
+    ).toHaveAttribute('href', '/signup');
     await expect(
       page.getByRole('link', { name: 'Forgot password?' }),
     ).toHaveAttribute('href', '/forgotPassword');
 
-    await page.getByLabel('Email').fill('seller@example.com');
-    await page.getByLabel('Password', { exact: true }).fill('password123');
-    await page.getByRole('button', { name: 'Sign in' }).click();
+    await fillHydrated(page.getByLabel('Email'), 'seller@example.com');
+    await fillHydrated(
+      page.getByLabel('Password', { exact: true }),
+      'password123',
+    );
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 
     await expect(page.getByText('Two-Step Verification')).toBeVisible();
   });
 
   test('renders seller onboarding stepper on signup page', async ({ page }) => {
     await page.goto('/signup');
+    await waitForFormHydrated(page);
 
     await expect(page.getByText('Create Account')).toBeVisible();
     await expect(page.getByText('Setup Shop')).toBeVisible();
@@ -92,12 +133,13 @@ test.describe('Seller Portal E2E', () => {
     );
 
     await page.goto('/forgotPassword');
+    await waitForFormHydrated(page);
 
     await expect(
       page.getByText('Forgot Password', { exact: true }).first(),
     ).toBeVisible();
-    await page.getByLabel('Email').fill('seller@example.com');
-    await page.getByRole('button', { name: 'Submit' }).click();
+    await fillHydrated(page.getByLabel('Email'), 'seller@example.com');
+    await page.getByRole('button', { name: 'Send Verification Code' }).click();
 
     await expect(page.getByText('Two-Step Verification')).toBeVisible();
   });
