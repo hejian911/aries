@@ -8,7 +8,21 @@
     "build": "next build"
   },
   "nx": {
-    "sourceRoot": "apps/frontend/src"
+    "sourceRoot": "apps/frontend/src",
+    "targets": {
+      "dev": {
+        "continuous": true,
+        "readyWhen": {
+          "port": 3000
+        }
+      },
+      "start": {
+        "continuous": true,
+        "readyWhen": {
+          "port": 3000
+        }
+      }
+    }
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
