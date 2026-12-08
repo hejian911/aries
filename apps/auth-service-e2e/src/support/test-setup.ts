@@ -1,9 +1,2 @@
-/* eslint-disable */
-import axios from 'axios';
-
-module.exports = async function () {
-  // Configure axios for tests to use.
-  const host = process.env.HOST ?? 'localhost';
-  const port = process.env.PORT ?? '3000';
-  axios.defaults.baseURL = `http://${host}:${port}`;
-};
+process.env.HOST = process.env.HOST ?? '127.0.0.1';
+process.env.PORT = process.env.PORT ?? '6001';
