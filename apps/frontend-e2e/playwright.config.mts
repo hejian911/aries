@@ -39,7 +39,7 @@ export default defineConfig({
     command: isCI
       ? 'pnpm exec nx run @aries/frontend:start'
       : 'pnpm exec nx run @aries/frontend:dev',
-    url: webServerAddress,
+    url: `${webServerAddress}/login`,
     reuseExistingServer: true,
     cwd: workspaceRoot,
   },

@@ -5,7 +5,7 @@ import { getReadyUrl, workspaceRoot } from '@nx/devkit';
 const isCI = !!process.env['CI'];
 // getReadyUrl moves the address to the port the server task reported.
 const webServerAddress = getReadyUrl(
-  isCI ? 'http://localhost:3000' : 'http://127.0.0.1:3000',
+  isCI ? 'http://localhost:4200' : 'http://127.0.0.1:4200',
 );
 
 // For CI, you may want to set BASE_URL to the deployed application.
@@ -39,7 +39,7 @@ export default defineConfig({
     command: isCI
       ? 'pnpm exec nx run @aries/seller-ui:start'
       : 'pnpm exec nx run @aries/seller-ui:dev',
-    url: webServerAddress,
+    url: `${webServerAddress}/login`,
     reuseExistingServer: true,
     cwd: workspaceRoot,
   },
