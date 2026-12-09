@@ -1,0 +1,25 @@
+{
+  "name": "@aries/product-service-e2e",
+  "version": "0.0.1",
+  "private": true,
+  "nx": {
+    "implicitDependencies": [
+      "@aries/product-service"
+    ],
+    "targets": {
+      "e2e": {
+        "command": "jest --passWithNoTests",
+        "outputs": [
+          "{projectRoot}/test-output/jest/coverage"
+        ],
+        "dependsOn": [
+          "@aries/product-service:build",
+          "@aries/product-service:serve"
+        ],
+        "options": {
+          "cwd": "apps/product-service-e2e"
+        }
+      }
+    }
+  }
+}

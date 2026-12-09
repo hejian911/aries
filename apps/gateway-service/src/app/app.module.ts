@@ -6,6 +6,8 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { DynamicThrottlerGuard } from '../common/dynamic-throttler.guard';
 import { JwtAuthGuard } from '../common/jwt-auth.guard';
 import { APP_GUARD } from '@nestjs/core';
+import { ProductsController } from '../products/products.controller';
+import { ProductsService } from '../products/products.service';
 
 @Module({
   imports: [
@@ -15,24 +17,31 @@ import { APP_GUARD } from '@nestjs/core';
       limit: 100, // Fallback limit
     }]),
 
-    // Register the TCP connection to your microservice on port 6001
+    // Register TCP connections to background microservices
     ClientsModule.register([
       {
         name: 'MICROSERVICE_CLIENT',
         transport: Transport.TCP,
         options: {
-          host: '127.0.0.1',
-          port: 6001,
+          host: process.env.AUTH_SERVICE_HOST || '127.0.0.1',
+          port: Number(process.env.AUTH_SERVICE_PORT) || 6001,
+        },
+      },
+      {
+        name: 'PRODUCT_SERVICE_CLIENT',
+        transport: Transport.TCP,
+        options: {
+          host: process.env.PRODUCT_SERVICE_HOST || '127.0.0.1',
+          port: Number(process.env.PRODUCT_SERVICE_PORT) || 6002,
         },
       },
     ]),
   ],
-  controllers: [AppController],
-
-
+  controllers: [AppController, ProductsController],
 
   providers: [
     AppService,
+    ProductsService,
     // Register AuthGuard FIRST
     {
       provide: APP_GUARD,
