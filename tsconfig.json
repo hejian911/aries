@@ -41,6 +41,12 @@
     },
     {
       "path": "./packages/contracts"
+    },
+    {
+      "path": "./apps/product-service-e2e"
+    },
+    {
+      "path": "./apps/product-service"
     }
   ]
 }

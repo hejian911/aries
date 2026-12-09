@@ -52,3 +52,30 @@ export const AUTH_HTTP_ROUTES = {
 
 export type AuthHttpRoute = (typeof AUTH_HTTP_ROUTES)[keyof typeof AUTH_HTTP_ROUTES];
 
+/**
+ * Centralized TCP message patterns for the product microservice.
+ */
+export const PRODUCT_TCP_ROUTES = {
+  HEALTH: 'product_health',
+  GET_PRODUCTS: 'get_products',
+  GET_PRODUCT_BY_ID: 'get_product_by_id',
+  CREATE_PRODUCT: 'create_product',
+  UPDATE_PRODUCT: 'update_product',
+  DELETE_PRODUCT: 'delete_product',
+} as const;
+
+export type ProductTcpRoute =
+  (typeof PRODUCT_TCP_ROUTES)[keyof typeof PRODUCT_TCP_ROUTES];
+
+/**
+ * Centralized HTTP API endpoint routes exposed by the API Gateway for products.
+ */
+export const PRODUCT_HTTP_ROUTES = {
+  HEALTH: '/api/products/health',
+  BASE: '/api/products',
+  BY_ID: '/api/products/:id',
+} as const;
+
+export type ProductHttpRoute =
+  (typeof PRODUCT_HTTP_ROUTES)[keyof typeof PRODUCT_HTTP_ROUTES];
+
