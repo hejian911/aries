@@ -3,9 +3,24 @@ import { nxE2EPreset } from '@nx/playwright/preset';
 import { getReadyUrl, workspaceRoot } from '@nx/devkit';
 
 const isCI = !!process.env['CI'];
+
+// Ensure local browser & webServer loopback traffic bypasses any host HTTP_PROXY.
+const existingNoProxy = process.env['NO_PROXY'] || process.env['no_proxy'] || '';
+const noProxyEntries = new Set(
+  existingNoProxy
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean),
+);
+noProxyEntries.add('localhost');
+noProxyEntries.add('127.0.0.1');
+process.env['NO_PROXY'] = Array.from(noProxyEntries).join(',');
+process.env['no_proxy'] = process.env['NO_PROXY'];
+
 // getReadyUrl moves the address to the port the server task reported.
-const webServerAddress = getReadyUrl(
-  isCI ? 'http://localhost:3000' : 'http://127.0.0.1:3000',
+const webServerAddress = getReadyUrl('http://localhost:3000').replace(
+  '127.0.0.1',
+  'localhost',
 );
 
 // For CI, you may want to set BASE_URL to the deployed application.
@@ -29,6 +44,7 @@ const baseURL = process.env['BASE_URL'] || webServerAddress;
  */
 export default defineConfig({
   ...nxE2EPreset(import.meta.dirname, { testDir: './src' }),
+  workers: isCI ? 2 : 4,
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
     baseURL,
