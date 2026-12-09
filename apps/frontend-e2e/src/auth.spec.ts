@@ -1,7 +1,14 @@
-import { test, expect, type Page, type Route } from '@playwright/test';
+import {
+  test,
+  expect,
+  type Locator,
+  type Page,
+  type Route,
+} from '@playwright/test';
 
 async function fulfillCorsJson(route: Route, status: number, body: unknown) {
-  const origin = route.request().headers()['origin'] || 'http://127.0.0.1:3000';
+  const origin =
+    route.request().headers()['origin'] || 'http://localhost:3000';
   const corsHeaders = {
     'access-control-allow-origin': origin,
     'access-control-allow-credentials': 'true',
@@ -22,6 +29,27 @@ async function fulfillCorsJson(route: Route, status: number, body: unknown) {
   });
 }
 
+async function waitForFormHydrated(page: Page) {
+  const form = page.locator('form').last();
+  await expect(form).toBeVisible();
+  await expect
+    .poll(
+      () =>
+        form.evaluate((el) =>
+          Object.keys(el).some((key) => key.startsWith('__reactProps$')),
+        ),
+      { timeout: 15_000 },
+    )
+    .toBe(true);
+}
+
+async function fillHydrated(locator: Locator, value: string) {
+  await expect(async () => {
+    await locator.fill(value);
+    await expect(locator).toHaveValue(value);
+  }).toPass();
+}
+
 async function mockUnauthenticatedSession(page: Page) {
   await page.route('**/api/current-user', (route) =>
     fulfillCorsJson(route, 401, { message: 'Authentication required' }),
@@ -40,21 +68,25 @@ test.describe('Frontend Auth Flows E2E', () => {
     page,
   }) => {
     await page.goto('/login');
+    await waitForFormHydrated(page);
+    await expect(
+      page.getByRole('link', { name: 'Hello Sign In' }),
+    ).toBeVisible();
 
     await expect(page.getByText('Welcome back')).toBeVisible();
     await expect(page.getByLabel('Email')).toBeVisible();
     await expect(page.getByLabel('Password', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Login' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Sign up' })).toHaveAttribute(
-      'href',
-      '/signup',
-    );
+    await expect(
+      page.getByRole('link', { name: 'Sign up', exact: true }),
+    ).toHaveAttribute('href', '/signup');
     await expect(
       page.getByRole('link', { name: 'Forgot password?' }),
     ).toHaveAttribute('href', '/forgotPassword');
 
-    await page.getByLabel('Email').fill('invalid-email');
-    await page.getByLabel('Email').blur();
+    const emailInput = page.getByLabel('Email');
+    await fillHydrated(emailInput, 'invalid-email');
+    await emailInput.blur();
     await expect(
       page.getByText('Please enter a valid email address'),
     ).toBeVisible();
@@ -72,9 +104,16 @@ test.describe('Frontend Auth Flows E2E', () => {
     );
 
     await page.goto('/login');
+    await waitForFormHydrated(page);
+    await expect(
+      page.getByRole('link', { name: 'Hello Sign In' }),
+    ).toBeVisible();
 
-    await page.getByLabel('Email').fill('customer@example.com');
-    await page.getByLabel('Password', { exact: true }).fill('password123');
+    await fillHydrated(page.getByLabel('Email'), 'customer@example.com');
+    await fillHydrated(
+      page.getByLabel('Password', { exact: true }),
+      'password123',
+    );
     await page.getByRole('button', { name: 'Login' }).click();
 
     await expect(page.getByText('Two-Step Verification')).toBeVisible();
@@ -93,18 +132,24 @@ test.describe('Frontend Auth Flows E2E', () => {
     );
 
     await page.goto('/signup');
+    await waitForFormHydrated(page);
+    await expect(
+      page.getByRole('link', { name: 'Hello Sign In' }),
+    ).toBeVisible();
 
     await expect(
       page.getByText('Create an account', { exact: true }),
     ).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Sign in' })).toHaveAttribute(
-      'href',
-      '/login',
-    );
+    await expect(
+      page.getByRole('link', { name: 'Sign in', exact: true }),
+    ).toHaveAttribute('href', '/login');
 
-    await page.getByLabel('Name').fill('Jane Customer');
-    await page.getByLabel('Email').fill('jane@example.com');
-    await page.getByLabel('Password', { exact: true }).fill('password123');
+    await fillHydrated(page.getByLabel('Name'), 'Jane Customer');
+    await fillHydrated(page.getByLabel('Email'), 'jane@example.com');
+    await fillHydrated(
+      page.getByLabel('Password', { exact: true }),
+      'password123',
+    );
     await page.getByRole('button', { name: 'Create account' }).click();
 
     await expect(page.getByText('Two-Step Verification')).toBeVisible();
@@ -120,11 +165,15 @@ test.describe('Frontend Auth Flows E2E', () => {
     );
 
     await page.goto('/forgotPassword');
+    await waitForFormHydrated(page);
+    await expect(
+      page.getByRole('link', { name: 'Hello Sign In' }),
+    ).toBeVisible();
 
     await expect(
       page.getByText('Forgot Password', { exact: true }).first(),
     ).toBeVisible();
-    await page.getByLabel('Email').fill('jane@example.com');
+    await fillHydrated(page.getByLabel('Email'), 'jane@example.com');
     await page.getByRole('button', { name: 'Submit' }).click();
 
     await expect(page.getByText('Two-Step Verification')).toBeVisible();

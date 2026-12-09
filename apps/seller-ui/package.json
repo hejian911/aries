@@ -8,7 +8,21 @@
     "build": "next build"
   },
   "nx": {
-    "sourceRoot": "apps/seller-ui/src"
+    "sourceRoot": "apps/seller-ui/src",
+    "targets": {
+      "dev": {
+        "continuous": true,
+        "readyWhen": {
+          "port": 4200
+        }
+      },
+      "start": {
+        "continuous": true,
+        "readyWhen": {
+          "port": 4200
+        }
+      }
+    }
   },
   "dependencies": {
     "@aries/contracts": "workspace:*",
