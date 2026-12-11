@@ -8,6 +8,8 @@ import { JwtAuthGuard } from '../common/jwt-auth.guard';
 import { APP_GUARD } from '@nestjs/core';
 import { ProductsController } from '../products/products.controller';
 import { ProductsService } from '../products/products.service';
+import { UtilityController } from '../utility/utility.controller';
+import { UtilityService } from '../utility/utility.service';
 
 @Module({
   imports: [
@@ -35,13 +37,22 @@ import { ProductsService } from '../products/products.service';
           port: Number(process.env.PRODUCT_SERVICE_PORT) || 6002,
         },
       },
+      {
+        name: 'UTILITY_SERVICE_CLIENT',
+        transport: Transport.TCP,
+        options: {
+          host: process.env.UTILITY_SERVICE_HOST || '127.0.0.1',
+          port: Number(process.env.UTILITY_SERVICE_PORT) || 6003,
+        },
+      },
     ]),
   ],
-  controllers: [AppController, ProductsController],
+  controllers: [AppController, ProductsController, UtilityController],
 
   providers: [
     AppService,
     ProductsService,
+    UtilityService,
     // Register AuthGuard FIRST
     {
       provide: APP_GUARD,
