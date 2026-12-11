@@ -55,7 +55,8 @@
       },
       "exclude": [
         "apps/auth-service-e2e/**/*",
-        "apps/product-service-e2e/**/*"
+        "apps/product-service-e2e/**/*",
+        "apps/utility-service-e2e/**/*"
       ]
     },
     {

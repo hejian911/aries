@@ -1,0 +1,25 @@
+{
+  "name": "@aries/utility-service-e2e",
+  "version": "0.0.1",
+  "private": true,
+  "nx": {
+    "implicitDependencies": [
+      "@aries/utility-service"
+    ],
+    "targets": {
+      "e2e": {
+        "command": "jest --passWithNoTests",
+        "outputs": [
+          "{projectRoot}/test-output/jest/coverage"
+        ],
+        "dependsOn": [
+          "@aries/utility-service:build",
+          "@aries/utility-service:serve"
+        ],
+        "options": {
+          "cwd": "apps/utility-service-e2e"
+        }
+      }
+    }
+  }
+}

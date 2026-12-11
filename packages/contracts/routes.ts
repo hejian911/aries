@@ -79,3 +79,25 @@ export const PRODUCT_HTTP_ROUTES = {
 export type ProductHttpRoute =
   (typeof PRODUCT_HTTP_ROUTES)[keyof typeof PRODUCT_HTTP_ROUTES];
 
+/**
+ * Centralized TCP message patterns for the utility microservice.
+ */
+export const UTILITY_TCP_ROUTES = {
+  HEALTH: 'utility_health',
+  GET_DATA: 'utility_get_data',
+} as const;
+
+export type UtilityTcpRoute =
+  (typeof UTILITY_TCP_ROUTES)[keyof typeof UTILITY_TCP_ROUTES];
+
+/**
+ * Centralized HTTP API endpoint routes exposed by the API Gateway for utilities.
+ */
+export const UTILITY_HTTP_ROUTES = {
+  HEALTH: '/api/utility/health',
+  DATA: '/api/utility/data',
+} as const;
+
+export type UtilityHttpRoute =
+  (typeof UTILITY_HTTP_ROUTES)[keyof typeof UTILITY_HTTP_ROUTES];
+
