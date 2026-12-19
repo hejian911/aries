@@ -1,30 +1,54 @@
 # Aries
 
-Aries is a marketplace-focused web platform organized as an Nx monorepo. The workspace includes a customer-facing Next.js app, a seller portal, a NestJS HTTP gateway and authentication microservice, and shared database, Redis, and error-handling packages.
+Aries is a marketplace-focused web platform organized as an Nx monorepo. The workspace combines a customer-facing Next.js storefront, a seller portal (Merchant Studio), a NestJS HTTP API gateway backed by TCP microservices (`auth-service`, `product-service`, `utility-service`), and shared packages for contracts, UI components, Prisma/MongoDB, Redis, and error handling.
 
 ## Workspace
 
-| Project | Purpose | Local address / notes |
+### Applications & Services
+
+| Project | Purpose | Local address / ports |
 | --- | --- | --- |
-| `@aries/frontend` | Customer-facing Next.js application | `http://localhost:3000` |
-| `@aries/seller-ui` | Seller portal built with Next.js | `http://localhost:4200` |
-| `@aries/gateway-service` | NestJS HTTP API gateway; routes requests to the auth service | `http://localhost:8080/api`; Swagger UI at `/api/api-docs` |
-| `@aries/auth-service` | NestJS authentication microservice over TCP | `127.0.0.1:6001` |
-| `@aries/database` | Shared Prisma client and MongoDB schema for users, sellers, and shops | `packages/database/prisma` |
-| `@aries/redis` | Shared Redis client used by authentication flows | `packages/database/redis` |
-| `@aries/error-handler` | Shared service error handling | `packages/error-handler` |
+| `@aries/frontend` | Customer-facing Next.js 16 application (`/login`, `/signup`, `/forgotPassword`) | `http://localhost:3000` |
+| `@aries/seller-ui` | Seller portal & Merchant Studio built with Next.js 16 (`/login`, `/signup`, `/forgotPassword`, `/dashboard`, `/dashboard/products/new`) | `http://localhost:4200` |
+| `@aries/gateway-service` | NestJS HTTP API gateway (`@nestjs/platform-node`); routes HTTP requests to TCP microservices, enforces JWT auth & dynamic throttling, and manages auth cookies | `http://localhost:8080/api`; Swagger UI at `/api/api-docs` (inspector `9230`) |
+| `@aries/auth-service` | NestJS TCP microservice for user/seller auth, OTP verification, shops, and Stripe Connect onboarding | `127.0.0.1:6001` (inspector `9229`) |
+| `@aries/product-service` | NestJS TCP microservice for product catalog routes | `127.0.0.1:6002` (inspector `9231`) |
+| `@aries/utility-service` | NestJS TCP microservice for shared utility routes | `127.0.0.1:6003` (inspector `9232`) |
 
-The `*-e2e` projects contain end-to-end test setup for the applications and services.
+### Shared Packages
 
-## Technology
+| Package | Purpose | Path |
+| --- | --- | --- |
+| `@aries/contracts` | Shared `Role` enum and centralized HTTP/TCP route constants (`AUTH_*`, `PRODUCT_*`, `UTILITY_*`) | `packages/contracts` |
+| `@aries/ui` | Shared React 19 UI component library (Base UI, Tailwind CSS 4, CVA, Lucide, Sonner) | `packages/ui` |
+| `@aries/database` | Shared Prisma 6 client and MongoDB schema (`User`, `Seller`, `Shop`, `ShopReview`, `site_config`, embedded `Image` type) | `packages/database/prisma` |
+| `@aries/redis` | Shared `ioredis` client used for OTP codes, cooldowns, and lockout tracking | `packages/database/redis` |
+| `@aries/error-handler` | Shared `AppError` classes (`ValidationError`, `AuthError`, `ForbiddenError`, `NotFoundError`, `DatabaseError`, `RateLimitError`) and `TcpErrorFilter` | `packages/error-handler` |
 
-- Nx 24 for workspace orchestration, task caching, and project graph
-- pnpm workspaces (`pnpm@12.16.1`)
-- Node.js 24 in CI
-- Next.js 16 and React 19 for the web applications
-- NestJS 12 for the gateway and authentication service
-- Prisma 6 with MongoDB, and Redis via ioredis
-- TypeScript 6, Jest 30, Playwright, ESLint, and Tailwind CSS 4
+### End-to-End Test Projects
+
+- **Playwright (Chromium, Firefox, WebKit):** `@aries/frontend-e2e`, `@aries/seller-ui-e2e`
+- **Jest HTTP E2E:** `@aries/gateway-service-e2e`
+- **Jest TCP E2E:** `@aries/auth-service-e2e`, `@aries/product-service-e2e`, `@aries/utility-service-e2e`
+
+## Architecture & Gateway Routes
+
+All web traffic enters through `@aries/gateway-service` (`/api`), which forwards requests over TCP to the appropriate microservice and maps structured `TcpErrorFilter` errors back into HTTP responses:
+
+| Gateway Prefix | Target Microservice | Highlights |
+| --- | --- | --- |
+| `/api/*` (auth, user, seller, shop) | `@aries/auth-service` (`6001`) | `/api/health`, `/api/data`, `/api/register`, `/api/create-user`, `/api/create-seller`, `/api/create-shop`, `/api/create-stripe-connect-account-link`, `/api/login`, `/api/login-seller`, `/api/verify-login-otp`, `/api/forgot-password`, `/api/reset-password`, `/api/refresh-token`, `/api/current-user`, `/api/current-seller`, `/api/logout` |
+| `/api/products/*` | `@aries/product-service` (`6002`) | Public: `GET /api/products/health`, `GET /api/products`, `GET /api/products/:id`; Protected: `POST /api/products`, `PATCH /api/products/:id`, `DELETE /api/products/:id` |
+| `/api/utility/*` | `@aries/utility-service` (`6003`) | `GET /api/utility/health`, `ALL /api/utility/data` |
+
+## Technology Stack
+
+- **Monorepo & Tooling:** Nx 24, pnpm workspaces (`pnpm@12.21.0`), Node.js 24 (CI), TypeScript 6, Webpack 5, SWC, ESLint 9, Prettier 3
+- **Web Frontends:** Next.js 16 (App Router), React 19, Tailwind CSS 4, Base UI (`@base-ui/react`), shadcn, Lucide icons, Motion, Sonner toasts
+- **Client State, Forms & Data:** TanStack Query v5, TanStack Form + Zod 4, Zustand 5, Axios (with automatic `401` token-refresh interceptor)
+- **Backend & Microservices:** NestJS 12 (`@nestjs/platform-node`, `@nestjs/microservices` TCP transport), `@nestjs/swagger` + Swagger UI, `@nestjs/throttler`, `jsonwebtoken`, `bcrypt`, `nodemailer` + EJS templates, Stripe SDK (`stripe` v23) for Stripe Connect onboarding
+- **Data & Caching:** Prisma 6 with MongoDB, Redis via `ioredis` 6
+- **Testing:** Jest 30 + React Testing Library 16 (unit tests & backend HTTP/TCP E2E), Playwright (multi-browser E2E)
 
 ## Authentication cookies
 
@@ -62,7 +86,7 @@ Before writing cookies, the gateway resolves the role from the auth-service resp
 
 ## Prerequisites
 
-Install Node.js 24, enable Corepack, and have MongoDB and Redis available. The local Redis default is `127.0.0.1:6379`. The HTTP gateway connects to the auth service at `127.0.0.1:6001`.
+Install Node.js 24, enable Corepack, and have MongoDB and Redis available. The local Redis default is `127.0.0.1:6379`. By default, the HTTP gateway connects to `auth-service` at `127.0.0.1:6001`, `product-service` at `127.0.0.1:6002`, and `utility-service` at `127.0.0.1:6003`.
 
 ```sh
 corepack enable
@@ -76,8 +100,12 @@ Configure the following environment values before starting the services. A root 
 | `DATABASE_URL` | MongoDB connection string for Prisma |
 | `REDIS_DATABASE_URI` or `REDIS_URL` | Redis connection URL; alternatively configure `REDIS_HOST`, `REDIS_PORT`, `REDIS_USERNAME`, `REDIS_PASSWORD`, and `REDIS_DATABASE` |
 | `ACCESS_TOKEN_SECRET`, `REFRESH_TOKEN_SECRET` | JWT signing secrets; set strong values rather than relying on the development defaults |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SERVICE`, `SMTP_USER`, `SMTP_PASS` | Email delivery for authentication messages |
-| `NEXT_PUBLIC_SERVER_URI` | API base URL used by both web apps; defaults to `http://localhost:8080` |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SERVICE`, `SMTP_USER`, `SMTP_PASS` | Email delivery for registration, login OTP, and password reset messages |
+| `STRIPE_SECRET_KEY`, `STRIPE_REFRESH_URL`, `STRIPE_RETURN_URL` | Stripe Connect onboarding link creation for sellers |
+| `NEXT_PUBLIC_SERVER_URI` | API base URL used by both Next.js apps; defaults to `http://localhost:8080` |
+| `AUTH_SERVICE_HOST` / `AUTH_SERVICE_PORT` | Optional TCP address override for `@aries/auth-service` (default `127.0.0.1:6001`) |
+| `PRODUCT_SERVICE_HOST` / `PRODUCT_SERVICE_PORT` | Optional TCP address override for `@aries/product-service` (default `127.0.0.1:6002`) |
+| `UTILITY_SERVICE_HOST` / `UTILITY_SERVICE_PORT` | Optional TCP address override for `@aries/utility-service` (default `127.0.0.1:6003`) |
 
 Generate the Prisma client and synchronize the schema with MongoDB:
 
@@ -88,13 +116,13 @@ pnpm db:push
 
 ## Run locally
 
-Start the frontends, gateway, and auth microservice together:
+Start both frontends, the API gateway, and all TCP microservices together:
 
 ```sh
 pnpm dev
 ```
 
-The workspace script starts the frontend on port `3000`, seller UI on `4200`, gateway on `8080`, and auth service on TCP port `6001`. MongoDB and Redis must already be running; email-dependent flows also need working SMTP settings.
+This starts `frontend` (`3000`), `seller-ui` (`4200`), `gateway-service` (`8080`), `auth-service` (`6001`), `product-service` (`6002`), and `utility-service` (`6003`). MongoDB and Redis must already be reachable; email and payout flows also require SMTP and Stripe settings.
 
 To start projects individually:
 
@@ -103,6 +131,8 @@ pnpm exec nx dev @aries/frontend
 pnpm exec nx dev @aries/seller-ui
 pnpm exec nx serve @aries/gateway-service
 pnpm exec nx serve @aries/auth-service
+pnpm exec nx serve @aries/product-service
+pnpm exec nx serve @aries/utility-service
 ```
 
 ## Nx tasks
@@ -113,19 +143,27 @@ Run the same target set used by CI:
 pnpm exec nx run-many -t lint test build typecheck
 ```
 
-Run a task for one project, inspect its targets, or open the workspace graph:
+Run all end-to-end test suites (Playwright + Jest HTTP/TCP):
+
+```sh
+pnpm exec nx run-many -t e2e
+```
+
+Run a task for a single project, inspect its targets, or open the workspace graph:
 
 ```sh
 pnpm exec nx build @aries/frontend
+pnpm exec nx e2e @aries/product-service-e2e
 pnpm exec nx show project @aries/gateway-service
 pnpm exec nx graph
 ```
 
-Useful database and port cleanup scripts:
+Useful database, cache, and port cleanup scripts:
 
 ```sh
 pnpm db:studio
+pnpm build:clean
 pnpm kill-ports
 ```
 
-Nx discovers projects and targets from the workspace configuration and project package files. Use `pnpm exec nx show projects` to list projects. CI runs on pushes to `master` and pull requests; it installs dependencies with the frozen lockfile and runs lint, test, build, and typecheck targets.
+Nx discovers projects and targets from the workspace configuration and project `package.json` files. Use `pnpm exec nx show projects` to list all projects. CI runs on pushes to `master` and pull requests; it installs dependencies with the frozen lockfile and runs `lint`, `test`, `build`, and `typecheck` targets.
